@@ -1,0 +1,72 @@
+/* ============================================================
+   Tasarım jetonları — editorial / İsviçre-finans yönü
+   Sıcak kâğıt zemin · mürekkep metin · disiplinli teal vurgu
+   ============================================================ */
+:root {
+  /* — Yüzeyler & metin — */
+  --paper: oklch(97% 0.012 95);
+  --paper-2: oklch(94.5% 0.014 95);
+  --surface: oklch(99% 0.006 95);
+  --ink: oklch(23% 0.02 200);
+  --ink-soft: oklch(43% 0.02 210);
+  --ink-faint: oklch(58% 0.015 210);
+
+  /* — Vurgu renkleri — */
+  --accent: oklch(52% 0.085 195); /* derin teal */
+  --accent-strong: oklch(43% 0.09 197);
+  --gold: oklch(72% 0.13 75); /* sıcak altın — metrik vurgusu */
+  --gold-ink: oklch(38% 0.095 68);
+  --gold-bg: oklch(93.5% 0.058 82); /* ödül zemini — sıcak altın tint */
+  --gold-line: oklch(78% 0.12 78);
+
+  /* — Kategori renkleri — */
+  --bes: oklch(52% 0.085 195); /* teal */
+  --bes-strong: oklch(43% 0.09 197);
+  --bes-bg: oklch(94% 0.04 195);
+  --hayat: oklch(56% 0.16 27); /* sıcak mercan */
+  --hayat-strong: oklch(47% 0.16 28);
+  --hayat-bg: oklch(94% 0.055 30);
+
+  /* — Çizgiler & gölgeler — */
+  --line: oklch(86% 0.012 200);
+  --line-strong: oklch(70% 0.02 205);
+  --shadow-sm: 0 1px 2px oklch(23% 0.02 200 / 0.06);
+  --shadow-md: 0 14px 40px -18px oklch(23% 0.05 200 / 0.35);
+  --shadow-lg: 0 30px 70px -30px oklch(23% 0.07 200 / 0.45);
+  /* Kart — iki katmanlı yumuşak yükseklik */
+  --shadow-card: 0 1px 2px oklch(23% 0.02 200 / 0.05),
+    0 12px 32px -18px oklch(23% 0.05 200 / 0.3);
+
+  /* — Tipografi — */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --text-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  --text-xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  --text-2xl: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
+  --text-hero: clamp(2.9rem, 1.2rem + 6.4vw, 6rem);
+  /* Cesur editöryel ölçek — dev sayaç / büyük başlık */
+  --text-display: clamp(3.5rem, 1rem + 9vw, 8.5rem);
+
+  /* — Ritim & yarıçap — */
+  --space-section: clamp(3.5rem, 2.5rem + 4vw, 7rem);
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --container: 1200px;
+  --header-h: 66px; /* sticky header yüksekliği — toolbar offset'i buna bağlı */
+
+  /* — Hareket — */
+  --dur-fast: 160ms;
+  --dur-normal: 320ms;
+  --dur-slow: 620ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.4, 0.5, 1);
+
+  /* — İkonlar (mask olarak; currentColor alır) — */
+  --icon-cal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23708585' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}

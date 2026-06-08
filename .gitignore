@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+*.local
+
+# Cloudflare Wrangler (yerel durum/önbellek)
+.wrangler
+
+# Ham geliştirme ekran görüntüleri (README için seçilmişler docs/screenshots içinde)
+shots
+
+# Generated campaign data (produced by scripts/fetch-campaigns.mjs)
+src/data/campaigns.generated.json
+
+# Local source link config (may contain private URLs)
+scripts/sources.js
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
