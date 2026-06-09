@@ -1,4 +1,4 @@
-import { SORTS } from '../lib/campaigns.js'
+import { useState } from 'react'
 import './Toolbar.css'
 
 const SearchIcon = () => (
@@ -15,10 +15,23 @@ const DownloadIcon = () => (
   </svg>
 )
 
+const FilterIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="toolbar__toggle-icon">
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </svg>
+)
+
+const CaretIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="toolbar__toggle-caret">
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+)
+
 /**
- * Tek satırlık komut satırı: arama + kategori segmenti + şirket/tür/sırala +
- * canlı sonuç sayısı + dışa aktar. Tüm sayımlar/seçenekler App'te hesaplanıp
- * prop ile gelir. Görsel dil künyeyle aynı el: kutusuz, çizgiyle çizilmiş.
+ * Komut satırı: arama + kategori segmenti + şirket/tür + canlı sonuç + dışa
+ * aktar. Mobilde kategori/şirket/tür açılır-kapanır panele girer (sayfayı
+ * kaplamasın); masaüstünde panel `display:contents` ile tek satıra akar.
+ * Tüm sayımlar/seçenekler App'te hesaplanıp prop ile gelir.
  */
 export default function Toolbar({
   categories,
@@ -30,14 +43,18 @@ export default function Toolbar({
   onInsurer,
   type,
   onType,
-  sort,
-  onSort,
   query,
   onQuery,
   resultCount,
   totalCount,
   onExport,
 }) {
+  const [open, setOpen] = useState(false)
+  const activeCount =
+    (filter !== 'all' ? 1 : 0) +
+    (insurer !== 'all' ? 1 : 0) +
+    (type !== 'all' ? 1 : 0)
+
   return (
     <section className="toolbar" aria-label="Kampanya araçları">
       <div className="container toolbar__inner">
@@ -64,72 +81,76 @@ export default function Toolbar({
           )}
         </div>
 
-        {/* Birincil kontrol: kategori segmenti */}
-        <div className="seg" role="group" aria-label="Kategori filtresi">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="seg__chip"
-              data-id={c.id}
-              data-active={filter === c.id}
-              aria-pressed={filter === c.id}
-              onClick={() => onFilter(c.id)}
-            >
-              <span className="seg__chip-label">{c.label}</span>
-              <span className="seg__count tabular">{c.count}</span>
-            </button>
-          ))}
-        </div>
+        {/* Mobil: filtre aç/kapat (masaüstünde gizli) */}
+        <button
+          type="button"
+          className="toolbar__toggle"
+          aria-expanded={open}
+          aria-controls="toolbar-panel"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <FilterIcon />
+          Filtrele
+          {activeCount > 0 && (
+            <span className="toolbar__toggle-badge tabular" aria-hidden="true">
+              {activeCount}
+            </span>
+          )}
+          <CaretIcon />
+        </button>
 
-        {/* İkincil: sessiz açılır alanlar */}
-        <div className="toolbar__fields">
-          <label className="toolbar__field">
-            <span className="toolbar__field-label label">Şirket</span>
-            <select
-              className="toolbar__select"
-              value={insurer}
-              onChange={(e) => onInsurer(e.target.value)}
-            >
-              <option value="all">Tümü ({totalCount})</option>
-              {insurers.map((i) => (
-                <option key={i.insurer} value={i.insurer}>
-                  {i.insurer} ({i.count})
-                </option>
-              ))}
-            </select>
-          </label>
+        {/* Açılır panel: kategori + şirket/tür (masaüstünde her zaman açık) */}
+        <div className="toolbar__panel" id="toolbar-panel" data-open={open}>
+          <div className="seg" role="group" aria-label="Kategori filtresi">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="seg__chip"
+                data-id={c.id}
+                data-active={filter === c.id}
+                aria-pressed={filter === c.id}
+                onClick={() => onFilter(c.id)}
+              >
+                <span className="seg__chip-label">{c.label}</span>
+                <span className="seg__count tabular">{c.count}</span>
+              </button>
+            ))}
+          </div>
 
-          <label className="toolbar__field">
-            <span className="toolbar__field-label label">Tür</span>
-            <select
-              className="toolbar__select"
-              value={type}
-              onChange={(e) => onType(e.target.value)}
-            >
-              <option value="all">Tümü</option>
-              {types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label} ({t.count})
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="toolbar__fields">
+            <label className="toolbar__field">
+              <span className="toolbar__field-label label">Şirket</span>
+              <select
+                className="toolbar__select"
+                value={insurer}
+                onChange={(e) => onInsurer(e.target.value)}
+              >
+                <option value="all">Tümü ({totalCount})</option>
+                {insurers.map((i) => (
+                  <option key={i.insurer} value={i.insurer}>
+                    {i.insurer} ({i.count})
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="toolbar__field">
-            <span className="toolbar__field-label label">Sırala</span>
-            <select
-              className="toolbar__select"
-              value={sort}
-              onChange={(e) => onSort(e.target.value)}
-            >
-              {SORTS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="toolbar__field">
+              <span className="toolbar__field-label label">Tür</span>
+              <select
+                className="toolbar__select"
+                value={type}
+                onChange={(e) => onType(e.target.value)}
+              >
+                <option value="all">Tümü</option>
+                {types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label} ({t.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* Yardımcı: canlı sayı + tek buton */}

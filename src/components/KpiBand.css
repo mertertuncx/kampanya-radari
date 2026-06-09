@@ -22,16 +22,26 @@
   align-items: stretch;
 }
 
-/* — Mobil: dikey yığın, yatay ince çizgiler — */
+/* — Mobil: lider tam genişlik banner + 5 gerçek 3'erli ızgara (uzun şerit yok) — */
 @media (max-width: 559.98px) {
   .ledger__row {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0.7rem;
+    row-gap: 0.95rem;
   }
   .ledger__row > .stat-card {
-    padding-block: 0.8rem;
+    padding-block: 0.15rem;
   }
-  .ledger__row > .stat-card + .stat-card {
-    border-block-start: var(--hair-w) solid var(--rule);
+  /* Lider canlı sayaç: tam genişlik üst banner, altında ince ayraç */
+  .ledger__row > .stat-card[data-kind='lead'] {
+    grid-column: 1 / -1;
+    padding-bottom: 0.75rem;
+    border-bottom: var(--hair-w) solid var(--rule);
+  }
+  /* Metin hücreleri dar sütunda taşmasın */
+  .ledger__row > .stat-card[data-kind='text'] .stat-card__value {
+    font-size: var(--text-lg);
+    max-inline-size: none;
   }
 }
 

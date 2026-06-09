@@ -24,6 +24,15 @@
   gap: 0.5rem 1.5rem;
 }
 
+/* Masaüstü: panel toolbar satırına akar (seg+alanlar tek satır); toggle gizli.
+   Mobilde panel tam genişlik açılır-kapanır olur (aşağıdaki @media). */
+.toolbar__panel {
+  display: contents;
+}
+.toolbar__toggle {
+  display: none;
+}
+
 /* ── Birincil: altı çizili arama ───────────────────────────── */
 .toolbar__search {
   position: relative;
@@ -337,6 +346,79 @@
   .toolbar__search {
     flex: 1 1 100%;
   }
+
+  /* — Filtre aç/kapat butonu (yalnız mobil) — */
+  .toolbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-right: auto; /* toggle solda; sayı + buton sağa */
+    min-height: 2.5rem;
+    padding: 0.4rem 0.1rem;
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: var(--track-body);
+    color: var(--ink-soft);
+    background: none;
+    border: none;
+  }
+  .toolbar__toggle[aria-expanded='true'] {
+    color: var(--accent-strong);
+  }
+  .toolbar__toggle-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex: none;
+    fill: none;
+    stroke: var(--ink-faint);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .toolbar__toggle[aria-expanded='true'] .toolbar__toggle-icon {
+    stroke: var(--accent-strong);
+  }
+  .toolbar__toggle-caret {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--dur-fast) var(--ease-out-expo);
+  }
+  .toolbar__toggle[aria-expanded='true'] .toolbar__toggle-caret {
+    transform: rotate(180deg);
+  }
+  .toolbar__toggle-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.3em;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--paper);
+    background: var(--accent-strong);
+    border-radius: 999px;
+  }
+
+  /* — Açılır panel: tam genişlik, satırın en altına — */
+  .toolbar__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    order: 10;
+    flex: 1 1 100%;
+    margin-top: 0.2rem;
+  }
+  .toolbar__panel[data-open='false'] {
+    display: none;
+  }
   /* Segment satırı tam genişlik, hücreler eşit pay */
   .seg {
     flex: 1 1 100%;
@@ -358,12 +440,11 @@
     flex: 1;
     max-width: none;
   }
-  /* Sayı sola döner, buton kendi satırını alır */
+  /* Sayı + PDF butonu, "Filtrele" toggle'ının sağında aynı satırda */
   .toolbar__count {
     margin-left: 0;
   }
   .toolbar__export {
-    flex: 1 1 100%;
-    justify-content: center;
+    flex: 0 0 auto;
   }
 }

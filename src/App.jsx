@@ -22,16 +22,16 @@ import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import Footer from './components/Footer.jsx'
 
-const DEFAULTS = { filter: 'all', query: '', sort: 'urgency', insurer: 'all', type: 'all' }
+const DEFAULTS = { filter: 'all', query: '', insurer: 'all', type: 'all' }
 
 export default function App() {
   const [filter, setFilter] = useState(DEFAULTS.filter)
   const [query, setQuery] = useState(DEFAULTS.query)
-  const [sort, setSort] = useState(DEFAULTS.sort)
   const [insurer, setInsurer] = useState(DEFAULTS.insurer)
   const [type, setType] = useState(DEFAULTS.type)
 
-  // Arama → şirket → kategori → tür → sıralama zinciri (her biri immutable).
+  // Arama → şirket → kategori → tür zinciri (her biri immutable); sıralama
+  // her zaman aciliyet (kullanıcı kontrolü kaldırıldı).
   const searchList = useMemo(() => searchCampaigns(campaigns, query), [query])
   const insurerScoped = useMemo(
     () => filterByInsurer(searchList, insurer),
@@ -54,8 +54,8 @@ export default function App() {
     [categoryScoped, effectiveType],
   )
   const visible = useMemo(
-    () => sortCampaigns(typeScoped, sort),
-    [typeScoped, sort],
+    () => sortCampaigns(typeScoped, 'urgency'),
+    [typeScoped],
   )
 
   // Facet sayımları diğer aktif filtreleri yansıtır, ama kendini hariç tutar.
@@ -101,7 +101,6 @@ export default function App() {
   const reset = () => {
     setFilter(DEFAULTS.filter)
     setQuery(DEFAULTS.query)
-    setSort(DEFAULTS.sort)
     setInsurer(DEFAULTS.insurer)
     setType(DEFAULTS.type)
   }
@@ -164,8 +163,6 @@ export default function App() {
           onInsurer={setInsurer}
           type={effectiveType}
           onType={setType}
-          sort={sort}
-          onSort={setSort}
           query={query}
           onQuery={setQuery}
           resultCount={visible.length}
