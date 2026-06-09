@@ -9,9 +9,11 @@ import {
   searchCampaigns,
   sortCampaigns,
 } from './lib/campaigns.js'
+import { printToPdf, pdfFilename } from './lib/print.js'
 import Header from './components/Header.jsx'
 import Hero from './components/Hero.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
+import PrintHeader from './components/PrintHeader.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import Footer from './components/Footer.jsx'
@@ -73,10 +75,41 @@ export default function App() {
     setInsurer(DEFAULTS.insurer)
   }
 
+  // PDF başlığı için o an listelenen (filtrelenmiş) kümenin özeti.
+  const printStats = useMemo(
+    () => ({
+      count: visible.length,
+      companies: insurersOf(visible).length,
+      bes: filterByCategory(visible, 'bes').length,
+      hayat: filterByCategory(visible, 'hayat').length,
+    }),
+    [visible],
+  )
+  const filterNote = useMemo(() => {
+    const parts = []
+    if (filter === 'bes') parts.push('BES')
+    else if (filter === 'hayat') parts.push('Hayat Sigortası')
+    if (insurer !== 'all') parts.push(insurer)
+    const q = query.trim()
+    if (q) parts.push(`“${q}” araması`)
+    return parts.join(' · ')
+  }, [filter, insurer, query])
+
+  const handleExport = () => printToPdf(pdfFilename())
+
   return (
     <>
       <Header isSampleData={isSampleData} />
       <main id="main">
+        <PrintHeader
+          count={printStats.count}
+          companies={printStats.companies}
+          bes={printStats.bes}
+          hayat={printStats.hayat}
+          filterNote={filterNote}
+          isSampleData={isSampleData}
+          lastUpdated={lastUpdated}
+        />
         <Hero
           active={stats.active}
           total={stats.total}
@@ -105,6 +138,7 @@ export default function App() {
           onQuery={setQuery}
           resultCount={visible.length}
           totalCount={searchList.length}
+          onExport={handleExport}
         />
         <p className="visually-hidden" role="status" aria-live="polite">
           {visible.length} kampanya listeleniyor

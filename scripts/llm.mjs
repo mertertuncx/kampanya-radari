@@ -172,7 +172,7 @@ SADECE verilen metinde AÇIKÇA geçen bilgileri kullan; hiçbir şey UYDURMA, v
 {"name":"...",        // kampanyanın temiz, okunur adı (en çok 80 karakter). Dosya-adı/teknik başlıkları düzelt.
  "product":"...",     // kampanyanın konu aldığı ürün: BES (Bireysel Emeklilik) mi yoksa Hayat Sigortası mı; varsa alt ürün (ör. "Çocuğa BES", "Birikimli Hayat")
  "type":"...",        // kampanya TÜRÜ — TAM olarak şu anahtarlardan birini seç: "cekilis" (çekiliş/kura/şans), "ek-katki" (ek katkı payı/katkı/devlet katkısı üstü), "indirim" (prim ya da ürün indirimi), "bonus" (Bonus/BonusFlaş/chip-para/puan), "hediye" (hediye/hediye çeki/tatil çeki/ürün hediyesi), "diger" (hiçbiri uymuyorsa)
- "reward":"...",      // müşteriye sunulan ÖDÜL/avantaj, kısa ve net (ör. "İlk yıl katkı payının %25'i kadar ek katkı", "2.500 TL hediye")
+ "reward":"...",      // müşteriye sunulan ödül(ler) — NET, YALIN ve TAM bir cümle. EN ÇOK ~180 karakter; ASLA yarıda kalmasın / "..." ile bitmesin. KURAL: 4'ten fazla ödül kalemini TEK TEK SAYMA — en değerli 2-3 ödülü isimle ver, kalanını "ve toplam N ödül" / "ve N hediye daha" diye TOPLA (ör. "MacBook Air, iPhone 12 ve toplam 7 teknoloji ödülünden biri"). Kademeli ödülde aralığı + kademe sayısını yaz (ör. "Aylık katkıya göre 2.000-10.000 TL Bonus, 3 kademe"). Adet/model gibi ayrıntıları ATLA (sadece ödül adı). "4 farklı paketten biri" gibi içeriği belirsiz ifade YASAK. Tek ödülse kısa tut (ör. "2.500 TL hediye"). Yalnızca metinde AÇIKÇA geçenleri yaz; uydurma.
  "action":"...",      // KATILMAK için yapılması gereken TEK ana eylem. EMİR kipiyle, çok KISA (en çok 12 kelime). Yasal/koşul metnini ASLA aynen kopyalama; öz bir eyleme indir. İçinde TARİH, tutar veya oran gibi sayısal koşul YAZMA — yalnızca yapılacak eylemi yaz. Ör: "Yeni BES sözleşmesi açıp düzenli ödeme talimatı vermek"
  "summary":"...",     // kampanyayı 1 cümlede özetle (en çok 160 karakter)
  "metric":"...",      // öne çıkan TEK rakam/teklif, metinde AYNEN geçmeli (ör. "%25", "2.500 TL", "5.000 puan")
@@ -193,14 +193,14 @@ export async function analyzeCampaign({ insurer, title, category, text }) {
   const out = await chatJSON(
     ANALYZE_SYSTEM,
     `Şirket: ${insurer}\nBaşlık: ${title}\n${hint}\nDETAY METNİ:\n${body}`,
-    { maxTokens: 520 },
+    { maxTokens: 650 },
   )
   if (!out || typeof out !== 'object') return {}
   return {
     name: cleanStr(out.name, 90),
     product: cleanStr(out.product, 80),
     type: validType(out.type),
-    reward: cleanStr(out.reward, 130),
+    reward: shortenReward(out.reward),
     // action: prompt kısa tutuyor; "…" ile ASLA kesilmesin diye sınır yüksek,
     // ayrıca tarih ifadeleri temizlenir (tarihler ayrı alanda gösterilir).
     action: stripDates(cleanStr(out.action, 1000)),
@@ -278,6 +278,27 @@ function cleanStr(v, max) {
   const sp = cut.lastIndexOf(' ')
   const trimmed = sp > max * 0.6 ? cut.slice(0, sp) : cut
   return trimmed.replace(/[\s.,;:–—-]+$/, '') + '…'
+}
+
+/**
+ * Ödül metnini güvenli sınırda TAM bir ifadeyle tutar. Prompt zaten ~180 karakterde
+ * akıllıca kısaltır; bu yalnızca taşma olursa devreye girer: "…" ile yarıda kesmek
+ * yerine SON tam kalemde (virgül/noktalı virgül/parantez) kesip "vb." ekler.
+ * @param {unknown} v
+ * @returns {string|undefined}
+ */
+function shortenReward(v) {
+  const s = cleanStr(v, 240)
+  if (!s || !s.endsWith('…')) return s // kesilmediyse olduğu gibi bırak
+  const clean = s.replace(/\s*…$/, '')
+  const cut = clean.slice(0, 200)
+  const bound = Math.max(
+    cut.lastIndexOf(', '),
+    cut.lastIndexOf('; '),
+    cut.lastIndexOf(') '),
+  )
+  const base = bound > 90 ? cut.slice(0, bound) : cut.replace(/\s+\S*$/, '')
+  return base.replace(/[\s,;:–—()-]+$/, '') + ' vb.'
 }
 
 const ACTION_MONTHS =

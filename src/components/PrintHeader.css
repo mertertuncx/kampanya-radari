@@ -1,0 +1,86 @@
+/* Ekranda gizli — yalnızca yazdırma/PDF çıktısında görünür. */
+.print-header {
+  display: none;
+}
+
+@media print {
+  .print-header {
+    display: block;
+    margin-bottom: 14pt;
+    padding-bottom: 10pt;
+    border-bottom: 2px solid #111;
+    color: #111;
+    font-family: var(--font-body);
+  }
+
+  .print-header__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12pt;
+    margin-bottom: 7pt;
+  }
+
+  .print-header__brand {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15pt;
+    letter-spacing: -0.01em;
+  }
+  .print-header__brand span {
+    color: #0a6b63;
+  }
+
+  .print-header__date {
+    font-size: 9pt;
+    color: #555;
+  }
+
+  .print-header__title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20pt;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    margin-bottom: 4pt;
+  }
+
+  .print-header__lead {
+    font-size: 9.5pt;
+    line-height: 1.4;
+    color: #444;
+    max-width: 78ch;
+  }
+
+  .print-header__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5pt 18pt;
+    margin: 10pt 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 10pt;
+    color: #333;
+  }
+  .print-header__stats strong {
+    font-family: var(--font-display);
+    font-size: 13pt;
+    font-weight: 600;
+    color: #111;
+    margin-right: 2pt;
+  }
+
+  .print-header__filter,
+  .print-header__src {
+    margin-top: 6pt;
+    font-size: 9pt;
+    color: #555;
+  }
+
+  .print-header__sample {
+    margin-top: 6pt;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #9a3b1b;
+  }
+}

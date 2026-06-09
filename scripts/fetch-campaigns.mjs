@@ -260,6 +260,102 @@ function computeOverviewFacts(list) {
   }
 }
 
+// — Yinelenen kampanyaların birleştirilmesi —
+// Aynı kampanya bazen birden çok belge olarak yayımlanır (kampanya + "koşulları"
+// + "legal metin" + "ek fayda metni" PDF'leri). URL'leri farklı olduğu için
+// seenUrls bunları yakalayamaz; başlıktan türetilen normalleştirilmiş anahtarla
+// (aynı şirket içinde) birleştiririz.
+const KEY_STOP = new Set([
+  'kampanya', 'kampanyasi', 'kampanyalari', 'kampanyalar', 'kampanyanin',
+  'kosullari', 'kosul', 'kosullar', 'kosullarinin', 'kosulları',
+  'cekilis', 'cekilisi', 'legal', 'metin', 'metni', 'metinleri',
+  'ek', 'fayda', 'taahhutname', 'aydinlatma', 'sart', 'sartlar', 'sartlari',
+  've', 'ile', 'tl',
+  'ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz',
+  'agustos', 'eylul', 'ekim', 'kasim', 'aralik',
+])
+
+// Başlığı, belge-türü/ay/sayı gürültüsünden arındırılmış bir anahtara indirger.
+function normalizeTitleKey(title) {
+  const tokens = slugify(title)
+    .split('-')
+    .filter((t) => t && !KEY_STOP.has(t) && !/^\d+$/.test(t))
+  const key = tokens.join(' ').trim()
+  // Tüm kelimeler elendiyse (anlamsız anahtar) tam slug'a düş — yanlış birleşmeyi önler.
+  return key.length >= 3 ? key : slugify(title)
+}
+
+// Aynı platformu paylaşan ayrı tüzel şirketlerde BİREBİR aynı adlı kampanyalar
+// tek kayıtta toplanır ve KANONİK (asıl ürün sahibi) şirkete atfedilir.
+// Türkiye Sigorta (hayat-dışı), BES kampanyalarını Türkiye Hayat ve Emeklilik ile
+// aynen yayımlıyor → kanonik: turkiye-hayat (TS kopyaları onunla birleşir).
+const INSURER_FAMILY = { 'turkiye-sigorta': 'turkiye-hayat' }
+const familyOf = (slug) => INSURER_FAMILY[slug] || slug
+const isCanonicalInsurer = (slug) => !(slug in INSURER_FAMILY)
+
+// Veri eksiksizliği skoru — yinelenenler arasında "en dolu" kaydı seçmek için.
+function completenessScore(c) {
+  let s = 0
+  if (c.endDate) s += 3
+  if (c.startDate) s += 1
+  if (c.reward) s += Math.min(c.reward.length, 240) / 40
+  if (c.summary) s += 1
+  if (c.metric) s += 1
+  if (c.product) s += 0.5
+  if (c.action) s += 0.5
+  if (c.name) s += 0.25
+  return s
+}
+
+// Eksik alanları yedek kayıttan doldurur (çakışan içeriği EZMEZ); ödül ikisinde
+// de varsa daha zengin (uzun) olanı, highlights'ı birleştirir.
+function mergeInto(keep, drop) {
+  for (const f of [
+    'startDate', 'endDate', 'reward', 'summary',
+    'metric', 'product', 'action', 'name', 'type',
+  ]) {
+    if (!keep[f] && drop[f]) keep[f] = drop[f]
+  }
+  if (keep.reward && drop.reward && drop.reward.length > keep.reward.length) {
+    keep.reward = drop.reward
+  }
+  if (drop.highlights?.length) {
+    keep.highlights = [...new Set([...(keep.highlights || []), ...drop.highlights])]
+  }
+  return keep
+}
+
+// Aynı şirket + normalleştirilmiş başlık anahtarına sahip kayıtları birleştirir.
+function dedupeCampaigns(list) {
+  const groups = new Map()
+  for (const c of list) {
+    // Aynı aile (kanonik şirket) + normalleştirilmiş başlık → tek grup.
+    const key = `${familyOf(c.insurerSlug)}|${normalizeTitleKey(c.title)}`
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(c)
+  }
+  const out = []
+  let removed = 0
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      out.push(group[0])
+      continue
+    }
+    group.sort((a, b) => {
+      // Kanonik şirket önce gelsin — birleşmiş kayıt asıl ürün sahibine atfedilir.
+      const ac = isCanonicalInsurer(a.insurerSlug) ? 1 : 0
+      const bc = isCanonicalInsurer(b.insurerSlug) ? 1 : 0
+      if (ac !== bc) return bc - ac
+      return completenessScore(b) - completenessScore(a)
+    })
+    const [keep, ...rest] = group
+    for (const d of rest) mergeInto(keep, d)
+    removed += rest.length
+    out.push(keep)
+  }
+  return { list: out, removed }
+}
+
 async function main() {
   if (!FORCE && existsSync(OUT)) {
     const ageMs = Date.now() - statSync(OUT).mtimeMs
@@ -352,10 +448,14 @@ async function main() {
     return
   }
 
+  // Aynı kampanyanın birden çok belgesini (koşullar/legal/ek-fayda) birleştir.
+  const { list: unique, removed: dupes } = dedupeCampaigns(collected)
+  if (dupes) console.log(`(${dupes} yinelenen kampanya birleştirildi)`)
+
   // Bitiş tarihi GEÇMİŞ olanları ele (tarihsizler "devam ediyor" sayılır).
   const today = new Date().toISOString().slice(0, 10)
-  const ongoing = collected.filter((c) => !c.endDate || c.endDate >= today)
-  const expired = collected.length - ongoing.length
+  const ongoing = unique.filter((c) => !c.endDate || c.endDate >= today)
+  const expired = unique.length - ongoing.length
   if (expired) console.log(`(${expired} süresi dolmuş kampanya elendi)`)
 
   const enriched = ongoing.filter((c) => c.startDate || c.summary).length

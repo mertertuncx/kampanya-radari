@@ -8,6 +8,13 @@ const SearchIcon = () => (
   </svg>
 )
 
+const DownloadIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="toolbar__export-icon">
+    <path d="M12 3v11m0 0l-4-4m4 4l4-4" />
+    <path d="M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2" />
+  </svg>
+)
+
 /**
  * Tek satırlık komut çubuğu: arama + kategori segmenti + şirket + sıralama +
  * canlı sonuç sayısı. Tüm sayımlar/seçenekler App'te hesaplanıp prop ile gelir.
@@ -25,6 +32,7 @@ export default function Toolbar({
   onQuery,
   resultCount,
   totalCount,
+  onExport,
 }) {
   return (
     <section className="toolbar" aria-label="Kampanya araçları">
@@ -102,6 +110,17 @@ export default function Toolbar({
         <p className="toolbar__count" aria-hidden="true">
           <strong className="tabular">{resultCount}</strong> sonuç
         </p>
+
+        <button
+          type="button"
+          className="toolbar__export"
+          onClick={onExport}
+          disabled={resultCount === 0}
+          aria-label="Listelenen kampanyaları PDF olarak indir"
+        >
+          <DownloadIcon />
+          PDF indir
+        </button>
       </div>
     </section>
   )

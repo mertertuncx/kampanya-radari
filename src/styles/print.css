@@ -1,0 +1,188 @@
+/* ============================================================
+   Yazdırma / PDF çıktısı stilleri
+   Ekran kromu gizlenir, atmosfer düzleştirilir; o an listelenen
+   kampanyalar temiz, taranabilir bir belgeye dönüşür. Yalnızca
+   @media print içinde — ekran görünümüne sıfır etki.
+   ============================================================ */
+@media print {
+  @page {
+    margin: 14mm 12mm 15mm;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: #fff !important;
+    color: #111;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  /* Film greni + sabit zemin gradyanları */
+  body::before {
+    display: none !important;
+  }
+
+  /* — Ekran kromunu gizle — */
+  .site-header,
+  .hero,
+  .toolbar {
+    display: none !important;
+  }
+
+  /* Yazdırmada tam genişlik */
+  .container {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  /* — Yapay zekâ özeti — düzleştir — */
+  .ai-overview {
+    margin-top: 0;
+  }
+  .ai-overview__panel {
+    padding: 11pt 13pt;
+    background: #fff !important;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-shadow: none;
+    animation: none !important;
+    break-inside: avoid;
+  }
+  .ai-overview__panel::before {
+    background: #0a6b63 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ai-overview__panel::after {
+    display: none; /* dev tırnak glifi */
+  }
+  .ai-overview__badge {
+    background: none !important;
+    color: #0a6b63 !important;
+    border: 1px solid #0a6b63;
+  }
+  .ai-overview__fact,
+  .ai-overview__chip {
+    background: #fff !important;
+    border: 1px solid #ccc;
+    box-shadow: none !important;
+  }
+  .ai-overview__text {
+    font-size: 12.5pt;
+    line-height: 1.4;
+  }
+
+  /* — Kampanya ızgarası → tek sütun, kompakt — */
+  .campaign-grid {
+    display: block;
+    padding: 0;
+    margin-top: 12pt;
+  }
+
+  .card {
+    display: block;
+    margin-bottom: 8pt;
+    padding: 9pt 12pt;
+    background: #fff !important;
+    border: 1px solid #d6d6d6;
+    border-radius: 6px;
+    box-shadow: none !important;
+    /* Scroll-reveal'i sıfırla: görünür alana girmemiş kartlar da çıksın */
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .card[data-featured='true'] {
+    grid-column: auto;
+  }
+
+  /* Marka renklerini PDF'te koru (arka planlar varsayılan olarak silinir) */
+  .insurer-badge,
+  .card__tag,
+  .card__reward,
+  .card::before,
+  .card[data-tone='soon']::after,
+  .card__meta-row::before {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .insurer-badge {
+    box-shadow: none !important;
+  }
+
+  .card__status-dot {
+    animation: none !important;
+  }
+  .card__title {
+    font-size: 14pt;
+  }
+  .card[data-featured='true'] .card__title {
+    font-size: 15pt;
+  }
+  .card__reward {
+    padding: 6pt 8pt;
+  }
+  .card[data-featured='true'] .card__reward-text,
+  .card[data-featured='true'] .card__metric {
+    font-size: 12pt;
+  }
+
+  /* — Kart altı: kaynak URL'sini açıkça yaz — */
+  .card__foot {
+    display: block;
+    margin-top: 8pt;
+    padding-top: 6pt;
+    border-top: 1px solid #ddd;
+  }
+  .card__src-name {
+    display: block;
+    margin-bottom: 1pt;
+    font-size: 8pt;
+    color: #777;
+  }
+  /* "Kaynağı gör" etiketini/oku gizle, yerine tam URL yaz */
+  .card__source {
+    font-size: 0 !important;
+    background: none !important;
+  }
+  .card__source::after {
+    content: 'Kaynak: ' attr(href);
+    font-size: 8pt;
+    font-weight: 400;
+    color: #555;
+    word-break: break-all;
+  }
+
+  /* — Site altbilgisi → yalnızca yasal uyarı kalsın (düz) — */
+  .site-footer {
+    margin-top: 10pt;
+    padding-block: 9pt 0;
+    background: #fff !important;
+    border-top: 1px solid #ccc;
+    break-inside: avoid;
+  }
+  .site-footer::before {
+    display: none;
+  }
+  .site-footer__inner {
+    display: block;
+  }
+  .site-footer__brand,
+  .site-footer__meta {
+    display: none;
+  }
+  .site-footer__disclaimer {
+    max-width: none;
+    font-size: 8pt;
+    color: #555;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
