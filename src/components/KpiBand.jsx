@@ -16,8 +16,17 @@ import './KpiBand.css'
  * } }} props
  */
 export default function KpiBand({ stats }) {
-  const { active, total, endingSoon, companies, bes, hayat, topInsurer, topType } =
-    stats
+  const {
+    active,
+    total,
+    endingSoon,
+    companies,
+    bes,
+    hayat,
+    topInsurer,
+    topType,
+    scanned,
+  } = stats
 
   const cells = [
     {
@@ -42,6 +51,7 @@ export default function KpiBand({ stats }) {
       countUp: true,
       value: companies,
       label: 'Firma',
+      sub: scanned ? `/ ${scanned} tarandı` : undefined,
     },
     {
       key: 'split',

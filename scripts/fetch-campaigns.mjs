@@ -385,6 +385,7 @@ async function main() {
   const collected = []
   const usedIds = new Set()
   const seenUrls = new Set()
+  let scanned = 0 // listesi başarıyla taranan şirket sayısı (kampanya bulunsa da bulunmasa da)
 
   for (const source of sources) {
     process.stdout.write(`→ ${source.insurer} ... `)
@@ -397,6 +398,7 @@ async function main() {
       console.log(`liste alınamadı: ${err.message}`)
       continue
     }
+    scanned++ // sayfa yüklendi → bu şirket tarandı (parse sonucu 0 olsa bile)
 
     let raw
     try {
@@ -462,6 +464,9 @@ async function main() {
 
   // Yapısal bilgiler (JS — kesin) + AI ile tek paragraflık genel özet.
   const overviewFacts = computeOverviewFacts(ongoing)
+  // Taranan şirket sayısı (kampanyası olmayan/elenen dahil) ve toplam kaynak.
+  overviewFacts.scannedCompanies = scanned
+  overviewFacts.totalSources = sources.length
   let overview = null
   if (llmEnabled() && ongoing.length) {
     process.stdout.write('→ Genel özet üretiliyor... ')
