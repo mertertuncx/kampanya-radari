@@ -19,14 +19,15 @@
     font-size: 10.5pt;
     line-height: 1.45;
   }
-  /* Film greni + sabit zemin gradyanları */
-  body::before {
+  /* Film greni + sabit ışık/vignette atmosfer katmanları */
+  body::before,
+  body::after {
     display: none !important;
   }
 
   /* — Ekran kromunu gizle — */
   .site-header,
-  .hero,
+  .masthead,
   .toolbar {
     display: none !important;
   }
@@ -102,11 +103,7 @@
 
   /* Marka renklerini PDF'te koru (arka planlar varsayılan olarak silinir) */
   .insurer-badge,
-  .card__tag,
-  .card__reward,
-  .card::before,
-  .card[data-tone='soon']::after,
-  .card__meta-row::before {
+  .card__tag {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -117,14 +114,37 @@
   .card__status-dot {
     animation: none !important;
   }
+  /* Yalnız ekran işaretleri — baskıda gizle */
+  .card__progress,
+  .card__undated {
+    display: none !important;
+  }
+  .card__reward::before {
+    display: none !important;
+  }
   .card__title {
     font-size: 14pt;
   }
   .card[data-featured='true'] .card__title {
     font-size: 15pt;
   }
+  /* Ödül artık çizgili değer satırı — altın kutu yerine düz ruled metin.
+     Kutu dolgu/arka plan/yarıçap varsayımlarını sıfırla; üstte ince çizgi. */
   .card__reward {
-    padding: 6pt 8pt;
+    display: block;
+    margin-top: 6pt;
+    padding: 5pt 0 0;
+    background: none !important;
+    border: 0;
+    border-top: 1px solid #ddd;
+    border-radius: 0;
+  }
+  .card__reward-text {
+    color: #111;
+  }
+  .card__metric {
+    background: none !important;
+    color: #111;
   }
   .card[data-featured='true'] .card__reward-text,
   .card[data-featured='true'] .card__metric {
@@ -165,7 +185,8 @@
     border-top: 1px solid #ccc;
     break-inside: avoid;
   }
-  .site-footer::before {
+  .site-footer::before,
+  .site-footer::after {
     display: none;
   }
   .site-footer__inner {

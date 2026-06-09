@@ -2,17 +2,19 @@ import './EmptyState.css'
 
 /**
  * Filtre/arama sonucu boşsa gösterilen markaya uygun durum + sıfırlama eylemi.
+ * Yıllık dili: ince çizgili kare glif, küçük-kapital künye, serif başlık,
+ * sessiz küçük-kapital tetik (pill/ikinci buton yok — tek teal stamp disiplini).
  */
 export default function EmptyState({ onReset, hasFilters }) {
   return (
     <div className="empty">
       <span className="empty__glyph" aria-hidden="true">
-        <svg viewBox="0 0 48 48">
-          <circle cx="21" cy="21" r="13" />
-          <path d="M30.5 30.5L40 40" />
-          <path d="M15 21h12M21 15v12" className="empty__glyph-cross" />
+        <svg viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.3-4.3" />
         </svg>
       </span>
+      <p className="empty__kicker label">Sonuç yok</p>
       <p className="empty__title">Eşleşen kampanya yok</p>
       <p className="empty__text">
         Aramayı ya da seçili filtreleri değiştirmeyi deneyin.
@@ -20,7 +22,7 @@ export default function EmptyState({ onReset, hasFilters }) {
       {hasFilters && (
         <button type="button" className="empty__reset" onClick={onReset}>
           Filtreleri sıfırla
-          <span aria-hidden="true">↺</span>
+          <span className="empty__reset-arrow" aria-hidden="true">↺</span>
         </button>
       )}
     </div>

@@ -16,6 +16,7 @@ dist-ssr
 
 # Ham geliştirme ekran görüntüleri (README için seçilmişler docs/screenshots içinde)
 shots
+.shots/
 
 # Generated campaign data (produced by scripts/fetch-campaigns.mjs)
 src/data/campaigns.generated.json

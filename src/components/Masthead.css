@@ -1,0 +1,92 @@
+/* ============================================================
+   Künye — veri-temelli pano: edisyon satırı + küçük başlık (H1) +
+   "Rakamlarla" metrik bandı KAHRAMAN olarak (KpiBand). Dev manşet yok;
+   büyük sayılar öne çıkar. Tek anahtar çizgi disiplini.
+   ============================================================ */
+.masthead {
+  padding-block: clamp(1.75rem, 1.25rem + 2.4vw, 3.25rem)
+    clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.masthead__inner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 0.7rem + 1.2vw, 1.7rem);
+}
+
+/* — Edisyon satırı: künye soldaki kicker · sağdaki tarih · kapak anahtar
+   çizgisi. Çizgi artık iki tonlu gravür seam: line-strong + altında ince
+   kâğıt highlight → kapak künyesinin "oyulmuş" üst kenarı. — */
+.masthead__edition {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1.25rem;
+  padding-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1rem);
+  border-bottom: 1px solid var(--line-strong);
+}
+.masthead__edition::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 1px;
+  background: var(--hl); /* gravür highlight — seam'i oyar */
+  pointer-events: none;
+}
+/* Dateline arşiv tescili: küçük-kapital "Sürüm" etiketinin önünde teal tik */
+.masthead__dateline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  color: var(--ink-faint);
+}
+.masthead__dateline::before {
+  content: '';
+  align-self: center;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: var(--shadow-press);
+}
+
+/* — Küçük başlık (H1) — metriklerin altında değil üstünde, ama mütevazı:
+   veri kahraman; başlık bağlam/SEO için sade bir satır. — */
+.masthead__title {
+  font-size: var(--text-xl);
+  line-height: 1.1;
+  font-weight: 560;
+  letter-spacing: var(--track-head);
+  color: var(--ink);
+  font-variation-settings:
+    'opsz' 32,
+    'wght' 560,
+    'SOFT' var(--soft-head);
+  text-wrap: balance;
+  max-inline-size: 32ch;
+}
+
+/* — Örnek-veri uyarısı → dipnot (altın panel değil, teal çizgi tiki) — */
+.masthead__notice {
+  max-inline-size: 60ch;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--accent);
+  font-size: var(--text-sm);
+  color: var(--ink-faint);
+  text-wrap: pretty;
+}
+.masthead__notice-kicker {
+  margin-right: 0.55em;
+  color: var(--accent-strong);
+}
+.masthead__notice code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-weight: 600;
+  font-size: 0.92em;
+  color: var(--ink-soft);
+  background: var(--paper-2);
+  padding: 0.08em 0.4em;
+  border-radius: 3px;
+}

@@ -172,6 +172,45 @@ export function filterByInsurer(list, insurer) {
 }
 
 /**
+ * Listedeki kullanılan kampanya türlerini sayımıyla döndürür.
+ * 'diger' ve boş tür hariç; TYPE_LABELS anahtar sırasına göre sıralı (deterministik).
+ * @param {Array} list
+ * @returns {Array<{id:string, label:string, count:number}>}
+ */
+export function typesOf(list) {
+  const counts = new Map()
+  for (const c of list) {
+    if (!c.type || c.type === 'diger') continue
+    counts.set(c.type, (counts.get(c.type) ?? 0) + 1)
+  }
+  return Object.keys(TYPE_LABELS)
+    .filter((id) => id !== 'diger' && counts.has(id))
+    .map((id) => ({ id, label: TYPE_LABELS[id], count: counts.get(id) }))
+}
+
+/**
+ * Kampanyaları türe göre filtreler. 'all'/boş tümünü döndürür.
+ * @param {Array} list
+ * @param {string} type
+ * @returns {Array}
+ */
+export function filterByType(list, type) {
+  if (!type || type === 'all') return [...list]
+  return list.filter((c) => c.type === type)
+}
+
+/**
+ * En sık görülen kampanya türü ('diger'/boş hariç) veya null.
+ * @param {Array} list
+ * @returns {{id:string, label:string, count:number}|null}
+ */
+export function topType(list) {
+  const types = typesOf(list)
+  if (types.length === 0) return null
+  return types.reduce((top, t) => (t.count > top.count ? t : top), types[0])
+}
+
+/**
  * Bitişine `days` günden az kalan AKTİF kampanya sayısı.
  * @param {Array} list
  * @param {number} [days]
@@ -182,6 +221,44 @@ export function endingSoonCount(list, days = 14, now = new Date()) {
   return list.filter(
     (c) => c.endDate && isActive(c, now) && daysLeft(c, now) <= days,
   ).length
+}
+
+/**
+ * Bir kampanyanın geçen/kalan süresini GERÇEK tarihlerinden türetir.
+ * Her iki tarih de yoksa (veya süre <=0) null. Uydurma yok — yalnız
+ * startDate/endDate; daysLeft semantiğini yeniden kullanır.
+ * @param {{startDate?: string, endDate?: string}} campaign
+ * @param {Date} [now]
+ * @returns {{pct:number, remainingDays:number}|null}
+ */
+export function durationProgress(campaign, now = new Date()) {
+  if (!campaign.startDate || !campaign.endDate) return null
+  const start = new Date(campaign.startDate).getTime()
+  const end = new Date(campaign.endDate)
+  end.setHours(23, 59, 59, 999)
+  const total = end.getTime() - start
+  if (total <= 0) return null
+  const elapsed = Math.min(Math.max(now.getTime() - start, 0), total)
+  return {
+    pct: Math.round((elapsed / total) * 100),
+    remainingDays: daysLeft(campaign, now),
+  }
+}
+
+/**
+ * Kampanya yeni mi? (startDate son `days` gün içinde başlamış, gelecekte değil)
+ * Yalnız gerçek startDate'ten türer.
+ * @param {{startDate?: string}} campaign
+ * @param {number} [days]
+ * @param {Date} [now]
+ * @returns {boolean}
+ */
+export function isNew(campaign, days = 7, now = new Date()) {
+  if (!campaign.startDate) return false
+  const diffDays =
+    (now.getTime() - new Date(campaign.startDate).getTime()) /
+    (1000 * 60 * 60 * 24)
+  return diffDays >= 0 && diffDays <= days
 }
 
 const DATE_FMT = new Intl.DateTimeFormat('tr-TR', {

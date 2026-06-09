@@ -1,0 +1,118 @@
+/* ============================================================
+   "Rakamlarla" ledger bandı — kutusuz figür hücreleri, üst+alt
+   anahtar çizgisiyle sınırlı gerçek ruled-bant. Hücreler ince
+   dikey/yatay çizgilerle ayrılır (kırılım başına net, başıboş
+   kenarlık yok). Tek dev figür künyeye taşındı; bu bant beş gerçeği taşır.
+   ============================================================ */
+.ledger {
+  padding-block: clamp(1.25rem, 0.85rem + 1.5vw, 2.1rem);
+  border-block: 1px solid var(--rule);
+}
+
+.ledger__kicker {
+  margin-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1.1rem);
+  color: var(--ink-faint);
+}
+
+.ledger__row {
+  display: grid;
+  /* Hücreler eşit yükseklikte (lider boyu); ≥560'da içerik alta hizalanır
+     (stat-card justify-content: flex-end) → etiketler ortak tabanda,
+     indisler tek tescil hattında üstte. */
+  align-items: stretch;
+}
+
+/* — Mobil: dikey yığın, yatay ince çizgiler — */
+@media (max-width: 559.98px) {
+  .ledger__row {
+    grid-template-columns: 1fr;
+  }
+  .ledger__row > .stat-card {
+    padding-block: 0.8rem;
+  }
+  .ledger__row > .stat-card + .stat-card {
+    border-block-start: var(--hair-w) solid var(--rule);
+  }
+}
+
+/* — Tablet: 2 sütun (kırılım başına deterministik kenarlık) — */
+@media (min-width: 560px) and (max-width: 899.98px) {
+  .ledger__row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ledger__row > .stat-card {
+    padding: 0.85rem clamp(1rem, 0.5rem + 1.5vw, 1.6rem);
+    border-inline-start: var(--hair-w) solid var(--rule);
+  }
+  .ledger__row > .stat-card:nth-child(2n + 1) {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  .ledger__row > .stat-card:nth-child(n + 3) {
+    border-block-start: var(--hair-w) solid var(--rule);
+  }
+}
+
+/* — Masaüstü: tek satır, eşit-olmayan içerik-genişlikli hücreler — */
+@media (min-width: 900px) {
+  .ledger__row {
+    position: relative;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
+    justify-content: start;
+  }
+  /* İndis-altı tescil hattı — sütun başlığı çizgisi gibi, en sessiz çizgi */
+  .ledger__row::before {
+    content: '';
+    position: absolute;
+    top: 1.3rem;
+    left: 0;
+    right: 0;
+    height: var(--hair-w);
+    background: var(--line);
+  }
+  .ledger__row > .stat-card {
+    padding-inline: clamp(1.2rem, 0.6rem + 1.6vw, 2.1rem);
+  }
+  .ledger__row > .stat-card + .stat-card {
+    border-inline-start: var(--hair-w) solid var(--rule);
+  }
+  .ledger__row > .stat-card:first-child {
+    padding-inline-start: 0;
+  }
+}
+
+/* — BES / Hayat ikili sayacı (grafik değil; renkli tikli çift sayı) — */
+.kpi-split {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+.kpi-split__part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.kpi-split__part[data-cat='bes'] {
+  color: var(--bes-strong);
+}
+.kpi-split__part[data-cat='hayat'] {
+  color: var(--hayat-strong);
+}
+.kpi-split__sep {
+  color: var(--ink-faint);
+  font-weight: 400;
+  font-variation-settings: 'wght' 400;
+}
+.kpi-split__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  align-self: center;
+}
+.kpi-split__dot[data-cat='bes'] {
+  background: var(--bes);
+}
+.kpi-split__dot[data-cat='hayat'] {
+  background: var(--hayat);
+}

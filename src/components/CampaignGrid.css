@@ -1,12 +1,26 @@
+/* ============================================================
+   Numaralı editöryel indis — yaprakların ızgarası. Kırılgan
+   paylaşılan-boşluk hilesi yok; her yaprağın kendi ince çizgi
+   kenarı + press gölgesi var. Lider yaprak >=1024'te 2 sütun.
+   1 sütun <560 · 2 sütun 560–1023 · 3 sütun >=1024.
+   ============================================================ */
 .campaign-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 1.4rem;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
   padding-block: clamp(1.75rem, 1rem + 3vw, 3.25rem) var(--space-section);
 }
 
-@media (min-width: 880px) {
+@media (min-width: 560px) {
   .campaign-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.35rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .campaign-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
   }
 }

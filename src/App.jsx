@@ -1,63 +1,92 @@
 import { useMemo, useState } from 'react'
 import { campaigns, isSampleData, overview, overviewFacts } from './data/campaigns.js'
 import {
+  TYPE_LABELS,
   endingSoonCount,
   filterByCategory,
   filterByInsurer,
+  filterByType,
   insurersOf,
   isCurrent,
   searchCampaigns,
   sortCampaigns,
+  topType,
+  typesOf,
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
 import Header from './components/Header.jsx'
-import Hero from './components/Hero.jsx'
-import OverviewSummary from './components/OverviewSummary.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
+import Masthead from './components/Masthead.jsx'
+import OverviewSummary from './components/OverviewSummary.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import Footer from './components/Footer.jsx'
 
-const DEFAULTS = { filter: 'all', query: '', sort: 'urgency', insurer: 'all' }
+const DEFAULTS = { filter: 'all', query: '', sort: 'urgency', insurer: 'all', type: 'all' }
 
 export default function App() {
   const [filter, setFilter] = useState(DEFAULTS.filter)
   const [query, setQuery] = useState(DEFAULTS.query)
   const [sort, setSort] = useState(DEFAULTS.sort)
   const [insurer, setInsurer] = useState(DEFAULTS.insurer)
+  const [type, setType] = useState(DEFAULTS.type)
 
-  // Arama → şirket → kategori → sıralama zinciri (her biri immutable).
+  // Arama → şirket → kategori → tür → sıralama zinciri (her biri immutable).
   const searchList = useMemo(() => searchCampaigns(campaigns, query), [query])
   const insurerScoped = useMemo(
     () => filterByInsurer(searchList, insurer),
     [searchList, insurer],
   )
+  const categoryScoped = useMemo(
+    () => filterByCategory(insurerScoped, filter),
+    [insurerScoped, filter],
+  )
+  const typeOptions = useMemo(() => typesOf(categoryScoped), [categoryScoped])
+
+  // Seçili Tür, kategori/şirket/arama değişince artık geçerli değilse 'all'
+  // olarak TÜRETİLİR (state'i effect ile senkronlamak yerine render'da türet) —
+  // kontrollü <select> boş kalmaz, ızgara sessizce boşalmaz.
+  const effectiveType =
+    type === 'all' || typeOptions.some((t) => t.id === type) ? type : 'all'
+
+  const typeScoped = useMemo(
+    () => filterByType(categoryScoped, effectiveType),
+    [categoryScoped, effectiveType],
+  )
   const visible = useMemo(
-    () => sortCampaigns(filterByCategory(insurerScoped, filter), sort),
-    [insurerScoped, filter, sort],
+    () => sortCampaigns(typeScoped, sort),
+    [typeScoped, sort],
   )
 
-  const categories = useMemo(
-    () => [
-      { id: 'all', label: 'Tümü', count: insurerScoped.length },
-      { id: 'bes', label: 'BES', count: filterByCategory(insurerScoped, 'bes').length },
-      { id: 'hayat', label: 'Hayat', count: filterByCategory(insurerScoped, 'hayat').length },
-    ],
-    [insurerScoped],
-  )
+  // Facet sayımları diğer aktif filtreleri yansıtır, ama kendini hariç tutar.
+  const categories = useMemo(() => {
+    const scope = filterByType(insurerScoped, effectiveType)
+    return [
+      { id: 'all', label: 'Tümü', count: scope.length },
+      { id: 'bes', label: 'BES', count: filterByCategory(scope, 'bes').length },
+      { id: 'hayat', label: 'Hayat', count: filterByCategory(scope, 'hayat').length },
+    ]
+  }, [insurerScoped, effectiveType])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
 
-  // Hero istatistikleri — tüm veri üzerinden (filtreden bağımsız).
-  const stats = useMemo(
-    () => ({
+  // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
+  const stats = useMemo(() => {
+    const ins = insurersOf(campaigns)
+    const tIns =
+      overviewFacts?.topInsurer ??
+      [...ins].sort((a, b) => b.count - a.count)[0] ??
+      null
+    return {
       active: campaigns.filter((c) => isCurrent(c)).length,
       total: campaigns.length,
       endingSoon: endingSoonCount(campaigns),
+      companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,
       hayat: filterByCategory(campaigns, 'hayat').length,
-    }),
-    [],
-  )
+      topInsurer: tIns,
+      topType: topType(campaigns),
+    }
+  }, [])
 
   const lastUpdated = campaigns.reduce(
     (latest, c) => (c.fetchedAt > latest ? c.fetchedAt : latest),
@@ -67,12 +96,14 @@ export default function App() {
   const hasFilters =
     filter !== DEFAULTS.filter ||
     query !== DEFAULTS.query ||
-    insurer !== DEFAULTS.insurer
+    insurer !== DEFAULTS.insurer ||
+    effectiveType !== DEFAULTS.type
   const reset = () => {
     setFilter(DEFAULTS.filter)
     setQuery(DEFAULTS.query)
     setSort(DEFAULTS.sort)
     setInsurer(DEFAULTS.insurer)
+    setType(DEFAULTS.type)
   }
 
   // PDF başlığı için o an listelenen (filtrelenmiş) kümenin özeti.
@@ -90,10 +121,11 @@ export default function App() {
     if (filter === 'bes') parts.push('BES')
     else if (filter === 'hayat') parts.push('Hayat Sigortası')
     if (insurer !== 'all') parts.push(insurer)
+    if (effectiveType !== 'all') parts.push(TYPE_LABELS[effectiveType])
     const q = query.trim()
     if (q) parts.push(`“${q}” araması`)
     return parts.join(' · ')
-  }, [filter, insurer, query])
+  }, [filter, insurer, effectiveType, query])
 
   const handleExport = () => printToPdf(pdfFilename())
 
@@ -110,13 +142,10 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Hero
-          active={stats.active}
-          total={stats.total}
-          endingSoon={stats.endingSoon}
-          bes={stats.bes}
-          hayat={stats.hayat}
+        <Masthead
+          stats={stats}
           isSampleData={isSampleData}
+          lastUpdated={lastUpdated}
         />
         <OverviewSummary
           text={overview}
@@ -128,10 +157,13 @@ export default function App() {
         <Toolbar
           categories={categories}
           insurers={insurers}
+          types={typeOptions}
           filter={filter}
           onFilter={setFilter}
           insurer={insurer}
           onInsurer={setInsurer}
+          type={effectiveType}
+          onType={setType}
           sort={sort}
           onSort={setSort}
           query={query}

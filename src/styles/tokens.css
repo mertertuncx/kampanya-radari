@@ -1,63 +1,141 @@
 /* ============================================================
-   Tasarım jetonları — editorial / İsviçre-finans yönü
-   Sıcak kâğıt zemin · mürekkep metin · disiplinli teal vurgu
+   Tasarım jetonları — "Mürekkep & Kâğıt · Kampanya Yıllığı"
+   Sıcak arşiv kâğıdı · mürekkep · tek teal vurgu · kabartma derinlik
+   Renkler semantik: teal = tek etkileşim rengi, altın = yalnız
+   aciliyet, mercan = yalnız hayat kategorisi. Süs renk yok.
    ============================================================ */
 :root {
-  /* — Yüzeyler & metin — */
-  --paper: oklch(97% 0.012 95);
-  --paper-2: oklch(94.5% 0.014 95);
-  --surface: oklch(99% 0.006 95);
-  --ink: oklch(23% 0.02 200);
-  --ink-soft: oklch(43% 0.02 210);
-  --ink-faint: oklch(58% 0.015 210);
+  /* — Yüzeyler — sıcak krem stok, kabartma rakam için koyulaştırılmış mürekkep — */
+  --paper: oklch(96.5% 0.014 92); /* ana kâğıt stoğu */
+  --paper-glass: oklch(96.5% 0.014 92 / 0.82); /* kaydırılmış yüzen üstbilgi (blur'lı) */
+  --paper-2: oklch(94% 0.016 92); /* girintili bant: altbilgi, basılı içler */
+  --paper-edge: oklch(91.5% 0.018 90); /* çizgilerin altındaki sıcak gölge yatağı */
+  --surface: oklch(98.5% 0.008 95); /* kart yaprağı — en açık tabaka */
+  --ink: oklch(20% 0.018 215); /* matbaa mürekkebi */
+  --ink-soft: oklch(41% 0.02 210);
+  --ink-faint: oklch(51% 0.018 210); /* WCAG AA: 12px küçük-kapital etiketler paper/surface üzerinde >=4.5:1 */
 
-  /* — Vurgu renkleri — */
-  --accent: oklch(52% 0.085 195); /* derin teal */
-  --accent-strong: oklch(43% 0.09 197);
-  --gold: oklch(72% 0.13 75); /* sıcak altın — metrik vurgusu */
-  --gold-ink: oklch(38% 0.095 68);
-  --gold-bg: oklch(93.5% 0.058 82); /* ödül zemini — sıcak altın tint */
-  --gold-line: oklch(78% 0.12 78);
+  /* — Vurgu — teal sayfanın TEK etkileşim rengi — */
+  --accent: oklch(50% 0.085 195);
+  --accent-light: oklch(54% 0.085 195); /* mürekkep eğimi üst ucu (monogram) */
+  --accent-strong: oklch(41% 0.09 197);
+  --accent-wash: oklch(94.5% 0.022 195); /* yalnız aktif kontrol dolgusu */
+  /* Letterpress monogram mürekkep eğimi — basılı pul derinliği */
+  --ink-ramp: linear-gradient(
+    160deg,
+    var(--accent-light) 0%,
+    var(--accent) 52%,
+    var(--accent-strong) 100%
+  );
 
-  /* — Kategori renkleri — */
-  --bes: oklch(52% 0.085 195); /* teal */
-  --bes-strong: oklch(43% 0.09 197);
-  --bes-bg: oklch(94% 0.04 195);
-  --hayat: oklch(56% 0.16 27); /* sıcak mercan */
-  --hayat-strong: oklch(47% 0.16 28);
-  --hayat-bg: oklch(94% 0.055 30);
+  /* — Semantik-yalnız renkler — */
+  --gold: oklch(70% 0.13 73); /* ACİLİYET: Yakında bitiyor>0, Son N gün */
+  --gold-ink: oklch(37% 0.095 66); /* ödül değer mürekkebi */
+  --gold-line: oklch(76% 0.12 76); /* aciliyet çizgisi */
+  --gold-bg: oklch(93.5% 0.05 82); /* yalnız üstbilgi 'örnek' rozeti */
 
-  /* — Çizgiler & gölgeler — */
-  --line: oklch(86% 0.012 200);
-  --line-strong: oklch(70% 0.02 205);
-  --shadow-sm: 0 1px 2px oklch(23% 0.02 200 / 0.06);
-  --shadow-md: 0 14px 40px -18px oklch(23% 0.05 200 / 0.35);
-  --shadow-lg: 0 30px 70px -30px oklch(23% 0.07 200 / 0.45);
-  /* Kart — iki katmanlı yumuşak yükseklik */
-  --shadow-card: 0 1px 2px oklch(23% 0.02 200 / 0.05),
-    0 12px 32px -18px oklch(23% 0.05 200 / 0.3);
+  /* — Kategori renkleri (yalnız kategori işareti/etiketi) — */
+  --bes: oklch(50% 0.085 195); /* BES teal'i paylaşır — ev rengi */
+  --bes-strong: oklch(41% 0.09 197);
+  --bes-bg: oklch(94.5% 0.03 195);
+  --hayat: oklch(54% 0.15 28); /* yalnız kategori */
+  --hayat-strong: oklch(45% 0.16 28);
+  --hayat-bg: oklch(94.5% 0.045 30);
 
-  /* — Tipografi — */
+  /* — Çizgi sistemi (kabartma kutu yerine ince çizgi) —
+     Üç kademe ANLAM taşır: line=kart kenarı (en sessiz) · rule=defter/kayıt
+     içi · line-strong=bölüm/künye anahtar çizgisi (en güçlü seam). Sayfanın
+     dikişleri bu hiyerarşiye göre çizilir, gelişigüzel değil. */
+  --rule: oklch(83% 0.012 200); /* iş gören defter/kayıt/altçizgi */
+  --line: oklch(87% 0.011 200); /* en hafif ayraç — kart kenarı */
+  --line-strong: oklch(68% 0.02 205); /* künye / bölüm anahtar çizgisi */
+  --hair-w: 0.5px;
+  --rule-w: 1px;
+  /* Kâğıt highlight'ı — gravür seam'lerinde line-strong'un altına çizilen ince
+     açık iz. Tek "oyulmuş kenar" primitifi (DRY). */
+  --hl: oklch(100% 0 0 / 0.6);
+
+  /* — Derinlik — yüzen değil, basılı — */
+  --shadow-press: 0 0.5px 0 oklch(100% 0 0 / 0.7),
+    0 1px 1px oklch(20% 0.02 200 / 0.04); /* dinlenen yüzey: kâğıda gömülü */
+  --shadow-lift: 0 1px 0 oklch(100% 0 0 / 0.8),
+    0 10px 28px -16px oklch(20% 0.04 200 / 0.22); /* YALNIZ kart :hover */
+  /* Kabartma üst-iç highlight — büyük figürlerde kâğıda gömülü his */
+  --emboss-top: 0 0.5px 0 oklch(100% 0 0 / 0.65);
+  /* Daha derin "basılı" kabartma — YALNIZ lider sayaç figürü: alt highlight +
+     üst ince koyu iz, harf kâğıttan kabarır. */
+  --emboss-figure: 0 1px 0 oklch(100% 0 0 / 0.85),
+    0 -0.5px 0 oklch(20% 0.02 200 / 0.06);
+  /* Yüzen üstbilgi: dinlenirken görünmez, kaydırıldığında kâğıttan ayrılır —
+     üst highlight + alt yumuşak iz (kabartma değil, ince ayrım). */
+  --shadow-header: 0 1px 0 oklch(100% 0 0 / 0.6),
+    0 6px 16px -12px oklch(20% 0.04 200 / 0.18),
+    0 1px 3px -1px oklch(20% 0.03 200 / 0.06);
+  /* Letterpress mürekkep oyuğu — monogram/künye glifinde "basılmış" his:
+     açık üst kenar + koyu alt-iç gölge. Yalnız küçük marka işaretlerinde. */
+  --press-glyph: inset 0 0.5px 0 oklch(100% 0 0 / 0.8),
+    inset 0 -1px 1.5px oklch(20% 0.04 200 / 0.16);
+
+  /* — Atmosfer katmanları (yalnız sabit, kompozit-dostu, çok hafif) — */
+  --grain-opacity: 0.03; /* film greni */
+  --vignette: radial-gradient(
+    130% 96% at 50% -8%,
+    transparent 58%,
+    oklch(85% 0.02 90 / 0.16) 100%
+  ); /* kâğıt kenarı sıcak gölge — köşelerde toplanır, ışık üstte */
+  --bloom: radial-gradient(
+    120% 70% at 50% 0%,
+    oklch(99% 0.006 95 / 0.5) 0%,
+    transparent 46%
+  ); /* üstte tek yumuşak ışık kaynağı — kâğıdı düzlemden kaldırır */
+  /* Geriye dönük uyumluluk — eski referanslar kırılmasın diye korunur */
+  --shadow-sm: var(--shadow-press);
+  --shadow-md: var(--shadow-lift);
+  --shadow-card: var(--shadow-press);
+
+  /* — Tipografi aileleri — */
   --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
 
+  /* Ölçek — şiddetli kontrast: tek dev şey, gerisi küçük */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
   --text-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
   --text-xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
   --text-2xl: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
-  --text-hero: clamp(2.9rem, 1.2rem + 6.4vw, 6rem);
-  /* Cesur editöryel ölçek — dev sayaç / büyük başlık */
-  --text-display: clamp(3.5rem, 1rem + 9vw, 8.5rem);
+  --text-hero: clamp(2.9rem, 1.2rem + 6.4vw, 6rem); /* künye başlığı */
+  --text-display: clamp(3.5rem, 1rem + 9vw, 8.5rem); /* kabartma canlı sayaç */
+  --text-stat: clamp(2.3rem, 1.6rem + 2.8vw, 3.4rem); /* (eski — korunur) */
 
-  /* — Ritim & yarıçap — */
+  /* — İnce zanaat jetonları — */
+  --track-label: 0.06em; /* küçük-kapital izi */
+  --track-label-sm: 0.085em; /* en küçük küçük-kapital (kart işaretleri) */
+  --track-tight: -0.018em; /* görsel serif başlık (eski — korunur) */
+  --track-body: -0.006em;
+  /* Boyutla TERS izlek merdiveni — figür ne kadar büyükse iz o kadar sıkı:
+     "tek aileden üç gerçek kesim" hissinin görünür yarısı. */
+  --track-display: -0.035em; /* lider dev figür */
+  --track-head: -0.022em; /* başlık / büyük metrik */
+  --track-ledger: -0.014em; /* ödül / metin hücresi */
+  --leading-display: 0.9;
+  --leading-tight: 1.04;
+  /* Optik boyut (opsz) ekseni hedefleri — büyük/küçük "kesim" farkı */
+  --opsz-display: 144;
+  --opsz-head: 96;
+  --opsz-ledger: 40;
+  --opsz-meta: 18;
+  /* SOFT ekseni — yalnız büyük figürlere sıcaklık (index.html'de istenir) */
+  --soft-display: 28;
+  --soft-head: 18;
+
+  /* — Ritim & yarıçap — role göre, tek yarıçap değil — */
   --space-section: clamp(3.5rem, 2.5rem + 4vw, 7rem);
   --radius-sm: 4px;
   --radius-md: 10px;
   --radius-lg: 18px;
   --container: 1200px;
-  --header-h: 66px; /* sticky header yüksekliği — toolbar offset'i buna bağlı */
+  --header-h: 66px; /* sticky üstbilgi — toolbar offset'i buna bağlı */
 
   /* — Hareket — */
   --dur-fast: 160ms;

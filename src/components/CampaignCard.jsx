@@ -2,14 +2,17 @@ import {
   CATEGORY_LABELS,
   TYPE_LABELS,
   daysLeft,
+  durationProgress,
   formatDate,
   isActive,
+  isNew,
 } from '../lib/campaigns.js'
 import { useInView } from '../hooks/useInView.js'
 import InsurerBadge from './InsurerBadge.jsx'
 import './CampaignCard.css'
 
 const ENDING_SOON_DAYS = 14
+const NBSP = String.fromCharCode(160)
 
 function getStatus(campaign) {
   if (!campaign.startDate || !campaign.endDate) {
@@ -23,13 +26,18 @@ function getStatus(campaign) {
   return { label: 'Aktif', tone: 'active' }
 }
 
+/** Tarihi atomik yapar: iç boşluklar bölünmez boşluğa → tarih ortadan kırılmaz. */
+function atom(isoDate) {
+  return formatDate(isoDate).replace(/ /g, NBSP)
+}
+
 /** Katılım tarihlerini okunur metne çevirir (yoksa null). */
 function participationDates({ startDate, endDate }) {
   if (startDate && endDate) {
-    return `${formatDate(startDate)} – ${formatDate(endDate)}`
+    return `${atom(startDate)} – ${atom(endDate)}`
   }
-  if (endDate) return `Son katılım: ${formatDate(endDate)}`
-  if (startDate) return `Başlangıç: ${formatDate(startDate)}`
+  if (endDate) return `Son katılım: ${atom(endDate)}`
+  if (startDate) return `Başlangıç: ${atom(startDate)}`
   return null
 }
 
@@ -38,7 +46,12 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const heading = campaign.name || campaign.title
   const dateText = participationDates(campaign)
   const hasMeta = Boolean(dateText || campaign.product || campaign.action)
+  const dur = durationProgress(campaign)
+  const fresh = isNew(campaign)
+  const undated = !campaign.startDate && !campaign.endDate
   const [ref, inView] = useInView()
+
+  const indexLabel = String(index + 1).padStart(2, '0')
 
   return (
     <article
@@ -48,26 +61,33 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       data-featured={featured}
       data-tone={status.tone}
       data-reveal={inView}
-      style={{ '--i': index }}
+      style={{ '--i': index % 6 }}
     >
+      <span className="card__index label" aria-hidden="true">
+        {indexLabel}
+      </span>
+
       <div className="card__head">
         <InsurerBadge
           insurer={campaign.insurer}
           slug={campaign.insurerSlug}
           size={featured ? 'lg' : 'md'}
         />
-        <div className="card__head-text">
-          <p className="card__insurer">{campaign.insurer}</p>
-          <div className="card__tags">
-            <span className="card__tag">
-              {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
-            </span>
-            {campaign.type && campaign.type !== 'diger' && (
+        <p className="card__credit">
+          <span className="card__insurer">{campaign.insurer}</span>
+          <span className="card__credit-sep" aria-hidden="true">·</span>
+          <span className="card__tag">
+            {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
+          </span>
+          {campaign.type && campaign.type !== 'diger' && (
+            <>
+              <span className="card__credit-sep" aria-hidden="true">·</span>
               <span className="card__type">{TYPE_LABELS[campaign.type]}</span>
-            )}
-          </div>
-        </div>
-        <span className="card__status" data-tone={status.tone}>
+            </>
+          )}
+          {fresh && <span className="card__new label">Yeni</span>}
+        </p>
+        <span className="card__status label" data-tone={status.tone}>
           <span className="card__status-dot" aria-hidden="true" />
           {status.label}
         </span>
@@ -76,12 +96,16 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       <h3 className="card__title">{heading}</h3>
 
       {campaign.reward ? (
-        <div className="card__reward">
-          <span className="card__reward-label">Ödül</span>
-          <p className="card__reward-text">{campaign.reward}</p>
+        <div className="card__reward card__value-line">
+          <span className="card__reward-label label">Ödül</span>
+          <p className="card__reward-text tabular">{campaign.reward}</p>
         </div>
       ) : (
-        campaign.metric && <p className="card__metric">{campaign.metric}</p>
+        campaign.metric && (
+          <div className="card__value-line">
+            <p className="card__metric tabular">{campaign.metric}</p>
+          </div>
+        )
       )}
 
       {campaign.summary && <p className="card__summary">{campaign.summary}</p>}
@@ -117,8 +141,24 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
         </ul>
       )}
 
+      {dur && isActive(campaign) ? (
+        <div
+          className="card__progress"
+          role="img"
+          aria-label={`Süre: %${dur.pct} tamamlandı, ${dur.remainingDays} gün kaldı`}
+        >
+          <span
+            className="card__progress-fill"
+            style={{ '--pct': dur.pct }}
+            data-soon={status.tone === 'soon'}
+          />
+        </div>
+      ) : (
+        undated && <p className="card__undated label">Süresiz · güncel</p>
+      )}
+
       <div className="card__foot">
-        <p className="card__src-name">{campaign.sourceName}</p>
+        <p className="card__src-name label">Kaynak {campaign.sourceName}</p>
         <a
           className="card__source"
           href={campaign.sourceUrl}
