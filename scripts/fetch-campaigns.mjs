@@ -151,6 +151,9 @@ function toFull(raw, source, usedIds) {
     sourceUrl: raw.sourceUrl,
     sourceName: host,
     fetchedAt: new Date().toISOString(),
+    // Liste sayfasından gelen zengin metin (ör. Garanti akordeon içeriği) —
+    // ince PDF/detayda zenginleştirme için kullanılır, çıktıdan ayıklanır.
+    detailText: raw.detailText,
   }
 }
 
@@ -181,7 +184,9 @@ async function enrichDetail(c, source, classify) {
   try {
     const isPdf = /\.pdf(\?|$)/i.test(c.sourceUrl)
     if (isPdf) {
-      const text = await pdfText(c.sourceUrl)
+      // Liste akordeon metni (varsa) + PDF metni — ödül çoğu kez akordeonda yazılı.
+      const pdf = await pdfText(c.sourceUrl)
+      const text = [c.detailText, pdf].filter(Boolean).join('\n\n')
       if (text) {
         const { startDate, endDate } = parseDateRange(text)
         if (startDate) c.startDate = startDate
@@ -450,8 +455,20 @@ async function main() {
     return
   }
 
+  // Zenginleştirme SONRASI eleme: belirsiz başlık recall için tutulur, ama
+  // detayında (ödül/özet/ürün) açıkça HAYAT-DIŞI (sağlık/kasko/konut…) veya
+  // PERAKENDE çıkan kampanyalar 'diger' sayılıp elenir. Ör. "Babalar Günü
+  // Kampanyası" başlığı belirsizdir ama ödülü "tamamlayıcı sağlık" ise kapsam dışı.
+  const refined = collected.filter((c) => {
+    const text = `${c.title} ${c.reward || ''} ${c.summary || ''} ${c.product || ''}`
+    return classify(text, c.id, c.category) !== 'diger'
+  })
+  const postDropped = collected.length - refined.length
+  if (postDropped)
+    console.log(`(${postDropped} kampanya zenginleştirme sonrası hayat-dışı/perakende elendi)`)
+
   // Aynı kampanyanın birden çok belgesini (koşullar/legal/ek-fayda) birleştir.
-  const { list: unique, removed: dupes } = dedupeCampaigns(collected)
+  const { list: unique, removed: dupes } = dedupeCampaigns(refined)
   if (dupes) console.log(`(${dupes} yinelenen kampanya birleştirildi)`)
 
   // Bitiş tarihi GEÇMİŞ olanları ele (tarihsizler "devam ediyor" sayılır).
@@ -480,7 +497,9 @@ async function main() {
     enriched,
     overview,
     overviewFacts,
-    campaigns: ongoing,
+    // detailText iç kullanımlıktı (zenginleştirme) — çıktıdan ayıkla (omit).
+    // eslint-disable-next-line no-unused-vars
+    campaigns: ongoing.map(({ detailText, ...c }) => c),
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
   console.log(

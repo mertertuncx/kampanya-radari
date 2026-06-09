@@ -85,8 +85,10 @@ export default function App() {
       hayat: filterByCategory(campaigns, 'hayat').length,
       topInsurer: tIns,
       topType: topType(campaigns),
-      // Taranan şirket sayısı (kampanyası olmayan/elenen dahil); örnek veride yok.
-      scanned: overviewFacts?.scannedCompanies ?? null,
+      // İzlenen/taranan şirket sayısı (kampanyası olmayan/elenen dahil). Kararlı
+      // toplam kaynak sayısı tercih edilir (geçici fetch hatası göstergeyi
+      // düşürmesin); örnek veride yok.
+      scanned: overviewFacts?.totalSources ?? overviewFacts?.scannedCompanies ?? null,
     }
   }, [])
 

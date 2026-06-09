@@ -75,9 +75,20 @@ export function pickMetric(...texts) {
   return m ? clean(m[0]) : undefined
 }
 
-/** Sayfa gövdesinin görünür metnini döndürür (tarih taraması için). */
+/** Sayfa gövdesinin görünür metnini döndürür (tarih/LLM taraması için).
+ *  Çerez onayı, modal/popup, gezinme ve üst-altbilgi gürültüsü ATILIR — yoksa
+ *  bunlar metnin başını doldurup ana içeriği LLM penceresinin dışına itiyordu
+ *  (ör. AgeSA çerez banner'ı kampanya metnini 5000+ karaktere kaydırıyordu). */
 export function bodyText(html) {
   const $ = cheerio.load(html)
-  $('script,style,noscript').remove()
-  return clean($('main').text() || $('body').text())
+  $('script,style,noscript,svg,template,iframe').remove()
+  $(
+    'nav,header,footer,aside,' +
+      '[class*="cookie"],[id*="cookie"],[class*="consent"],[id*="consent"],' +
+      '[class*="cerez"],[id*="cerez"],[class*="gizlilik"],' +
+      '[role="dialog"],[aria-modal="true"],[class*="modal"],[class*="popup"],' +
+      '[class*="overlay"],[class*="navbar"],[class*="menu"],[role="navigation"],' +
+      '[class*="breadcrumb"]',
+  ).remove()
+  return clean($('main').text() || $('article').text() || $('body').text())
 }
