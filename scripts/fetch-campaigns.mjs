@@ -11,6 +11,7 @@
  *
  * Bayraklar:  --force (önbelleği yok say)   --no-enrich (detay adımını atla)
  *             --no-llm (sezgisel mod)       --strict (sağlık kapısı tetiklenirse exit 1)
+ *             --no-cache (classify disk önbelleğini atla; FETCH_NO_CACHE=1)
  * Önbellek: dosya 6 saatten yeniyse atlanır (prebuild'i hızlı tutmak için).
  * Sağlık kapısı: şüpheli koşu (0 kampanya / kaynakların çoğu taranamadı)
  * mevcut iyi veriyi ASLA ezmez; varsayılan exit 0 (build kırılmaz).
@@ -28,6 +29,7 @@ import { slugify, dedupeCampaigns } from './dedupe.mjs'
 import {
   loadEnv,
   disableLLM,
+  disableCache,
   llmEnabled,
   llmModel,
   classifyBatch,
@@ -55,8 +57,10 @@ const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
 const NO_ENRICH = argv.includes('--no-enrich') || process.env.FETCH_NO_ENRICH === '1'
 const NO_LLM = argv.includes('--no-llm') || process.env.FETCH_NO_LLM === '1'
+const NO_CACHE = argv.includes('--no-cache') || process.env.FETCH_NO_CACHE === '1'
 const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
 if (NO_LLM) disableLLM()
+if (NO_CACHE) disableCache()
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 

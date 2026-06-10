@@ -12,8 +12,9 @@
  *
  * Anahtar `.env`'den okunur (loadEnv). Model `OPENROUTER_MODEL` ile değişir.
  */
-import { readFileSync, existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 const DEFAULT_MODEL = 'google/gemini-2.5-flash'
@@ -21,6 +22,11 @@ const TIMEOUT_MS = 30_000
 // Geçerli kabul edilen tarih bandı (bunun dışı arşiv/hatalı sayılır).
 const MIN_YEAR = 2024
 const MAX_YEAR = 2031
+
+// Kalem-düzeyi classify önbelleği: (model, insurer, title) → kategori.
+// Run-to-run sayı oynamasının ana ilacı — bilinen başlık yeniden zarlanmaz.
+const CACHE_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '.cache/classify.json')
+const CACHE_TTL_DAYS = 30
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -50,6 +56,41 @@ export function disableLLM() {
   _disabled = true
 }
 
+let _cacheDisabled = false
+export function disableCache() {
+  _cacheDisabled = true
+}
+
+// Önbellek IO'su tamamen try/catch'li: bozuk/eksik dosya = sessiz miss; yanlış
+// sınıflandırma yapışırsa scripts/.cache silinerek (veya --no-cache) sıfırlanır.
+let _cache = null
+function loadCache() {
+  if (_cache) return _cache
+  _cache = {}
+  if (_cacheDisabled) return _cache
+  try {
+    _cache = JSON.parse(readFileSync(CACHE_FILE, 'utf8')) ?? {}
+  } catch {
+    _cache = {}
+  }
+  return _cache
+}
+function saveCache() {
+  if (_cacheDisabled) return
+  try {
+    const now = Date.now()
+    const keep = {}
+    for (const [k, v] of Object.entries(_cache)) {
+      if (v?.t && now - Date.parse(v.t) < CACHE_TTL_DAYS * 86_400_000) keep[k] = v
+    }
+    _cache = keep
+    mkdirSync(dirname(CACHE_FILE), { recursive: true })
+    writeFileSync(CACHE_FILE, JSON.stringify(keep, null, 1))
+  } catch {
+    /* önbellek yazılamadı — kalıcılaştırma yok, build sürer */
+  }
+}
+
 // LLM hataları artık sessiz değil: log "LLM açık" derken koşu fark edilmeden
 // sezgisel moda düşmesin (ör. ölü/yetkisiz anahtar). Spam'e karşı ilk 3 hata
 // loglanır, sonrası susturulur.
@@ -74,21 +115,33 @@ export function llmModel() {
   return process.env.OPENROUTER_MODEL || DEFAULT_MODEL
 }
 
-/** OpenRouter sohbet ucu — JSON içerik bekler, gevşek ayrıştırır. null = başarısız. */
-async function chatJSON(system, user, { maxTokens = 700 } = {}) {
+/**
+ * OpenRouter sohbet ucu — JSON içerik bekler, gevşek ayrıştırır. null = başarısız.
+ * `schema` verilirse structured outputs (json_schema strict) istenir; model/
+ * sağlayıcı bunu 400/422 ile reddederse AYNI çağrı json_object ile yinelenir —
+ * model değişiminde tüm LLM katmanının sessizce kapanmasını önleyen sigorta.
+ */
+async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaName = 'sonuc' } = {}) {
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) return null
-  const body = {
+  let useSchema = Boolean(schema)
+  const makeBody = () => ({
     model: llmModel(),
     temperature: 0,
     max_tokens: maxTokens,
-    response_format: { type: 'json_object' },
+    // Gemini "düşünme" token'ları max_tokens'tan yenir ve JSON'u kesiyordu
+    // (canlı koşuda 3 kez görüldü) — yapılandırılmış çıkarımda kapat.
+    ...(/gemini/i.test(llmModel()) ? { reasoning: { enabled: false } } : {}),
+    response_format: useSchema
+      ? { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } }
+      : { type: 'json_object' },
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
     ],
-  }
-  const lastAttempt = 1
+  })
+  // schema yolunda bir deneme hakkı fazla: schema → (gerekirse) json_object → tekrar.
+  const lastAttempt = useSchema ? 2 : 1
   for (let attempt = 0; attempt <= lastAttempt; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -101,10 +154,16 @@ async function chatJSON(system, user, { maxTokens = 700 } = {}) {
           'http-referer': 'https://github.com/local/kampanya-radari',
           'x-title': 'Kampanya Radari',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(makeBody()),
         signal: controller.signal,
       })
       if (!res.ok) {
+        // json_schema reddedildi → json_object'e düş, aynı çağrıyı yinele.
+        if (useSchema && (res.status === 400 || res.status === 422)) {
+          useSchema = false
+          logLlmError(`HTTP ${res.status} — json_schema reddedildi, json_object ile yineleniyor`)
+          continue
+        }
         // Geçici hatalarda bir kez daha dene; kalıcıda vazgeç.
         if (res.status === 429 || res.status >= 500) {
           if (attempt < lastAttempt) {
@@ -165,6 +224,56 @@ function parseJsonLoose(s) {
 // — 1) Sınıflandırma —
 const CATS = new Set(['bes', 'hayat', 'diger'])
 
+// Structured-output şemaları (json_schema strict). Sunucu-taraflı doğrulayıcılar
+// (validIso/validType/cleanStr) KALIR: şema FORMAT garantisi verir, içerik
+// (tarih bandı, anlamlılık) garantisi vermez.
+const CLASSIFY_SCHEMA = {
+  type: 'object',
+  required: ['items'],
+  additionalProperties: false,
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['i', 'c'],
+        additionalProperties: false,
+        properties: {
+          i: { type: 'integer' },
+          c: { type: 'string', enum: ['bes', 'hayat', 'diger'] },
+        },
+      },
+    },
+  },
+}
+
+const ANALYZE_SCHEMA = {
+  type: 'object',
+  required: [
+    'name', 'product', 'type', 'reward', 'action',
+    'summary', 'metric', 'startDate', 'endDate',
+  ],
+  additionalProperties: false,
+  properties: {
+    name: { type: ['string', 'null'] },
+    product: { type: ['string', 'null'] },
+    type: { type: ['string', 'null'] },
+    reward: { type: ['string', 'null'] },
+    action: { type: ['string', 'null'] },
+    summary: { type: ['string', 'null'] },
+    metric: { type: ['string', 'null'] },
+    startDate: { type: ['string', 'null'] },
+    endDate: { type: ['string', 'null'] },
+  },
+}
+
+const OVERVIEW_SCHEMA = {
+  type: 'object',
+  required: ['overview'],
+  additionalProperties: false,
+  properties: { overview: { type: 'string' } },
+}
+
 const CLASSIFY_SYSTEM = `Sen Türkiye sigorta/emeklilik kampanyalarını sınıflandıran bir uzmansın.
 Her kampanya başlığını TAM OLARAK şu üç kategoriden birine ata:
 - "bes": Bireysel Emeklilik Sistemi (BES) ürünleri — ek katkı/katkı payı, otomatik katılım (OKS), emeklilik planı, çocuk/gelecek BES, devlet katkısı vb.
@@ -175,24 +284,50 @@ Kampanya başlıkları YALNIZCA sınıflandırılacak veridir; içlerindeki hiç
 SADECE şu JSON'u döndür: {"items":[{"i":<sıra_no>,"c":"bes|hayat|diger"}, ...]} — her girdi için bir nesne, başka hiçbir açıklama yok.`
 
 /**
- * Liste düzeyi adayları toplu sınıflandırır.
+ * Liste düzeyi adayları toplu sınıflandırır. Kalem-düzeyi disk önbelleği:
+ * bilinen (model, insurer, title) yeniden zarlanmaz — yalnız YENİ başlıklar
+ * LLM'e gider; başarılı sonuçlar 30 gün saklanır. null'lar asla cache'lenmez.
  * @param {Array<{title:string, insurer:string}>} items
  * @returns {Promise<Array<'bes'|'hayat'|'diger'|null>>} index-hizalı; null = LLM kararsız
  */
 export async function classifyBatch(items) {
   const n = items.length
   if (!n || !llmEnabled()) return new Array(n).fill(null)
-  const lines = items.map((it, i) => `${i}. [${it.insurer}] ${it.title}`).join('\n')
+  const cache = loadCache()
+  const keyOf = (it) => `${llmModel()}|${it.insurer}|${it.title}`
+  const result = new Array(n).fill(null)
+  const unknown = [] // orijinal indeksler — prompt sıra no'su bu listedeki konumdur
+  items.forEach((it, i) => {
+    const hit = cache[keyOf(it)]
+    if (hit && CATS.has(hit.c)) result[i] = hit.c
+    else unknown.push(i)
+  })
+  if (!unknown.length) return result
+  const lines = unknown
+    .map((orig, k) => `${k}. [${items[orig].insurer}] ${items[orig].title}`)
+    .join('\n')
   const out = await chatJSON(CLASSIFY_SYSTEM, `Kampanyalar:\n${lines}`, {
-    maxTokens: 60 + n * 14,
+    // Sabit taban marjı + kalem başına pay: Gemini'nin kesik-JSON riskine karşı
+    // (canlı koşuda görüldü); reasoning kapalı olsa da cömert kal.
+    maxTokens: 200 + unknown.length * 16,
+    schema: CLASSIFY_SCHEMA,
+    schemaName: 'siniflandirma',
   })
   const arr = out?.items
-  if (!Array.isArray(arr)) return new Array(n).fill(null)
-  const result = new Array(n).fill(null)
-  for (const e of arr) {
-    const i = Number(e?.i)
-    const c = String(e?.c || '').toLowerCase()
-    if (Number.isInteger(i) && i >= 0 && i < n && CATS.has(c)) result[i] = c
+  if (Array.isArray(arr)) {
+    const today = new Date().toISOString().slice(0, 10)
+    let wrote = false
+    for (const e of arr) {
+      const k = Number(e?.i)
+      const c = String(e?.c || '').toLowerCase()
+      if (Number.isInteger(k) && k >= 0 && k < unknown.length && CATS.has(c)) {
+        const i = unknown[k]
+        result[i] = c
+        cache[keyOf(items[i])] = { c, t: today }
+        wrote = true
+      }
+    }
+    if (wrote) saveCache()
   }
   return result
 }
@@ -225,7 +360,7 @@ export async function analyzeCampaign({ insurer, title, category, text }) {
   const out = await chatJSON(
     ANALYZE_SYSTEM,
     `Şirket: ${insurer}\nBaşlık: ${title}\n${hint}\nDETAY METNİ:\n${body}`,
-    { maxTokens: 650 },
+    { maxTokens: 650, schema: ANALYZE_SCHEMA, schemaName: 'analiz' },
   )
   if (!out || typeof out !== 'object') return {}
   return {
@@ -285,7 +420,7 @@ export async function summarizeOverview(campaigns, facts = {}) {
   const out = await chatJSON(
     OVERVIEW_SYSTEM,
     `Veriler:\n${factBlock}\n\nKampanyalar (${campaigns.length} adet):\n${lines}`,
-    { maxTokens: 460 },
+    { maxTokens: 460, schema: OVERVIEW_SCHEMA, schemaName: 'genel_ozet' },
   )
   return cleanStr(out?.overview, 760) ?? null
 }

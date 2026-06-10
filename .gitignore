@@ -23,6 +23,9 @@ shots
 # URL'leri içerir — taranıp doğrulandı). Üretim verisi tek makineye bağımlı
 # olmaktan çıkar, CI/cron yenilemesi commit'le yapılabilir.
 
+# LLM classify disk önbelleği (yerel; --no-cache ya da silerek sıfırlanır)
+scripts/.cache/
+
 # Env
 .env
 .env.local
