@@ -140,8 +140,7 @@ async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaNa
       { role: 'user', content: user },
     ],
   })
-  // schema yolunda bir deneme hakkı fazla: schema → (gerekirse) json_object → tekrar.
-  const lastAttempt = useSchema ? 2 : 1
+  const lastAttempt = 1
   for (let attempt = 0; attempt <= lastAttempt; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -158,9 +157,12 @@ async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaNa
         signal: controller.signal,
       })
       if (!res.ok) {
-        // json_schema reddedildi → json_object'e düş, aynı çağrıyı yinele.
+        // json_schema reddedildi → json_object'e düş. Bu geçiş deneme hakkı
+        // YEMEZ (attempt geri alınır) — geçici hatalar denemeleri tüketse bile
+        // json_object yolunun en az bir kez denenmesi garanti olur.
         if (useSchema && (res.status === 400 || res.status === 422)) {
           useSchema = false
+          attempt -= 1
           logLlmError(`HTTP ${res.status} — json_schema reddedildi, json_object ile yineleniyor`)
           continue
         }
