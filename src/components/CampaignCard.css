@@ -32,6 +32,27 @@
   --cat-strong: var(--hayat-strong);
 }
 
+/* Sol oluk kategori rayı — kart gövdesinde tek bakışta BES/Hayat sinyali
+   ("Tümü" görünümünde fiili ayırıcı mercan hayat rayıdır; BES ev teal'ini
+   paylaşır). Kenar eğrisiyle çakışmamak için 1px içeri çekilir; --cat yoksa
+   sessizce kenar çizgisine düşer. Karttaki transition listesi pseudo-elemente
+   geçmediğinden kendi geçişini taşır; baskıda arka planlar zaten silinir. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 1px auto 1px 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cat, var(--line));
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease-out-expo);
+  pointer-events: none;
+}
+.card:hover::before,
+.card:focus-within::before {
+  opacity: 1;
+}
+
 /* Scroll-reveal — görünür alana girince yüksel (reduced-motion'da anında) */
 .card[data-reveal='false'] {
   opacity: 0;

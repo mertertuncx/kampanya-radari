@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import './Toolbar.css'
 
 const SearchIcon = () => (
@@ -47,13 +47,13 @@ export default function Toolbar({
   onQuery,
   resultCount,
   totalCount,
+  activeFilters = [],
+  onReset,
   onExport,
 }) {
   const [open, setOpen] = useState(false)
-  const activeCount =
-    (filter !== 'all' ? 1 : 0) +
-    (insurer !== 'all' ? 1 : 0) +
-    (type !== 'all' ? 1 : 0)
+  const toggleRef = useRef(null)
+  const activeCount = activeFilters.length
 
   return (
     <section className="toolbar" aria-label="Kampanya araçları">
@@ -83,6 +83,7 @@ export default function Toolbar({
 
         {/* Mobil: filtre aç/kapat (masaüstünde gizli) */}
         <button
+          ref={toggleRef}
           type="button"
           className="toolbar__toggle"
           aria-expanded={open}
@@ -153,11 +154,46 @@ export default function Toolbar({
           </div>
         </div>
 
+        {/* Mobil (panel kapalıyken): aktif filtreler görünür ve tek dokunuşla
+            kaldırılabilir token'lar — durum kaybolmaz. Masaüstünde CSS gizler
+            (panel zaten açık; orada saf tekrar olurdu). */}
+        {!open && activeFilters.length > 0 && (
+          <ul className="toolbar__tokens" aria-label="Aktif filtreler">
+            {activeFilters.map((f) => (
+              <li key={f.id} className="toolbar__token-item">
+                <button
+                  type="button"
+                  className="toolbar__token"
+                  onClick={() => {
+                    f.onRemove()
+                    // Son token kaldırılınca odak boşa düşmesin
+                    toggleRef.current?.focus()
+                  }}
+                  aria-label={`${f.label} filtresini kaldır`}
+                >
+                  {f.label}
+                  <span className="toolbar__token-x" aria-hidden="true">
+                    ×
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
         {/* Yardımcı: canlı sayı + tek buton */}
         <p className="toolbar__count" aria-hidden="true">
           <strong className="tabular">{resultCount}</strong>
           <span className="toolbar__count-unit label">sonuç</span>
         </p>
+
+        {/* Sıfır sonuçta kurtarma tetiği — grid'in altındaki EmptyState'i
+            beklemeden, sayacın hemen yanında */}
+        {resultCount === 0 && (activeFilters.length > 0 || query) && (
+          <button type="button" className="toolbar__clear toolbar__reset" onClick={onReset}>
+            filtreleri sıfırla
+          </button>
+        )}
 
         <button
           type="button"

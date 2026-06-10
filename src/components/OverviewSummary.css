@@ -80,40 +80,8 @@
   }
 }
 
-/* BES / Hayat kategori tikleri — küçük, çiziksiz; renk yalnız tikte */
-.ai-overview__chips {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.95rem;
-}
-.ai-overview__chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4em;
-  font-size: var(--text-xs);
-  font-variant-caps: all-small-caps;
-  letter-spacing: var(--track-label);
-  color: var(--ink-soft);
-}
-.ai-overview__chip-tick {
-  align-self: center;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 2px;
-  background: var(--cat);
-}
-.ai-overview__chip strong {
-  font-family: var(--font-display);
-  font-weight: 600;
-  color: var(--ink);
-  font-variation-settings: 'opsz' var(--opsz-meta), 'wght' 600;
-}
-.ai-overview__chip[data-cat='bes'] {
-  --cat: var(--bes);
-}
-.ai-overview__chip[data-cat='hayat'] {
-  --cat: var(--hayat);
-}
+/* (BES/Hayat chip'leri kaldırıldı — KpiBand ile yinelenen sayılardı;
+   kategori dağılımının tek kaynağı KpiBand'dir.) */
 
 /* — Lead: AI paragrafı önde, gerçek ölçü — */
 .ai-overview__text {
@@ -178,15 +146,6 @@
     letter-spacing: 0.12em;
     font-size: var(--text-xs);
   }
-}
-
-/* "En çok" gerçeği — firma adı serif, figür parantezsiz tabular */
-.ai-overview__fact[data-kind='text'] .ai-overview__fact-name {
-  font-family: var(--font-display);
-  font-weight: 520;
-  color: var(--ink);
-  letter-spacing: -0.004em;
-  font-variation-settings: 'opsz' 30, 'wght' 520;
 }
 
 .ai-overview__note {

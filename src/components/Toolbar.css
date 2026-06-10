@@ -118,6 +118,20 @@
   color: var(--accent-strong);
 }
 
+/* Sıfır-sonuç kurtarma tetiği — temizle görünümünde ama teal (eyleme çağrı) */
+.toolbar__reset {
+  color: var(--accent-strong);
+}
+.toolbar__reset:hover {
+  color: var(--accent);
+}
+
+/* Aktif-filtre token şeridi — varsayılan GİZLİ (masaüstünde panel zaten açık;
+   token orada saf tekrar olur). Yalnız dar ekranda, panel kapalıyken görünür. */
+.toolbar__tokens {
+  display: none;
+}
+
 /* ── Birincil kontrol: kategori segmenti ───────────────────── */
 /* Kutusuz şerit: tek baseline çizgisi, aktiflik altından çizilir */
 .seg {
@@ -452,5 +466,56 @@
   }
   .toolbar__export {
     flex: 0 0 auto;
+  }
+
+  /* — Aktif-filtre token'ları: panel kapalıyken durum görünür kalır —
+     Normal akışta ayrı satır (order panel ile aynı bölgede) → sticky
+     toolbar yüksekliği zıplamaz, içerik doğal akar. */
+  .toolbar__tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    order: 11;
+    flex: 1 1 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toolbar__token-item {
+    display: contents;
+  }
+  .toolbar__token {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 2.5rem; /* dokunma hedefi; görsel incelik padding'de */
+    padding: 0.2rem 0.75rem;
+    font-family: var(--font-display);
+    font-variant-caps: all-small-caps;
+    font-weight: 500;
+    font-size: var(--text-xs);
+    letter-spacing: var(--track-label);
+    color: var(--accent-strong);
+    background: var(--accent-wash);
+    border: var(--hair-w) solid var(--accent);
+    border-radius: 999px;
+    transition:
+      border-color var(--dur-fast) var(--ease-out-expo),
+      color var(--dur-fast) var(--ease-out-expo);
+  }
+  .toolbar__token:hover {
+    border-color: var(--accent-strong);
+    color: var(--accent);
+  }
+  .toolbar__token-x {
+    font-size: 1.1em;
+    line-height: 1;
+  }
+  @supports not (font-variant-caps: all-small-caps) {
+    .toolbar__token {
+      font-variant-caps: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
   }
 }

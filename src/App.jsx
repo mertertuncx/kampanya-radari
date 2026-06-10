@@ -119,6 +119,28 @@ export default function App() {
     setType(DEFAULTS.type)
   }
 
+  // Mobil token şeridi için aktif facet listesi (arama hariç — input'un kendi
+  // "temizle"si var). Tür kaldırma effectiveType üzerinden stale state'i de
+  // temizler (setType('all')).
+  const activeFilters = useMemo(() => {
+    const list = []
+    if (filter !== 'all')
+      list.push({
+        id: 'cat',
+        label: filter === 'bes' ? 'BES' : 'Hayat Sigortası',
+        onRemove: () => setFilter('all'),
+      })
+    if (insurer !== 'all')
+      list.push({ id: 'insurer', label: insurer, onRemove: () => setInsurer('all') })
+    if (effectiveType !== 'all')
+      list.push({
+        id: 'type',
+        label: TYPE_LABELS[effectiveType],
+        onRemove: () => setType('all'),
+      })
+    return list
+  }, [filter, insurer, effectiveType])
+
   // PDF başlığı için o an listelenen (filtrelenmiş) kümenin özeti.
   const printStats = useMemo(
     () => ({
@@ -160,13 +182,7 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <OverviewSummary
-          text={overview}
-          count={stats.total}
-          bes={stats.bes}
-          hayat={stats.hayat}
-          facts={overviewFacts}
-        />
+        <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <Toolbar
           categories={categories}
           insurers={insurers}
@@ -181,6 +197,8 @@ export default function App() {
           onQuery={setQuery}
           resultCount={visible.length}
           totalCount={searchList.length}
+          activeFilters={activeFilters}
+          onReset={reset}
           onExport={handleExport}
         />
         <p className="visually-hidden" role="status" aria-live="polite">

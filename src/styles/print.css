@@ -73,8 +73,7 @@
     color: #0a6b63 !important;
     border: 1px solid #0a6b63;
   }
-  .ai-overview__fact,
-  .ai-overview__chip {
+  .ai-overview__fact {
     background: #fff !important;
     border: 1px solid #ccc;
     box-shadow: none !important;
