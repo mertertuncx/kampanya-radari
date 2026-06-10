@@ -13,6 +13,7 @@
     "fetch:campaigns": "node scripts/fetch-campaigns.mjs --force",
     "fetch:campaigns:fast": "node scripts/fetch-campaigns.mjs --force --no-enrich",
     "fetch:campaigns:nollm": "node scripts/fetch-campaigns.mjs --force --no-llm",
+    "eval:llm": "node scripts/eval-llm.mjs",
     "deploy": "npm run fetch:campaigns && npm run build && npx wrangler pages deploy dist --project-name kampanya-radari"
   },
   "dependencies": {
