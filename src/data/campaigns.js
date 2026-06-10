@@ -22,9 +22,11 @@
  * @property {string[]}          [highlights] Madde madde avantajlar (varsa)
  * @property {string}            [startDate] ISO 8601 (varsa)
  * @property {string}            [endDate]   ISO 8601 (varsa)
- * @property {string}            sourceUrl   Kampanyanın yayınlandığı sayfa
+ * @property {string}            sourceUrl   Kampanyanın yayınlandığı sayfa (http/https)
  * @property {string}            sourceName  Kaynak sayfanın okunabilir adı
- * @property {string}            fetchedAt   Verinin derlendiği an (ISO 8601)
+ * @property {string}            [fetchedAt] Yalnız ÖRNEK veride: derlenme anı.
+ *   Gerçek veride kayıt-düzeyi zaman damgası yoktur (deterministik diff);
+ *   "son güncelleme" payload `generatedAt` alanından okunur.
  */
 import { sampleCampaigns } from './sample-campaigns.js'
 

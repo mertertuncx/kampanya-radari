@@ -10,14 +10,18 @@
  * 5) Sonuç `src/data/campaigns.generated.json` dosyasına yazılır.
  *
  * Bayraklar:  --force (önbelleği yok say)   --no-enrich (detay adımını atla)
+ *             --no-llm (sezgisel mod)       --strict (sağlık kapısı tetiklenirse exit 1)
  * Önbellek: dosya 6 saatten yeniyse atlanır (prebuild'i hızlı tutmak için).
+ * Sağlık kapısı: şüpheli koşu (0 kampanya / kaynakların çoğu taranamadı)
+ * mevcut iyi veriyi ASLA ezmez; varsayılan exit 0 (build kırılmaz).
  *
  * Siteleri çekerken robots.txt ve kullanım koşullarına uyun (sıralı + beklemeli).
  */
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { existsSync, statSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
 import {
   loadEnv,
@@ -42,11 +46,14 @@ const UA =
 const TIMEOUT_MS = 20_000
 const DELAY_MS = 700
 const MAX_AGE_MS = 6 * 60 * 60 * 1000
+const MAX_PDF_BYTES = 10 * 1024 * 1024 // hasar sınırı: dev/bozuk PDF indirmesi belleği şişirmesin
+const MIN_SCANNED_RATIO = 0.6 // sağlık kapısı: taranabilen kaynak oranı eşiği
 
 const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
 const NO_ENRICH = argv.includes('--no-enrich') || process.env.FETCH_NO_ENRICH === '1'
 const NO_LLM = argv.includes('--no-llm') || process.env.FETCH_NO_LLM === '1'
+const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
 if (NO_LLM) disableLLM()
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -57,6 +64,9 @@ const slugify = (s) =>
     .replace(/[çÇ]/g, 'c').replace(/[ğĞ]/g, 'g').replace(/[ıİ]/g, 'i')
     .replace(/[öÖ]/g, 'o').replace(/[şŞ]/g, 's').replace(/[üÜ]/g, 'u')
     .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60)
+
+// Kısa, kararlı içerik hash'i — id çakışmasında sıra-bağımlı sayaç yerine kullanılır.
+const shortHash = (s) => createHash('sha1').update(String(s)).digest('hex').slice(0, 6)
 
 // — Paylaşılan tarayıcı (yalnızca gerekince başlatılır) —
 let _browser = null
@@ -104,12 +114,24 @@ async function pdfText(url) {
     const { PDFParse } = await import('pdf-parse')
     const res = await fetch(url, { headers: { 'user-agent': UA } })
     if (!res.ok) return null
+    // Boyut tavanı: kötü yapılandırılmış/dev dosya belleği şişirmesin (önce
+    // beyan edilen content-length, sonra gerçek gövde denetlenir).
+    const declared = Number(res.headers.get('content-length') || 0)
+    if (declared > MAX_PDF_BYTES) {
+      console.warn(`\n   (pdf atlandı — ${Math.round(declared / 1e6)} MB > sınır: ${url})`)
+      return null
+    }
     const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.byteLength > MAX_PDF_BYTES) {
+      console.warn(`\n   (pdf atlandı — boyut sınırı aşıldı: ${url})`)
+      return null
+    }
     const parser = new PDFParse({ data: buf })
     const out = await parser.getText()
     await parser.destroy?.()
     return (out?.text || '').replace(/\s+/g, ' ').trim() || null
-  } catch {
+  } catch (err) {
+    console.warn(`\n   (pdf okunamadı: ${err?.message || err})`)
     return null
   }
 }
@@ -137,9 +159,12 @@ function toFull(raw, source, usedIds) {
     /* mutlak değilse şirket adı kalsın */
   }
   const base = `${source.insurerSlug}-${slugify(raw.title)}`
+  // Çakışmada sıra-bağımlı "-2" sayacı yerine kaynak URL'den kararlı kısa hash:
+  // aynı kayıt koşudan koşuya aynı id'yi alır (deterministik çıktı/diff).
   let id = base
+  if (usedIds.has(id)) id = `${base}-${shortHash(raw.sourceUrl)}`
   let n = 2
-  while (usedIds.has(id)) id = `${base}-${n++}`
+  while (usedIds.has(id)) id = `${base}-${shortHash(raw.sourceUrl)}-${n++}`
   usedIds.add(id)
 
   return {
@@ -150,7 +175,8 @@ function toFull(raw, source, usedIds) {
     title: raw.title,
     sourceUrl: raw.sourceUrl,
     sourceName: host,
-    fetchedAt: new Date().toISOString(),
+    // (fetchedAt kayıt düzeyinden kaldırıldı — her koşuda tüm diff'i kirleten
+    // gürültüydü; "son güncelleme" artık payload `generatedAt`'ından okunur.)
     // Liste sayfasından gelen zengin metin (ör. Garanti akordeon içeriği) —
     // ince PDF/detayda zenginleştirme için kullanılır, çıktıdan ayıklanır.
     detailText: raw.detailText,
@@ -180,13 +206,18 @@ async function llmAnalyze(c, source, text) {
 }
 
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.
-async function enrichDetail(c, source, classify) {
+// Hata durumunda liste düzeyi veriyle kalır ama hatayı SESSİZCE yutmaz:
+// `onError` koşu-sonu raporu için çağrılır.
+async function enrichDetail(c, source, classify, onError = () => {}) {
   try {
     const isPdf = /\.pdf(\?|$)/i.test(c.sourceUrl)
     if (isPdf) {
       // Liste akordeon metni (varsa) + PDF metni — ödül çoğu kez akordeonda yazılı.
       const pdf = await pdfText(c.sourceUrl)
       const text = [c.detailText, pdf].filter(Boolean).join('\n\n')
+      // Ölü PDF + akordeon metni de yoksa: zenginleştirme fiilen başarısız —
+      // sayaçta ve koşu sonu raporunda görünsün (pdfText kendi uyarısını basar).
+      if (!text) onError(new Error('PDF metni alınamadı'))
       if (text) {
         const { startDate, endDate } = parseDateRange(text)
         if (startDate) c.startDate = startDate
@@ -221,8 +252,8 @@ async function enrichDetail(c, source, classify) {
       if (cat && cat !== 'diger') c.category = cat
     }
     await llmAnalyze(c, source, text)
-  } catch {
-    /* detay alınamazsa liste düzeyi veriyle kal */
+  } catch (err) {
+    onError(err)
   }
   return c
 }
@@ -361,6 +392,76 @@ function dedupeCampaigns(list) {
   return { list: out, removed }
 }
 
+// Kararlı çıktı sıralaması — locale'den bağımsız; koşudan koşuya aynı sıra,
+// computeOverviewFacts'teki eşitlik kırılımları da deterministik olur.
+function byStableKey(a, b) {
+  if (a.insurerSlug !== b.insurerSlug) return a.insurerSlug < b.insurerSlug ? -1 : 1
+  if (a.id !== b.id) return a.id < b.id ? -1 : 1
+  return 0
+}
+
+// Yayın sözleşmesi: kartın ve href'in asgari güvenlik/bütünlük şartları.
+// sourceUrl http(s) zorunlu — ele geçirilmiş kaynak/LLM çıktısı üzerinden
+// `javascript:` benzeri bir şema karta sızamasın.
+function isPublishable(c) {
+  return Boolean(
+    c.id &&
+      c.title &&
+      typeof c.sourceUrl === 'string' &&
+      /^https?:\/\//i.test(c.sourceUrl) &&
+      (c.category === 'bes' || c.category === 'hayat'),
+  )
+}
+
+// Bir önceki yayını okur (0-düşüş kıyası için). Yoksa/bozuksa null — kıyas atlanır.
+async function readPrevPayload() {
+  try {
+    return JSON.parse(await readFile(OUT, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+// Koşu sonu özeti: kaynak-başına sayaç tablosu, zenginleştirme hataları ve
+// önceki yayına göre "şirket 0'a düştü" uyarısı (parser çürümesi sinyali).
+function printRunSummary(sourceStats, enrichFailures, finalList, prev) {
+  const w = Math.max(...sourceStats.map((s) => s.insurer.length), 6)
+  console.log('\nKaynak özeti:')
+  console.log(`  ${'ŞİRKET'.padEnd(w)}  LİSTE  ADAY  ALINAN  HATA`)
+  for (const s of sourceStats) {
+    console.log(
+      `  ${s.insurer.padEnd(w)}  ${(s.listOk ? 'ok' : 'HATA').padEnd(5)}` +
+        `  ${String(s.candidates).padStart(4)}  ${String(s.kept).padStart(6)}` +
+        `  ${String(s.enrichFailures).padStart(4)}`,
+    )
+  }
+  if (enrichFailures.length) {
+    console.log(`  Zenginleştirme hataları (${enrichFailures.length}):`)
+    for (const f of enrichFailures.slice(0, 3)) {
+      console.log(`   - ${f.insurer}: ${f.reason} (${f.url})`)
+    }
+    if (enrichFailures.length > 3) {
+      console.log(`   … ve ${enrichFailures.length - 3} hata daha`)
+    }
+  }
+  const prevCounts = new Map()
+  for (const c of prev?.campaigns ?? []) {
+    prevCounts.set(c.insurer, (prevCounts.get(c.insurer) || 0) + 1)
+  }
+  const newCounts = new Map()
+  for (const c of finalList) {
+    newCounts.set(c.insurer, (newCounts.get(c.insurer) || 0) + 1)
+  }
+  for (const [insurer, n] of prevCounts) {
+    if (!newCounts.has(insurer)) {
+      console.warn(
+        `  ⚠ ${insurer}: önceki yayında ${n} kampanya vardı, bu koşuda 0 — ` +
+          'parser/sınıflandırma çürümesi olabilir.',
+      )
+    }
+  }
+}
+
 async function main() {
   if (!FORCE && existsSync(OUT)) {
     const ageMs = Date.now() - statSync(OUT).mtimeMs
@@ -374,7 +475,13 @@ async function main() {
 
   const { sources, classify, usingExample } = await loadSources()
   if (usingExample) {
-    console.log('\n⚠  scripts/sources.js yok — örnek yapılandırma kullanılıyor.\n')
+    // Örnek yapılandırmada parse fonksiyonu yoktur; veri ÜRETİLMEZ ve mevcut
+    // dosyanın üzerine asla yazılmaz (yanlışlıkla tek-örneklik veriyle ezme riski).
+    console.log(
+      '\n⚠  scripts/sources.js yok — örnek yapılandırma. Veri üretilmedi;\n' +
+        '   scripts/sources.example.js dosyasını sources.js olarak kopyalayıp parser yazın.\n',
+    )
+    return
   }
   if (!sources.length) {
     console.log('Kaynak tanımlı değil. Çıkılıyor.')
@@ -390,9 +497,20 @@ async function main() {
   const collected = []
   const usedIds = new Set()
   const seenUrls = new Set()
+  const sourceStats = [] // koşu sonu özet tablosu — kaynak-başına sayaçlar
+  const enrichFailures = [] // artık sessizce yutulmayan detay/PDF hataları
   let scanned = 0 // listesi başarıyla taranan şirket sayısı (kampanya bulunsa da bulunmasa da)
 
   for (const source of sources) {
+    const stat = {
+      insurer: source.insurer,
+      listOk: false,
+      candidates: 0,
+      kept: 0,
+      dropped: 0,
+      enrichFailures: 0,
+    }
+    sourceStats.push(stat)
     process.stdout.write(`→ ${source.insurer} ... `)
     let html
     try {
@@ -403,6 +521,7 @@ async function main() {
       console.log(`liste alınamadı: ${err.message}`)
       continue
     }
+    stat.listOk = true
     scanned++ // sayfa yüklendi → bu şirket tarandı (parse sonucu 0 olsa bile)
 
     let raw
@@ -412,6 +531,7 @@ async function main() {
       console.log(`parse hatası: ${err.message}`)
       continue
     }
+    stat.candidates = raw.length
 
     // #1 Sınıflandırma: LLM açıksa kategoriyi başlık+şirketten yeniden belirle
     // (sezgisel kategoriyi ezer; QNB/Allianz'da kaçan BES/hayat'ı yakalar).
@@ -434,13 +554,24 @@ async function main() {
       seenUrls.add(item.sourceUrl)
       fulls.push(full)
     }
+    stat.kept = fulls.length
+    stat.dropped = dropped
     console.log(`${fulls.length} kampanya${dropped ? ` (${dropped} elendi)` : ''}`)
 
     if (!NO_ENRICH && fulls.length) {
       process.stdout.write('   zenginleştiriliyor: ')
       for (const c of fulls) {
-        await enrichDetail(c, source, classify)
-        process.stdout.write(c.startDate || c.summary ? '•' : '·')
+        let failed = false
+        await enrichDetail(c, source, classify, (err) => {
+          failed = true
+          stat.enrichFailures++
+          enrichFailures.push({
+            insurer: source.insurer,
+            url: c.sourceUrl,
+            reason: err?.message || String(err),
+          })
+        })
+        process.stdout.write(failed ? '×' : c.startDate || c.summary ? '•' : '·')
         await sleep(DELAY_MS)
       }
       process.stdout.write('\n')
@@ -451,7 +582,8 @@ async function main() {
   if (_browser) await _browser.close()
 
   if (!collected.length) {
-    console.log('\nKampanya bulunamadı. Dosya yazılmadı.\n')
+    console.log('\nKampanya bulunamadı. Dosya yazılmadı (önceki veri korunur).\n')
+    if (STRICT) process.exitCode = 1
     return
   }
 
@@ -477,40 +609,76 @@ async function main() {
   const expired = unique.length - ongoing.length
   if (expired) console.log(`(${expired} süresi dolmuş kampanya elendi)`)
 
-  const enriched = ongoing.filter((c) => c.startDate || c.summary).length
+  // Yayın sözleşmesi denetimi (zorunlu alanlar + http(s) kaynak linki).
+  const publishable = ongoing.filter((c) => {
+    if (isPublishable(c)) return true
+    console.warn(
+      `  ⚠ geçersiz kayıt elendi: ${c.id || c.title || '?'} (${c.sourceUrl || 'url yok'})`,
+    )
+    return false
+  })
+
+  // Kararlı sıralama — overviewFacts'ten ÖNCE (topInsurer eşitlik kırılımı
+  // dahil tüm türetimler deterministik olsun).
+  const final = [...publishable].sort(byStableKey)
+
+  const enriched = final.filter((c) => c.startDate || c.summary).length
 
   // Yapısal bilgiler (JS — kesin) + AI ile tek paragraflık genel özet.
-  const overviewFacts = computeOverviewFacts(ongoing)
+  const overviewFacts = computeOverviewFacts(final)
   // Taranan şirket sayısı (kampanyası olmayan/elenen dahil) ve toplam kaynak.
   overviewFacts.scannedCompanies = scanned
   overviewFacts.totalSources = sources.length
+
+  const prev = await readPrevPayload()
+  printRunSummary(sourceStats, enrichFailures, final, prev)
+
+  // — Sağlık kapısı: şüpheli koşu mevcut iyi veriyi EZMEZ —
+  const minScanned = Math.ceil(sources.length * MIN_SCANNED_RATIO)
+  const gateReason =
+    final.length === 0
+      ? 'yayınlanabilir kampanya 0'
+      : scanned < minScanned
+        ? `yalnız ${scanned}/${sources.length} kaynak taranabildi (eşik ${minScanned})`
+        : null
+  if (gateReason) {
+    console.warn(
+      `\n⚠ Sağlık kapısı: ${gateReason} — dosya yazılmadı, önceki veri korunuyor.` +
+        (STRICT ? '' : ' (CI/cron için --strict hata koduyla çıkar.)') +
+        '\n',
+    )
+    if (STRICT) process.exitCode = 1
+    return
+  }
+
   let overview = null
-  if (llmEnabled() && ongoing.length) {
+  if (llmEnabled() && final.length) {
     process.stdout.write('→ Genel özet üretiliyor... ')
-    overview = await summarizeOverview(ongoing, overviewFacts)
+    overview = await summarizeOverview(final, overviewFacts)
     console.log(overview ? 'tamam' : 'atlandı')
   }
 
   const payload = {
     generatedAt: new Date().toISOString(),
-    count: ongoing.length,
+    count: final.length,
     enriched,
     overview,
     overviewFacts,
     // detailText iç kullanımlıktı (zenginleştirme) — çıktıdan ayıkla (omit).
     // eslint-disable-next-line no-unused-vars
-    campaigns: ongoing.map(({ detailText, ...c }) => c),
+    campaigns: final.map(({ detailText, ...c }) => c),
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
   console.log(
-    `\n✓ ${ongoing.length} kampanya (${enriched} zenginleştirildi) → src/data/campaigns.generated.json\n`,
+    `\n✓ ${final.length} kampanya (${enriched} zenginleştirildi) → src/data/campaigns.generated.json\n`,
   )
 }
 
 main()
   .catch((err) => {
-    // prebuild'i kırmamak için: hata olsa da build sürsün.
+    // prebuild'i kırmamak için: hata olsa da build sürsün (--strict hariç).
     console.error('Uyarı:', err?.message || err)
+    if (STRICT) process.exitCode = 1
   })
   .finally(async () => {
     if (_browser) {

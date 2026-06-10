@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react'
-import { campaigns, isSampleData, overview, overviewFacts } from './data/campaigns.js'
+import {
+  campaigns,
+  generatedAt,
+  isSampleData,
+  overview,
+  overviewFacts,
+} from './data/campaigns.js'
 import {
   TYPE_LABELS,
   endingSoonCount,
@@ -92,10 +98,14 @@ export default function App() {
     }
   }, [])
 
-  const lastUpdated = campaigns.reduce(
-    (latest, c) => (c.fetchedAt > latest ? c.fetchedAt : latest),
-    campaigns[0]?.fetchedAt ?? '',
-  )
+  // Gerçek veride derlenme anı payload'ın generatedAt'ıdır (kayıtlar artık
+  // fetchedAt taşımaz); örnek veri kayıt-düzeyi fetchedAt'ten en yenisini alır.
+  const lastUpdated =
+    generatedAt ??
+    campaigns.reduce(
+      (latest, c) => ((c.fetchedAt ?? '') > latest ? c.fetchedAt : latest),
+      '',
+    )
 
   const hasFilters =
     filter !== DEFAULTS.filter ||

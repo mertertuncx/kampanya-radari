@@ -50,6 +50,21 @@ export function disableLLM() {
   _disabled = true
 }
 
+// LLM hataları artık sessiz değil: log "LLM açık" derken koşu fark edilmeden
+// sezgisel moda düşmesin (ör. ölü/yetkisiz anahtar). Spam'e karşı ilk 3 hata
+// loglanır, sonrası susturulur.
+let _errCount = 0
+const ERR_LOG_LIMIT = 3
+function logLlmError(msg) {
+  _errCount += 1
+  if (_errCount <= ERR_LOG_LIMIT) {
+    console.warn(`\n   (LLM hatası: ${msg})`)
+    if (_errCount === ERR_LOG_LIMIT) {
+      console.warn('   (LLM: sonraki hatalar susturulur — sezgisel mod devrede)')
+    }
+  }
+}
+
 /** LLM kullanılabilir mi? (anahtar var ve --no-llm verilmemiş) */
 export function llmEnabled() {
   return !_disabled && !!process.env.OPENROUTER_API_KEY
@@ -73,7 +88,8 @@ async function chatJSON(system, user, { maxTokens = 700 } = {}) {
       { role: 'user', content: user },
     ],
   }
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const lastAttempt = 1
+  for (let attempt = 0; attempt <= lastAttempt; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
     try {
@@ -91,15 +107,31 @@ async function chatJSON(system, user, { maxTokens = 700 } = {}) {
       if (!res.ok) {
         // Geçici hatalarda bir kez daha dene; kalıcıda vazgeç.
         if (res.status === 429 || res.status >= 500) {
-          await sleep(1500)
-          continue
+          if (attempt < lastAttempt) {
+            await sleep(1500)
+            continue
+          }
+          logLlmError(`HTTP ${res.status} (geçici) — denemeler tükendi`)
+          return null
         }
+        logLlmError(
+          res.status === 401 || res.status === 403
+            ? `HTTP ${res.status} — anahtar geçersiz/yetkisiz olabilir`
+            : `HTTP ${res.status}`,
+        )
         return null
       }
       const data = await res.json()
-      return parseJsonLoose(data?.choices?.[0]?.message?.content)
-    } catch {
-      await sleep(1000)
+      const parsed = parseJsonLoose(data?.choices?.[0]?.message?.content)
+      // Kesik/format-dışı yanıt da sessiz kalmasın: tüm batch'i heuristiğe düşürür.
+      if (parsed === null) logLlmError('yanıt JSON olarak ayrıştırılamadı (kesik olabilir)')
+      return parsed
+    } catch (err) {
+      if (attempt >= lastAttempt) {
+        logLlmError(err?.name === 'AbortError' ? 'zaman aşımı' : err?.message || 'ağ hatası')
+      } else {
+        await sleep(1000) // yalnız yeniden denemeden önce bekle
+      }
     } finally {
       clearTimeout(timer)
     }
