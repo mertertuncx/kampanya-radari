@@ -61,7 +61,9 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       data-featured={featured}
       data-tone={status.tone}
       data-reveal={inView}
-      style={{ '--i': index % 6 }}
+      /* Stagger merdiveni 12 karta uzar — modulo 6, 7. karttan itibaren tüm
+         kartları aynı gecikmeye yığıyordu; 12+ kart zaten fold altında. */
+      style={{ '--i': Math.min(index, 11) }}
     >
       <span className="card__index label" aria-hidden="true">
         {indexLabel}
