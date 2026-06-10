@@ -12,7 +12,8 @@
     "prebuild": "node scripts/fetch-campaigns.mjs",
     "fetch:campaigns": "node scripts/fetch-campaigns.mjs --force",
     "fetch:campaigns:fast": "node scripts/fetch-campaigns.mjs --force --no-enrich",
-    "fetch:campaigns:nollm": "node scripts/fetch-campaigns.mjs --force --no-llm"
+    "fetch:campaigns:nollm": "node scripts/fetch-campaigns.mjs --force --no-llm",
+    "deploy": "npm run fetch:campaigns && npm run build && npx wrangler pages deploy dist --project-name kampanya-radari"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

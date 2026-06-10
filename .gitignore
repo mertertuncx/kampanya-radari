@@ -18,11 +18,10 @@ dist-ssr
 shots
 .shots/
 
-# Generated campaign data (produced by scripts/fetch-campaigns.mjs)
-src/data/campaigns.generated.json
-
-# Local source link config (may contain private URLs)
-scripts/sources.js
+# Data-as-code: src/data/campaigns.generated.json ve scripts/sources.js artık
+# BİLEREK versiyonlanır (repo private; sources.js yalnız kamuya açık sigortacı
+# URL'leri içerir — taranıp doğrulandı). Üretim verisi tek makineye bağımlı
+# olmaktan çıkar, CI/cron yenilemesi commit'le yapılabilir.
 
 # Env
 .env

@@ -1,0 +1,92 @@
+# Kampanya verisi yenileme — şimdilik YALNIZ elle tetiklenir (workflow_dispatch).
+# Cron'a geçmeden önce 3-5 başarılı koşuyla GitHub runner IP'lerinden TR
+# sigortacı sitelerine (özellikle needsBrowser kaynaklar + Allianz 403) erişim
+# doğrulanmalı. Doğrulanınca şu satırlar açılır:
+#   schedule:
+#     - cron: '0 6 * * *'   # her gün 06:00 UTC (09:00 TRT)
+#
+# Opsiyonel secret'lar:
+#   OPENROUTER_API_KEY     — yoksa pipeline sezgisel modda koşar (build kırılmaz)
+#   CLOUDFLARE_API_TOKEN   — varsa build + Pages deploy adımları da koşar
+#   CLOUDFLARE_ACCOUNT_ID  — deploy için token'la birlikte gerekli
+name: Kampanya verisi yenile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Playwright tarayıcı önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Chromium kur (needsBrowser kaynakları için)
+        run: npx playwright install --with-deps chromium
+
+      - name: Kampanyaları derle (sağlık kapısı strict)
+        run: node scripts/fetch-campaigns.mjs --force --strict
+
+      - name: Kalite bekçisi + normalize diff
+        id: diffcheck
+        run: |
+          NEW=$(jq '.count' src/data/campaigns.generated.json)
+          PREV=$(git show HEAD:src/data/campaigns.generated.json | jq '.count')
+          echo "kampanya sayısı: $PREV → $NEW"
+          # Yarıdan fazla düşüş = şüpheli koşu (bot engeli / parser çürümesi) —
+          # iyi veriyi ezme, koşuyu kırmızıya boya.
+          if [ "$PREV" -gt 0 ] && [ $((NEW * 2)) -lt "$PREV" ]; then
+            echo "::error::Kampanya sayısı yarıdan fazla düştü ($PREV → $NEW) — commit edilmiyor."
+            exit 1
+          fi
+          # generatedAt + overview (LLM, koşudan koşuya değişir) soyularak kıyas:
+          # gerçek içerik değişmediyse boş commit üretme.
+          jq 'del(.generatedAt, .overview)' src/data/campaigns.generated.json > /tmp/new.json
+          git show HEAD:src/data/campaigns.generated.json | jq 'del(.generatedAt, .overview)' > /tmp/prev.json
+          if cmp -s /tmp/new.json /tmp/prev.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "İçerik değişmedi — commit yok."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit + push
+        if: steps.diffcheck.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/campaigns.generated.json
+          git add src/data/first-seen.json 2>/dev/null || true
+          git commit -m "chore: kampanya verisi yenilendi"
+          git push
+
+      - name: Build (deploy için)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run build
+
+      - name: Cloudflare Pages deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler pages deploy dist --project-name kampanya-radari

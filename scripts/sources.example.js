@@ -2,7 +2,8 @@
  * Kampanya kaynakları — ÖRNEK yapılandırma.
  *
  * Gerçek kullanım için bu dosyayı `scripts/sources.js` olarak kopyalayın
- * (o dosya .gitignore'dadır) ve her kaynak için bir `parse` fonksiyonu yazın.
+ * (o dosya artık repoda versiyonlanır — data-as-code) ve her kaynak için
+ * bir `parse` fonksiyonu yazın.
  * Bu örnek dosya BİLEREK çalışan parser içermez: `sources.js` yokken
  * `fetch-campaigns.mjs` veri üretmeden çıkar (mevcut veri asla ezilmez).
  *

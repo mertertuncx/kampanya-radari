@@ -3,7 +3,8 @@
  *
  * `scripts/fetch-campaigns.mjs` çalıştığında üretilen
  * `src/data/campaigns.generated.json` varsa onu kullanır; yoksa örnek veriye
- * (`sample-campaigns.js`) düşer. Üretilen dosya `.gitignore`'dadır.
+ * (`sample-campaigns.js`) düşer. Üretilen dosya repoda VERSİYONLANIR
+ * (data-as-code): her yenileme diff'lenebilir, CI/cron commit'le yayınlar.
  *
  * Kampanya şeması:
  * @typedef {Object} Campaign
