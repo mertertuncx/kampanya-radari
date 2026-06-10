@@ -23,6 +23,8 @@
  * @property {string[]}          [highlights] Madde madde avantajlar (varsa)
  * @property {string}            [startDate] ISO 8601 (varsa)
  * @property {string}            [endDate]   ISO 8601 (varsa)
+ * @property {string}            [firstSeen] Radarın kampanyayı ilk gördüğü gün
+ *   (build'de first-seen.json kaydından damgalanır; "Yeni" rozeti bundan türer)
  * @property {string}            sourceUrl   Kampanyanın yayınlandığı sayfa (http/https)
  * @property {string}            sourceName  Kaynak sayfanın okunabilir adı
  * @property {string}            [fetchedAt] Yalnız ÖRNEK veride: derlenme anı.
@@ -53,5 +55,8 @@ export const overview = generated?.overview ?? null
 
 /** Genel özet için JS'te hesaplanan kesin sayılar (firma/tür/haftalık; yoksa null). */
 export const overviewFacts = generated?.overviewFacts ?? null
+
+/** Süresi dolmuş kampanya arşivi (son ~180 gün; ileride arşiv/trend sayfası). */
+export const archivedCampaigns = generated?.archived ?? []
 
 export default campaigns

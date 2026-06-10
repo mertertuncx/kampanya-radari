@@ -25,7 +25,7 @@ import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
 import { classify } from './classify.mjs'
-import { slugify, dedupeCampaigns } from './dedupe.mjs'
+import { slugify, dedupeCampaigns, dedupeKey } from './dedupe.mjs'
 import {
   loadEnv,
   disableLLM,
@@ -40,6 +40,11 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const OUT = resolve(ROOT, 'src/data/campaigns.generated.json')
+// Kalıcı ilk-görülme kaydı (COMMIT edilir): anahtar = dedupeKey (id/sourceUrl'in
+// aksine LLM salınımından etkilenmez). "Yeni" rozeti buradan beslenir.
+const FIRST_SEEN = resolve(ROOT, 'src/data/first-seen.json')
+const FIRST_SEEN_PRUNE_DAYS = 90 // bu kadar gündür görünmeyen kayıt budanır
+const ARCHIVE_KEEP_DAYS = 180 // arşivde tutulan süresi-dolmuş kampanya penceresi
 
 // .env'i (OPENROUTER_API_KEY, OPENROUTER_MODEL) erken yükle.
 loadEnv(ROOT)
@@ -344,6 +349,66 @@ async function readPrevPayload() {
   }
 }
 
+/**
+ * Kalıcı firstSeen kaydını günceller ve kayıtları damgalar.
+ * Kayıt biçimi: { "<dedupeKey>": { first: "YYYY-MM-DD", seen: "YYYY-MM-DD" } }
+ * - İlk koşuda (dosya yok) tarihli kampanyalar startDate ile tohumlanır;
+ *   tarihsizler null kalır ("bilinmiyor" — yanlış "Yeni" rozeti basılmaz).
+ * - Kayıt warm'ken yeni görülen her kampanya first=bugün alır (radar-yenisi).
+ * - Geçici kaybolan kayıt SİLİNMEZ (LLM salınımı); yalnız `seen`'i
+ *   FIRST_SEEN_PRUNE_DAYS gündür güncellenmeyenler budanır.
+ * @returns {{registry: object, isCold: boolean}}
+ */
+async function stampFirstSeen(list, today) {
+  let registry = {}
+  let isCold = false
+  try {
+    registry = JSON.parse(await readFile(FIRST_SEEN, 'utf8')) ?? {}
+  } catch {
+    isCold = true
+  }
+  for (const c of list) {
+    const key = dedupeKey(c)
+    const entry = registry[key]
+    if (entry) {
+      entry.seen = today
+    } else {
+      registry[key] = {
+        first: isCold ? (c.startDate ?? null) : today,
+        seen: today,
+      }
+    }
+    const first = registry[key].first
+    if (first) c.firstSeen = first
+  }
+  const cutoff = new Date(Date.parse(today) - FIRST_SEEN_PRUNE_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  for (const [key, entry] of Object.entries(registry)) {
+    if (!entry?.seen || entry.seen < cutoff) delete registry[key]
+  }
+  return { registry, isCold }
+}
+
+/**
+ * Süresi dolan kampanyalar atılmak yerine arşivde birikir: önceki payload'ın
+ * arşivi + bu koşuda yeni dolanlar, dedupeKey ile tekilleştirilir (yeni kayıt
+ * ezer), ARCHIVE_KEEP_DAYS'ten eski bitişler budanır. İleride arşiv/trend
+ * sayfasının ham maddesi.
+ */
+function buildArchive(prev, expiredNow, today) {
+  const cutoff = new Date(Date.parse(today) - ARCHIVE_KEEP_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+  const map = new Map()
+  for (const c of prev?.archived ?? []) map.set(dedupeKey(c), c)
+  // eslint-disable-next-line no-unused-vars
+  for (const { detailText, ...c } of expiredNow) map.set(dedupeKey(c), c)
+  return [...map.values()]
+    .filter((c) => c.endDate && c.endDate >= cutoff)
+    .sort(byStableKey)
+}
+
 // Koşu sonu özeti: kaynak-başına sayaç tablosu, zenginleştirme hataları ve
 // önceki yayına göre "şirket 0'a düştü" uyarısı (parser çürümesi sinyali).
 function printRunSummary(sourceStats, enrichFailures, finalList, prev) {
@@ -525,11 +590,13 @@ async function main() {
   const { list: unique, removed: dupes } = dedupeCampaigns(refined)
   if (dupes) console.log(`(${dupes} yinelenen kampanya birleştirildi)`)
 
-  // Bitiş tarihi GEÇMİŞ olanları ele (tarihsizler "devam ediyor" sayılır).
+  // Bitiş tarihi GEÇMİŞ olanlar yayından çıkar ama ATILMAZ — arşive taşınır
+  // (tarihsizler "devam ediyor" sayılır).
   const today = new Date().toISOString().slice(0, 10)
   const ongoing = unique.filter((c) => !c.endDate || c.endDate >= today)
-  const expired = unique.length - ongoing.length
-  if (expired) console.log(`(${expired} süresi dolmuş kampanya elendi)`)
+  const expiredNow = unique.filter((c) => c.endDate && c.endDate < today)
+  if (expiredNow.length)
+    console.log(`(${expiredNow.length} süresi dolmuş kampanya arşive taşındı)`)
 
   // Yayın sözleşmesi denetimi (zorunlu alanlar + http(s) kaynak linki).
   const publishable = ongoing.filter((c) => {
@@ -543,6 +610,15 @@ async function main() {
   // Kararlı sıralama — overviewFacts'ten ÖNCE (topInsurer eşitlik kırılımı
   // dahil tüm türetimler deterministik olsun).
   const final = [...publishable].sort(byStableKey)
+
+  // "Yeni" rozeti için kalıcı ilk-görülme damgası (kayıt yalnız yazım anında
+  // diske gider — sağlık kapısı tetiklenirse dosyalar el değmeden kalır).
+  const { registry: firstSeenRegistry, isCold: firstSeenCold } = await stampFirstSeen(
+    final,
+    today,
+  )
+  if (firstSeenCold)
+    console.log('(firstSeen kaydı ilk kez oluşturuluyor — tarihliler startDate ile tohumlandı)')
 
   const enriched = final.filter((c) => c.startDate || c.summary).length
 
@@ -580,6 +656,8 @@ async function main() {
     console.log(overview ? 'tamam' : 'atlandı')
   }
 
+  const archived = buildArchive(prev, expiredNow, today)
+
   const payload = {
     generatedAt: new Date().toISOString(),
     count: final.length,
@@ -589,10 +667,14 @@ async function main() {
     // detailText iç kullanımlıktı (zenginleştirme) — çıktıdan ayıkla (omit).
     // eslint-disable-next-line no-unused-vars
     campaigns: final.map(({ detailText, ...c }) => c),
+    // Süresi dolanlar (son ARCHIVE_KEEP_DAYS gün) — ileride arşiv/trend sayfası.
+    archived,
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+  await writeFile(FIRST_SEEN, JSON.stringify(firstSeenRegistry, null, 1) + '\n', 'utf8')
   console.log(
-    `\n✓ ${final.length} kampanya (${enriched} zenginleştirildi) → src/data/campaigns.generated.json\n`,
+    `\n✓ ${final.length} kampanya (${enriched} zenginleştirildi, arşiv ${archived.length}) ` +
+      '→ src/data/campaigns.generated.json\n',
   )
 }
 

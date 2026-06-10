@@ -143,7 +143,7 @@ describe('durationProgress', () => {
   })
 })
 
-describe('isNew', () => {
+describe('isNew — firstSeen önceliklidir', () => {
   const now = NOON('2026-06-15')
   it('3 gün önce başlayan yeni', () => {
     expect(isNew(camp({ startDate: '2026-06-12' }), 7, now)).toBe(true)
@@ -153,5 +153,15 @@ describe('isNew', () => {
   })
   it('gelecekte başlayacak yeni değil', () => {
     expect(isNew(camp({ startDate: '2026-06-20' }), 7, now)).toBe(false)
+  })
+  it('TARİHSİZ kampanya firstSeen ile rozet alabilir (eski bug: asla alamazdı)', () => {
+    expect(isNew(camp({ firstSeen: '2026-06-13' }), 7, now)).toBe(true)
+  })
+  it('firstSeen startDate\'i ezer (eski kampanya radara yeni eklendiyse "Yeni")', () => {
+    expect(isNew(camp({ startDate: '2026-01-01', firstSeen: '2026-06-13' }), 7, now)).toBe(true)
+  })
+  it('eski firstSeen → yeni değil; ikisi de yoksa false', () => {
+    expect(isNew(camp({ firstSeen: '2026-05-01' }), 7, now)).toBe(false)
+    expect(isNew(camp(), 7, now)).toBe(false)
   })
 })

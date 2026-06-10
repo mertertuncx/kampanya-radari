@@ -246,18 +246,19 @@ export function durationProgress(campaign, now = new Date()) {
 }
 
 /**
- * Kampanya yeni mi? (startDate son `days` gün içinde başlamış, gelecekte değil)
- * Yalnız gerçek startDate'ten türer.
- * @param {{startDate?: string}} campaign
+ * Kampanya yeni mi? Öncelik build-time `firstSeen` damgasıdır (radarın
+ * kampanyayı İLK gördüğü gün — tarihsiz "Güncel" kampanyalar da böylece
+ * rozet alabilir); yoksa startDate'e düşer (örnek veri / eski payload).
+ * Gelecek tarihli referans "yeni" sayılmaz.
+ * @param {{firstSeen?: string, startDate?: string}} campaign
  * @param {number} [days]
  * @param {Date} [now]
  * @returns {boolean}
  */
 export function isNew(campaign, days = 7, now = new Date()) {
-  if (!campaign.startDate) return false
-  const diffDays =
-    (now.getTime() - new Date(campaign.startDate).getTime()) /
-    (1000 * 60 * 60 * 24)
+  const ref = campaign.firstSeen ?? campaign.startDate
+  if (!ref) return false
+  const diffDays = (now.getTime() - new Date(ref).getTime()) / (1000 * 60 * 60 * 24)
   return diffDays >= 0 && diffDays <= days
 }
 
