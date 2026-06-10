@@ -425,7 +425,7 @@ export async function summarizeOverview(campaigns, facts = {}) {
   return cleanStr(out?.overview, 760) ?? null
 }
 
-function validIso(v) {
+export function validIso(v) {
   if (typeof v !== 'string') return undefined
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim())
   if (!m) return undefined
@@ -434,7 +434,7 @@ function validIso(v) {
   return `${m[1]}-${m[2]}-${m[3]}`
 }
 
-function cleanStr(v, max) {
+export function cleanStr(v, max) {
   if (typeof v !== 'string') return undefined
   // `<`/`>` at: modelin metinden kopyalayabileceği işaretlemeyi etkisizleştir.
   const s = v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()
@@ -454,7 +454,7 @@ function cleanStr(v, max) {
  * @param {unknown} v
  * @returns {string|undefined}
  */
-function shortenReward(v) {
+export function shortenReward(v) {
   const s = cleanStr(v, 240)
   if (!s || !s.endsWith('…')) return s // kesilmediyse olduğu gibi bırak
   const clean = s.replace(/\s*…$/, '')
@@ -472,7 +472,7 @@ const ACTION_MONTHS =
   'ocak|şubat|subat|mart|nisan|mayıs|mayis|haziran|temmuz|ağustos|agustos|eylül|eylul|ekim|kasım|kasim|aralık|aralik'
 
 /** Action metninden tarih ifadelerini temizler (tarihler ayrı alanda gösterilir). */
-function stripDates(s) {
+export function stripDates(s) {
   if (!s) return s
   const t = s
     .replace(
@@ -503,7 +503,7 @@ const TYPE_LABEL = {
   diger: 'Diğer',
 }
 
-function validType(v) {
+export function validType(v) {
   const t = String(v || '')
     .toLowerCase()
     .trim()

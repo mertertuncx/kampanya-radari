@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
+    "test": "vitest run",
     "prebuild": "node scripts/fetch-campaigns.mjs",
     "fetch:campaigns": "node scripts/fetch-campaigns.mjs --force",
     "fetch:campaigns:fast": "node scripts/fetch-campaigns.mjs --force --no-enrich",
@@ -30,6 +31,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
-    "vite": "^8.0.16"
+    "vite": "^8.0.16",
+    "vitest": "^4.1.8"
   }
 }
