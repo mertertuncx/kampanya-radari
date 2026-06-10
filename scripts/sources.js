@@ -1,185 +1,25 @@
 /**
- * Kampanya kaynakları — gerçek yapılandırma + ayrıştırıcılar.
+ * Kampanya kaynakları — gerçek yapılandırma + ince parse closure'ları.
  *
+ * Paylaşılan ayrıştırma çekirdeği `parse-helpers.mjs`'te (geçmiş-bölümü sınırı,
+ * pathname eşlemesi, başlık çıkarımı), sınıflandırıcı `classify.mjs`'te yaşar.
  * Her `parse(html, source)` LİSTE düzeyinde ham aday döndürür:
- *   { title, sourceUrl, category? }
- * Zenginleştirme (insurer, id, sourceName, fetchedAt) ve 'diger' eleme işini
+ *   { title, sourceUrl, category?, detailText? }
+ * Zenginleştirme (insurer, id, sourceName) ve 'diger' eleme işini
  * fetch-campaigns.mjs yapar.
- *
- * Kategori tahmini sezgiseldir (başlık + slug üzerinden); BES/hayat dışı
- * perakende/işbirliği fırsatları 'diger' olarak işaretlenip elenir.
  */
 import * as cheerio from 'cheerio'
-
-const clean = (s) => (s || '').replace(/\s+/g, ' ').trim()
-
-// — Kategori sınıflandırıcı —
-const BRANDS =
-  /hdi|fiba\s?emeklilik|anadolu hayat emeklilik|anadolu hayat|garanti bbva emeklilik|garanti|qnb sigorta|qnb|türkiye sigorta|turkiye sigorta|türkiye hayat ve emeklilik|turkiye hayat ve emeklilik|türkiye hayat|agesa|metlife|bnp\s?paribas\s?cardif|cardif|allianz/gi
-const RETAIL =
-  /carrefour|beko|arç?elik|arcelik|chippin|pegasus|bol\s?puan|bolpuan|vodafone|multinet|findeks|miles.?smiles|shop.?fly|çiçek|cicek|tahta\s?app|teknosa|\bgap\b|m&s|moneybo|galatasaray|s[oö]mestr|okula|meme kanseri|kap[ıi]c[ıi]lar|eczac[ıi]ba[şs][ıi]/i
-// BES/hayat dışı sigorta branşları (elementer/sağlık) — kapsam dışı.
-const NONLIFE =
-  /kasko|trafik|konut|\bdask\b|seyahat|sa[ğg]l[ıi]k|tamamlay[ıi]c[ıi]|evim|i[şs]yeri|nakliyat|tekne|ferdi kaza|sa[ğg]l[ıi]kl[ıi] puan|meslek grup/i
-const HAYAT = /hayat|ya[şs]am|vefat|prim iade/i
-const BES =
-  /\bbes\b|bireysel emeklilik|ek katk[ıi]|katk[ıi] pay[ıi]|birik|gelecek net|emeklilik plan|[çc]ocuklara bes/i
-
-/** @returns {'bes'|'hayat'|'diger'} */
-export function classify(title, slug, def = 'bes') {
-  // "İ".toLowerCase() birleşik nokta (U+0307) üretir ("i̇") ve "prim iade" gibi
-  // eşleşmeleri bozar; noktayı temizleyerek Türkçe başlıkları sağlamlaştır.
-  const t = (title || '').toLowerCase().replace(/̇/g, '').replace(BRANDS, ' ')
-  const ctx = `${t} ${slug || ''}`
-  const hasBes = BES.test(t)
-  const hasHayat = HAYAT.test(t)
-  if ((RETAIL.test(ctx) || NONLIFE.test(ctx)) && !hasBes && !hasHayat) return 'diger'
-  if (hasHayat && !hasBes) return 'hayat'
-  if (hasBes) return 'bes'
-  return def
-}
-
-// Kart linki metni jenerikse (ör. "Detaylı bilgi için") başlık slug'dan türetilir.
-const GENERIC =
-  /^(detayl|incele|kampanyay[ıi] incele|buradan|t[ıi]klay|devam|daha fazla|tümünü|hemen|bilgi)/i
-
-const lastSeg = (url) =>
-  (url.split('?')[0].replace(/\/$/, '').split('/').pop() || '')
-
-const abs = (href, base) =>
-  /^https?:/i.test(href) ? href : base + (href.startsWith('/') ? '' : '/') + href
-
-// Bir bağlantıdan yukarı doğru kart başlığını bulur.
-function titleUp($, a) {
-  let node = a
-  for (let i = 0; i < 6 && node.length; i++) {
-    node = node.parent()
-    const h = node.find('h1,h2,h3,h4,h5,strong,b').first()
-    if (h.length && clean(h.text()).length > 5) return clean(h.text())
-    const alt = node.find('img[alt]').first().attr('alt')
-    if (alt && clean(alt).length > 5) return clean(alt)
-  }
-  return ''
-}
-
-/** Detay bağlantılarından (title attr / kart başlığı) aday üretir.
- *  `match` mutlak/göreli farketmeksizin PATHNAME'e karşı test edilir; yalnızca
- *  aynı host. "Geçmiş/Pasif Kampanyalar" başlığından sonrası alınmaz. */
-function parseAnchorList(html, { base, match, indexPath, def }) {
-  const $ = cheerio.load(html)
-  const out = []
-  const seen = new Set()
-  const baseHost = new URL(base).host.replace(/^www\./, '')
-  collectBeforePast($, 'a[href]', (el) => {
-    const a = $(el)
-    const raw = (a.attr('href') || '').split('?')[0]
-    if (!raw || raw.startsWith('#')) return
-    let u
-    try {
-      u = new URL(abs(raw, base))
-    } catch {
-      return
-    }
-    if (u.host.replace(/^www\./, '') !== baseHost) return
-    const path = u.pathname.replace(/\/$/, '')
-    if (!match.test(path)) return
-    if (path === indexPath) return
-    const url = u.href.split('?')[0]
-    if (seen.has(url)) return
-    let title =
-      clean(a.attr('title')) ||
-      clean(a.find('img').first().attr('alt')) ||
-      titleUp($, a)
-    if (!title || GENERIC.test(title)) title = humanizeSlug(lastSeg(url))
-    if (!title || title.length < 5) return
-    seen.add(url)
-    out.push({ title, sourceUrl: url, category: classify(title, lastSeg(url), def) })
-  })
-  return out
-}
-
-/** Kart kapsayıcılarından (kök seviye slug'lı kampanyalar — ör. AgeSA) aday üretir.
- *  Her kapsayıcıdaki ilk bağlantı + en iyi başlık (kutu başlığı > img alt > slug).
- *  "Sona Eren/Geçmiş Kampanyalar" başlığından sonraki kutular alınmaz. */
-function parseCampaignBoxes(html, { base, containerSel, def }) {
-  const $ = cheerio.load(html)
-  const out = []
-  const seen = new Set()
-  const baseHost = new URL(base).host.replace(/^www\./, '')
-  collectBeforePast($, containerSel, (box) => {
-    const $box = $(box)
-    const raw = ($box.find('a[href]').first().attr('href') || '').split('?')[0]
-    if (!raw || raw.startsWith('#')) return
-    let u
-    try {
-      u = new URL(abs(raw, base))
-    } catch {
-      return
-    }
-    if (u.host.replace(/^www\./, '') !== baseHost) return
-    const url = u.href.split('?')[0]
-    if (seen.has(url)) return
-    let title = clean($box.find('h1,h2,h3,h4,h5,strong,.title').first().text())
-    if (!title || title.length < 5) title = clean($box.find('img[alt]').first().attr('alt'))
-    if (!title || GENERIC.test(title) || title.length < 5) title = humanizeSlug(lastSeg(url))
-    if (!title || title.length < 4) return
-    seen.add(url)
-    out.push({ title, sourceUrl: url, category: classify(title, lastSeg(url), def) })
-  })
-  return out
-}
-
-const titleCase = (s) =>
-  s.replace(/\b([a-zçğıöşü])/g, (m) => m.toLocaleUpperCase('tr'))
-
-function humanizeSlug(slug) {
-  const s = decodeURIComponent(slug || '')
-    .replace(/\.html?$/i, '')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return titleCase(s)
-}
-
-// — Belge-bölümü farkındalığı —
-// Çoğu kampanya sayfası AKTİF kampanyaları üstte, "Geçmiş/Pasif Kampanyalar"
-// başlığından sonra ARŞİVİ listeler. Kırılgan dosya-adı/yıl sezgileri yerine
-// sitenin KENDİ ayrımına uyarız: ilk geçmiş/pasif başlığından sonrasını hiç
-// toplamayız (pasif PDF'ler çoğu kez ayrıştırılabilir tarih vermediğinden süre
-// filtresinden kaçıp "Güncel" görünürdü — kaynakta kesmek en güvenlisi).
-const PAST_SECTION =
-  /ge[çc]mi[şs]|pasif|sona er(en|mi[şs])|biten kampanya|ar[şs]iv|archive|expired|past campaign/i
-// Sınır YALNIZ gerçek bölüm BAŞLIKLARINDA (h1-h6/strong/b) aranır — sekme
-// <button>'ları DEĞİL: bazı sayfalarda "Pasif Kampanyalar" aktif içerikten ÖNCE
-// duran bir sekme düğmesidir; onu sınır sayarsak aktifleri de eleriz.
-const HEADINGISH = /^(h[1-6]|strong|b)$/i
-const ownText = ($, el) =>
-  $(el).clone().children().remove().end().text().replace(/\s+/g, ' ').trim()
-
-/**
- * Belge sırasında ilk "geçmiş/pasif/sona eren" bölüm başlığına KADAR olan
- * `selector` eşleşmelerini fn(el) ile işler; o sınırdan SONRASI (arşiv) atlanır.
- * Sitenin KENDİ aktif/pasif ayrımına uyar — kırılgan tarih/dosya sezgisi yerine.
- * Geçmiş bölümü yoksa tüm eşleşmeler işlenir (aktif-yalnız sayfalarda no-op).
- * @param {import('cheerio').CheerioAPI} $
- * @param {string} selector
- * @param {(el:any) => void} fn
- */
-function collectBeforePast($, selector, fn) {
-  const wanted = new Set($(selector).toArray())
-  let stopped = false
-  $('body *').each((_, el) => {
-    if (stopped) return false
-    if (HEADINGISH.test(el.tagName)) {
-      const t = ownText($, el)
-      if (t && t.length <= 60 && PAST_SECTION.test(t)) {
-        stopped = true
-        return false
-      }
-    }
-    if (wanted.has(el)) fn(el)
-  })
-}
+import { classify } from './classify.mjs'
+import {
+  parseAnchorList,
+  parseCampaignBoxes,
+  clean,
+  lastSeg,
+  abs,
+  ownText,
+  HEADINGISH,
+  PAST_SECTION,
+} from './parse-helpers.mjs'
 
 /** @type {Array<{insurer,insurerSlug,defaultCategory,url,needsBrowser?,parse?}>} */
 export const sources = [

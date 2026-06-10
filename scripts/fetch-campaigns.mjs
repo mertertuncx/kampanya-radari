@@ -23,6 +23,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
+import { classify } from './classify.mjs'
+import { slugify, dedupeCampaigns } from './dedupe.mjs'
 import {
   loadEnv,
   disableLLM,
@@ -57,13 +59,6 @@ const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
 if (NO_LLM) disableLLM()
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
-const slugify = (s) =>
-  (s || '')
-    .toLowerCase()
-    .replace(/[çÇ]/g, 'c').replace(/[ğĞ]/g, 'g').replace(/[ıİ]/g, 'i')
-    .replace(/[öÖ]/g, 'o').replace(/[şŞ]/g, 's').replace(/[üÜ]/g, 'u')
-    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60)
 
 // Kısa, kararlı içerik hash'i — id çakışmasında sıra-bağımlı sayaç yerine kullanılır.
 const shortHash = (s) => createHash('sha1').update(String(s)).digest('hex').slice(0, 6)
@@ -141,11 +136,27 @@ async function loadSources() {
   const example = resolve(__dirname, 'sources.example.js')
   const file = existsSync(local) ? local : example
   const mod = await import(pathToFileURL(file).href)
-  return {
-    sources: mod.sources ?? mod.default ?? [],
-    classify: mod.classify ?? (() => undefined),
-    usingExample: file === example,
+  const raw = mod.sources ?? mod.default ?? []
+  // Örnek yapılandırmada bilerek parse yoktur; main() zaten erken döner —
+  // shape uyarılarıyla çıktıyı kirletme.
+  if (file === example) return { sources: raw, usingExample: true }
+  // Uyar-ve-atla shape kontrolü: bozuk bir kaynak build'i KIRMAZ, atlanır
+  // (pipeline'ın "hata olsa da build sürer" felsefesi).
+  const sources = []
+  for (const s of raw) {
+    const ok =
+      s &&
+      typeof s.insurer === 'string' &&
+      typeof s.insurerSlug === 'string' &&
+      typeof s.url === 'string' &&
+      typeof s.parse === 'function' &&
+      (s.defaultCategory === undefined ||
+        s.defaultCategory === 'bes' ||
+        s.defaultCategory === 'hayat')
+    if (ok) sources.push(s)
+    else console.warn(`  ⚠ geçersiz kaynak atlandı: ${s?.insurer ?? '(adsız)'}`)
   }
+  return { sources, usingExample: file === example }
 }
 
 function toFull(raw, source, usedIds) {
@@ -208,7 +219,7 @@ async function llmAnalyze(c, source, text) {
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.
 // Hata durumunda liste düzeyi veriyle kalır ama hatayı SESSİZCE yutmaz:
 // `onError` koşu-sonu raporu için çağrılır.
-async function enrichDetail(c, source, classify, onError = () => {}) {
+async function enrichDetail(c, source, onError = () => {}) {
   try {
     const isPdf = /\.pdf(\?|$)/i.test(c.sourceUrl)
     if (isPdf) {
@@ -296,101 +307,8 @@ function computeOverviewFacts(list) {
   }
 }
 
-// — Yinelenen kampanyaların birleştirilmesi —
-// Aynı kampanya bazen birden çok belge olarak yayımlanır (kampanya + "koşulları"
-// + "legal metin" + "ek fayda metni" PDF'leri). URL'leri farklı olduğu için
-// seenUrls bunları yakalayamaz; başlıktan türetilen normalleştirilmiş anahtarla
-// (aynı şirket içinde) birleştiririz.
-const KEY_STOP = new Set([
-  'kampanya', 'kampanyasi', 'kampanyalari', 'kampanyalar', 'kampanyanin',
-  'kosullari', 'kosul', 'kosullar', 'kosullarinin', 'kosulları',
-  'cekilis', 'cekilisi', 'legal', 'metin', 'metni', 'metinleri',
-  'ek', 'fayda', 'taahhutname', 'aydinlatma', 'sart', 'sartlar', 'sartlari',
-  've', 'ile', 'tl',
-  'ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz',
-  'agustos', 'eylul', 'ekim', 'kasim', 'aralik',
-])
-
-// Başlığı, belge-türü/ay/sayı gürültüsünden arındırılmış bir anahtara indirger.
-function normalizeTitleKey(title) {
-  const tokens = slugify(title)
-    .split('-')
-    .filter((t) => t && !KEY_STOP.has(t) && !/^\d+$/.test(t))
-  const key = tokens.join(' ').trim()
-  // Tüm kelimeler elendiyse (anlamsız anahtar) tam slug'a düş — yanlış birleşmeyi önler.
-  return key.length >= 3 ? key : slugify(title)
-}
-
-// Aynı platformu paylaşan ayrı tüzel şirketlerde BİREBİR aynı adlı kampanyalar
-// tek kayıtta toplanır ve KANONİK (asıl ürün sahibi) şirkete atfedilir.
-// Türkiye Sigorta (hayat-dışı), BES kampanyalarını Türkiye Hayat ve Emeklilik ile
-// aynen yayımlıyor → kanonik: turkiye-hayat (TS kopyaları onunla birleşir).
-const INSURER_FAMILY = { 'turkiye-sigorta': 'turkiye-hayat' }
-const familyOf = (slug) => INSURER_FAMILY[slug] || slug
-const isCanonicalInsurer = (slug) => !(slug in INSURER_FAMILY)
-
-// Veri eksiksizliği skoru — yinelenenler arasında "en dolu" kaydı seçmek için.
-function completenessScore(c) {
-  let s = 0
-  if (c.endDate) s += 3
-  if (c.startDate) s += 1
-  if (c.reward) s += Math.min(c.reward.length, 240) / 40
-  if (c.summary) s += 1
-  if (c.metric) s += 1
-  if (c.product) s += 0.5
-  if (c.action) s += 0.5
-  if (c.name) s += 0.25
-  return s
-}
-
-// Eksik alanları yedek kayıttan doldurur (çakışan içeriği EZMEZ); ödül ikisinde
-// de varsa daha zengin (uzun) olanı, highlights'ı birleştirir.
-function mergeInto(keep, drop) {
-  for (const f of [
-    'startDate', 'endDate', 'reward', 'summary',
-    'metric', 'product', 'action', 'name', 'type',
-  ]) {
-    if (!keep[f] && drop[f]) keep[f] = drop[f]
-  }
-  if (keep.reward && drop.reward && drop.reward.length > keep.reward.length) {
-    keep.reward = drop.reward
-  }
-  if (drop.highlights?.length) {
-    keep.highlights = [...new Set([...(keep.highlights || []), ...drop.highlights])]
-  }
-  return keep
-}
-
-// Aynı şirket + normalleştirilmiş başlık anahtarına sahip kayıtları birleştirir.
-function dedupeCampaigns(list) {
-  const groups = new Map()
-  for (const c of list) {
-    // Aynı aile (kanonik şirket) + normalleştirilmiş başlık → tek grup.
-    const key = `${familyOf(c.insurerSlug)}|${normalizeTitleKey(c.title)}`
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(c)
-  }
-  const out = []
-  let removed = 0
-  for (const group of groups.values()) {
-    if (group.length === 1) {
-      out.push(group[0])
-      continue
-    }
-    group.sort((a, b) => {
-      // Kanonik şirket önce gelsin — birleşmiş kayıt asıl ürün sahibine atfedilir.
-      const ac = isCanonicalInsurer(a.insurerSlug) ? 1 : 0
-      const bc = isCanonicalInsurer(b.insurerSlug) ? 1 : 0
-      if (ac !== bc) return bc - ac
-      return completenessScore(b) - completenessScore(a)
-    })
-    const [keep, ...rest] = group
-    for (const d of rest) mergeInto(keep, d)
-    removed += rest.length
-    out.push(keep)
-  }
-  return { list: out, removed }
-}
+// (Yinelenen kampanya birleştirme mantığı scripts/dedupe.mjs'e taşındı —
+// saf, main() yan etkisiz, birim-test edilebilir modül.)
 
 // Kararlı çıktı sıralaması — locale'den bağımsız; koşudan koşuya aynı sıra,
 // computeOverviewFacts'teki eşitlik kırılımları da deterministik olur.
@@ -473,7 +391,7 @@ async function main() {
     }
   }
 
-  const { sources, classify, usingExample } = await loadSources()
+  const { sources, usingExample } = await loadSources()
   if (usingExample) {
     // Örnek yapılandırmada parse fonksiyonu yoktur; veri ÜRETİLMEZ ve mevcut
     // dosyanın üzerine asla yazılmaz (yanlışlıkla tek-örneklik veriyle ezme riski).
@@ -562,7 +480,7 @@ async function main() {
       process.stdout.write('   zenginleştiriliyor: ')
       for (const c of fulls) {
         let failed = false
-        await enrichDetail(c, source, classify, (err) => {
+        await enrichDetail(c, source, (err) => {
           failed = true
           stat.enrichFailures++
           enrichFailures.push({

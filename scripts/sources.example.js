@@ -23,43 +23,30 @@
  *     Tarih/özet/ödül ALANLARINI parse üretmez — bunları detay zenginleştirme
  *     adımı (extract.mjs + opsiyonel LLM) ekler.
  *
- * ── Modül düzeyi opsiyonel export ──
- *   classify(title, slug, def = 'bes') → 'bes' | 'hayat' | 'diger' | undefined
- *     Sezgisel sınıflandırıcı (anahtar kelime/regex). Verilmezse boru hattı
- *     sınıflandırma yapmadan defaultCategory'ye güvenir; perakende/hayat-dışı
- *     eleme (zenginleştirme sonrası 'diger' filtresi) de devre dışı kalır.
+ * ── Paylaşılan çekirdek (versiyonlanır, kopyalamanıza gerek yok) ──
+ *   scripts/classify.mjs      → classify(title, slug, def) sezgisel sınıflandırıcı
+ *                               (fetch-campaigns.mjs doğrudan import eder)
+ *   scripts/parse-helpers.mjs → parseAnchorList / parseCampaignBoxes /
+ *                               collectBeforePast + başlık/URL yardımcıları —
+ *                               çoğu kaynak için parser yazmak 5 satırdır.
  *
  * NOT: Üçüncü taraf siteleri çekerken ilgili sitenin robots.txt ve kullanım
  * koşullarına uyun, makul aralıklarla isteyin ve kaynağı her zaman link'leyin.
  */
 
-/* Çalışan bir parser örneği (cheerio ile) — kendi sources.js dosyanızda
- * yorumdan çıkarıp siteye göre uyarlayın:
+/* Çalışan bir parser örneği — kendi sources.js dosyanızda yorumdan çıkarıp
+ * siteye göre uyarlayın:
  *
- * import * as cheerio from 'cheerio'
+ * import { parseAnchorList } from './parse-helpers.mjs'
  *
- * function parseExampleList(html, source) {
- *   const $ = cheerio.load(html)
- *   const items = []
- *   $('a[href^="/kampanyalar/"]').each((_, a) => {
- *     const href = $(a).attr('href')
- *     const title = $(a).attr('title') || $(a).text().replace(/\s+/g, ' ').trim()
- *     if (!href || !title) return
- *     items.push({
- *       title,
- *       sourceUrl: new URL(href, source.url).href, // MUTLAK http(s) yap
- *     })
+ * const parse = (html) =>
+ *   parseAnchorList(html, {
+ *     base: 'https://www.ornek-sirket.com.tr',
+ *     match: /^\/kampanyalar\/.+/i,   // detay sayfası PATHNAME deseni
+ *     indexPath: '/kampanyalar',      // listenin kendisi aday sayılmasın
+ *     def: 'bes',                     // sınıflandırıcı kararsızsa varsayılan
+ *     // titleMatch: /bes|emeklilik/i // (ops.) banka kanallarında gürültü filtresi
  *   })
- *   return items
- * }
- *
- * export function classify(title, slug, def = 'bes') {
- *   const t = `${title} ${slug}`.toLowerCase()
- *   if (/(kasko|trafik|konut|dask|sağlık|saglik|seyahat)/.test(t)) return 'diger'
- *   if (/(hayat|vefat|prim iadeli)/.test(t)) return 'hayat'
- *   if (/(bes|emeklilik|katkı|katki|oks)/.test(t)) return 'bes'
- *   return def
- * }
  */
 
 /** @type {Array<{insurer: string, insurerSlug: string, defaultCategory: 'bes'|'hayat', url: string, needsBrowser?: boolean, parse?: Function}>} */
