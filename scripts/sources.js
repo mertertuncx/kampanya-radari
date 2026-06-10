@@ -50,6 +50,36 @@ export const sources = [
       }),
   },
   {
+    // BANKA-PARTNER kanalı: Anadolu Hayat'ın BES kampanyaları İş Bankası
+    // kategori sayfasında bazen daha erken/zengin koşullarla yayınlanır
+    // (SSR — headless gerekmez; kendi "Geçmiş Kampanyalar" bölümü
+    // collectBeforePast sınırıyla birebir uyumlu). Kategori nav linkleri ve
+    // banka perakende gürültüsü titleMatch ile KAYNAKTA kesilir; sigortacının
+    // kendi sayfasındaki aynı kampanyayla birleşme normKey dedupe'a emanettir
+    // (aynı insurerSlug → aynı aile). Kartta kaynak şeffaftır: sourceName
+    // URL host'undan türediği için "isbank.com.tr" görünür.
+    insurer: 'Anadolu Hayat Emeklilik',
+    insurerSlug: 'anadolu-hayat',
+    label: 'Anadolu Hayat ← İş Bankası',
+    defaultCategory: 'bes',
+    url: 'https://www.isbank.com.tr/kampanyalar/bireysel-emeklilik',
+    parse: (html) => {
+      const $ = cheerio.load(html)
+      // Kaynakta iki söküm: (1) kategori nav'ı (kmp_Category*) — bu linkler
+      // titleUp tırmanışıyla sayfa H1'ini ("Bireysel Emeklilik ve Sigorta")
+      // miras alıp 20 sahte aday üretiyordu; (2) sitenin KENDİ pasif/geçmiş
+      // kart kapsayıcıları (cardPassive*) — süresi dolmuşlar hiç toplanmaz.
+      $('[class*="kmp_Category"], [class*="cardPassive"]').remove()
+      return parseAnchorList($.html(), {
+        base: 'https://www.isbank.com.tr',
+        match: /^\/kampanyalar\/.+/i,
+        indexPath: '/kampanyalar/bireysel-emeklilik',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|anadolu hayat|emeklilik plan/i,
+      })
+    },
+  },
+  {
     insurer: 'HDI Fibaemeklilik',
     insurerSlug: 'hdi-fibaemeklilik',
     defaultCategory: 'bes',
@@ -205,6 +235,29 @@ export const sources = [
         base: 'https://www.agesa.com.tr',
         containerSel: '.campaign-box',
         def: 'bes',
+      }),
+  },
+  {
+    // BANKA-PARTNER kanalı (EN DEĞERLİ): AgeSA'nın kendi sayfası çoğunlukla
+    // arşivken Akbank kampanya hub'ında AKTİF AgeSA BES kampanyaları yayında
+    // (ör. 2027'ye dek BES iade). Hub 140+ karışık banka kampanyası listeler —
+    // titleMatch BES/emeklilik dışını kaynakta keser; kalan sınıflandırma ve
+    // perakende eleme classify/LLM katmanına kalır. SSR — headless gerekmez.
+    insurer: 'AgeSA Hayat ve Emeklilik',
+    insurerSlug: 'agesa',
+    label: 'AgeSA ← Akbank',
+    defaultCategory: 'bes',
+    url: 'https://www.akbank.com/kampanyalar',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.akbank.com',
+        match: /^\/kampanyalar\/.+/i,
+        indexPath: '/kampanyalar',
+        def: 'bes',
+        // bes'?te: hem "BES'te iade" başlığını hem 'beste-iade' slug'ını
+        // yakalar (Akbank slug'larında kesme işareti düşüyor); olası "beste"
+        // yanlış pozitifini classify/LLM katmanı eler.
+        titleMatch: /\bbes\b|bes'?te|bireysel emeklilik|agesa|emeklilik/i,
       }),
   },
   {

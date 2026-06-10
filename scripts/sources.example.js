@@ -14,6 +14,9 @@
  *   url             : Kampanya liste/duyuru sayfasının adresi
  *   needsBrowser?   : true → liste VE detay sayfaları headless Chromium ile
  *                     render edilir (SPA/bot-korumalı siteler; Playwright gerekir)
+ *   label?          : koşu logu/tablosunda görünen ad (banka-partner kanalını
+ *                     sigortacının kendi kaynağından ayırt etmek için —
+ *                     ör. "AgeSA ← Akbank"); karta basılmaz
  *   parse(html, source) : LİSTE düzeyi adaylar döndürür (Campaign DEĞİL):
  *       [{ title:      'Kampanya başlığı',
  *          sourceUrl:  'https://… (MUTLAK http(s) URL — aksi kayıt elenir)',

@@ -490,7 +490,9 @@ async function main() {
 
   for (const source of sources) {
     const stat = {
-      insurer: source.insurer,
+      // Banka-partner kanalları tabloda kendi etiketiyle görünür (ör.
+      // "AgeSA ← Akbank") — aynı sigortacının iki satırı karışmasın.
+      insurer: source.label ?? source.insurer,
       listOk: false,
       candidates: 0,
       kept: 0,
@@ -498,7 +500,7 @@ async function main() {
       enrichFailures: 0,
     }
     sourceStats.push(stat)
-    process.stdout.write(`→ ${source.insurer} ... `)
+    process.stdout.write(`→ ${source.label ?? source.insurer} ... `)
     let html
     try {
       html = source.needsBrowser
