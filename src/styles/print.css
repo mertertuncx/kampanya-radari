@@ -9,6 +9,15 @@
     margin: 14mm 12mm 15mm;
   }
 
+  /* Baskıda TÜM hareket söner — tek battaniye kural: mevcut ve gelecekteki
+     her animasyon/geçiş kapsanır (tek tek sıfırlamak kırılgandı). */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   html {
     scroll-behavior: auto;
   }

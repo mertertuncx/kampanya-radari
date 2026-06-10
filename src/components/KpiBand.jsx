@@ -28,11 +28,14 @@ export default function KpiBand({ stats }) {
     scanned,
   } = stats
 
+  // Count-up temposu hiyerarşiye eşlik eder: lider figür ağır (700ms,
+  // tokens.css --dur-count), küçük figürler çevik (320ms, --dur-normal).
   const cells = [
     {
       key: 'aktif',
       kind: 'lead',
       countUp: true,
+      countMs: 700,
       value: active,
       label: 'Aktif kampanya',
       sub: `/ ${total} toplam`,
@@ -41,6 +44,7 @@ export default function KpiBand({ stats }) {
       key: 'soon',
       tone: endingSoon > 0 ? 'gold' : 'muted',
       countUp: true,
+      countMs: 320,
       value: endingSoon,
       label: 'Yakında bitiyor',
       sub: '14 gün içinde',
@@ -49,6 +53,7 @@ export default function KpiBand({ stats }) {
       key: 'firma',
       tone: 'neutral',
       countUp: true,
+      countMs: 320,
       value: companies,
       label: 'Firma',
       sub: scanned ? `/ ${scanned} tarandı` : undefined,
@@ -114,6 +119,7 @@ export default function KpiBand({ stats }) {
             index={String(i + 1).padStart(2, '0')}
             revealIndex={i}
             countUp={c.countUp}
+            countMs={c.countMs}
             tone={c.tone}
             kind={c.kind}
             value={c.value}

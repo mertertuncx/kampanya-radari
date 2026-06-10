@@ -117,7 +117,7 @@
 }
 .ledger[data-reveal='true'] .stat-card {
   animation: stat-rise var(--dur-normal) var(--ease-out-expo) both;
-  animation-delay: calc(var(--li, 0) * 60ms);
+  animation-delay: calc(var(--li, 0) * var(--stagger-stat));
 }
 @keyframes stat-rise {
   from {

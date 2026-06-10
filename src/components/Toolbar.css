@@ -140,7 +140,13 @@
   color: var(--ink-faint);
   transition:
     color var(--dur-fast) var(--ease-out-expo),
-    background-color var(--dur-fast) var(--ease-out-expo);
+    background-color var(--dur-fast) var(--ease-out-expo),
+    transform var(--dur-micro) var(--ease-out-expo);
+}
+
+/* Basılı (letterpress) mikro geri bildirim — çip kâğıda hafifçe gömülür */
+.seg__chip:active {
+  transform: translateY(1px);
 }
 
 /* Aktiflik çizgisi: sola->sağa çizilen 2px teal alt çizgi */

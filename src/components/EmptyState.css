@@ -76,13 +76,16 @@
   background-repeat: no-repeat;
   transition: background-size var(--dur-normal) var(--ease-out-expo);
 }
-.empty__reset:hover {
+/* Klavye odağı = hover paritesi: altçizgi + ok dönüşü ikisinde de oynar */
+.empty__reset:hover,
+.empty__reset:focus-visible {
   background-size: calc(100% - 1.5em) 1px;
 }
 .empty__reset-arrow {
   transition: transform var(--dur-normal) var(--ease-out-back);
 }
-.empty__reset:hover .empty__reset-arrow {
+.empty__reset:hover .empty__reset-arrow,
+.empty__reset:focus-visible .empty__reset-arrow {
   transform: rotate(-130deg);
 }
 

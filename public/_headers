@@ -1,0 +1,17 @@
+# Cloudflare Pages başlıkları (Vite `public/` → dist köküne kopyalar).
+# Hash'li asset'ler süresiz önbellek; HTML her ziyarette doğrulanır — kampanya
+# verisi bundle'a gömülü olduğundan bayat HTML = bayat kampanya listesi demektir.
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

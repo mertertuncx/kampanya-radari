@@ -44,7 +44,8 @@
   opacity: 0;
   transition: opacity var(--dur-normal) var(--ease-out-expo);
   pointer-events: none;
-  will-change: transform;
+  /* (kalıcı will-change kaldırıldı — tarayıcıyı sürekli ayrı katman tutmaya
+     zorluyordu; scaleX zaten kompozitörde, ipucu gerekmiyor) */
 }
 /* İplik yalnız kaydırma başlayınca belirir — tepe-de-sayfada görsel gürültü yok */
 .site-header[data-scrolled='true'] .site-header__progress {
