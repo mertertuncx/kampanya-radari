@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import './Header.css'
 
-export default function Header({ isSampleData }) {
+/**
+ * Komuta çubuğu — radar glif wordmark'ı + statik canlı gösterge + sinyal
+ * sayısı + okuma ilerlemesi hairline'ı. Nabız YOK (statik tik). Scroll
+ * konumu --scroll-progress'i besler (yalnız sayfa konumu, veri değil).
+ */
+export default function Header({ isSampleData, signalCount = null }) {
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef(null)
 
@@ -12,8 +17,6 @@ export default function Header({ isSampleData }) {
       raf = 0
       const y = window.scrollY
       setScrolled(y > 8)
-      // Okuma ilerlemesi — DÜRÜST: yalnız sayfa kaydırma konumu, veri değil.
-      // 0..1; CLS yok (yalnız scaleX custom property; düzen etkilenmez).
       const doc = document.documentElement
       const max = doc.scrollHeight - doc.clientHeight
       const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
@@ -38,22 +41,31 @@ export default function Header({ isSampleData }) {
       <span className="site-header__progress" aria-hidden="true" />
       <div className="container site-header__inner">
         <a className="wordmark" href="/" aria-label="Kampanya Radarı ana sayfa">
-          <span className="wordmark__mark" aria-hidden="true" />
+          <span className="wordmark__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9.5" className="wordmark__ring" />
+              <circle cx="12" cy="12" r="5" className="wordmark__ring" />
+              <path d="M12 12L20 7" className="wordmark__arm" />
+              <circle cx="12" cy="12" r="1.6" className="wordmark__dot" />
+            </svg>
+          </span>
           <span className="wordmark__text">
             Kampanya<span className="wordmark__accent">Radarı</span>
           </span>
         </a>
 
         <span
-          className="site-header__status"
+          className="site-header__status mono"
           data-sample={isSampleData}
           title={isSampleData ? 'Örnek veri gösteriliyor' : 'Canlı derlenen veri'}
         >
           <span className="site-header__status-dot" aria-hidden="true" />
-          {isSampleData ? 'Örnek veri' : 'Canlı'}
+          {isSampleData ? 'ÖRNEK' : 'CANLI'}
         </span>
 
-        <p className="site-header__tag eyebrow">BES · Hayat Sigortası</p>
+        <p className="site-header__tag mono">
+          {signalCount != null ? `${signalCount} aktif sinyal` : 'BES · Hayat'}
+        </p>
       </div>
     </header>
   )

@@ -40,3 +40,29 @@ export function insurerColor(slug) {
     bg: `oklch(93% 0.05 ${hue})`,
   }
 }
+
+/**
+ * Self-hosted firma logoları (public/logos/). Yalnız kullanılabilir kare/uygun
+ * marka işareti olan firmalar listelenir; olmayanlar monogram rozetine düşer.
+ * Yeni logo eklemek için: dosyayı public/logos/'a koy + buraya bir satır ekle.
+ */
+const LOGO_FILES = {
+  agesa: 'agesa.png',
+  allianz: 'allianz.png',
+  'anadolu-hayat': 'anadolu-hayat.png',
+  'garanti-emeklilik': 'garanti-emeklilik.png',
+  metlife: 'metlife.png',
+  'qnb-sigorta': 'qnb-sigorta.png',
+  'turkiye-hayat': 'turkiye-hayat.png',
+  'turkiye-sigorta': 'turkiye-sigorta.png',
+}
+
+/**
+ * Firma slug'ı için self-hosted logo yolu; yoksa null (monogram fallback).
+ * @param {string} slug
+ * @returns {string|null}
+ */
+export function logoUrl(slug) {
+  const file = slug && LOGO_FILES[slug]
+  return file ? `/logos/${file}` : null
+}

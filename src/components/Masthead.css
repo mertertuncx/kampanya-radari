@@ -1,92 +1,252 @@
 /* ============================================================
-   Künye — veri-temelli pano: edisyon satırı + küçük başlık (H1) +
-   "Rakamlarla" metrik bandı KAHRAMAN olarak (KpiBand). Dev manşet yok;
-   büyük sayılar öne çıkar. Tek anahtar çizgi disiplini.
+   Komuta güvertesi (Masthead) — dev kinetik sayaç + radar + readout
+   şeridi. Koyu terminal estetiği: mono künyeler, neon teal sayaç
+   (gradyan metin + hâle), amber aciliyet. İki sütun (hero | radar),
+   altında gerçek-sayı readout şeridi.
    ============================================================ */
 .masthead {
-  padding-block: clamp(1.75rem, 1.25rem + 2.4vw, 3.25rem)
-    clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  padding-block: clamp(2rem, 1.5rem + 3vw, 4.5rem) clamp(1.5rem, 1rem + 2vw, 3rem);
 }
-
 .masthead__inner {
   display: flex;
   flex-direction: column;
-  gap: clamp(1rem, 0.7rem + 1.2vw, 1.7rem);
+  gap: clamp(1.75rem, 1.2rem + 2vw, 3rem);
 }
 
-/* — Edisyon satırı: künye soldaki kicker · sağdaki tarih · kapak anahtar
-   çizgisi. Çizgi artık iki tonlu gravür seam: line-strong + altında ince
-   kâğıt highlight → kapak künyesinin "oyulmuş" üst kenarı. — */
-.masthead__edition {
-  position: relative;
+/* — Üst güverte: hero + radar — */
+.masthead__deck {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 1rem + 3vw, 3rem);
+  align-items: center;
+}
+@media (min-width: 820px) {
+  .masthead__deck {
+    grid-template-columns: 1.35fr 0.85fr;
+  }
+}
+
+/* Durum künyesi: statik canlı tik (nabız YOK) + mono */
+.masthead__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--teal);
+  margin-bottom: 1.1rem;
+}
+.masthead__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: var(--glow-teal);
+  /* yüklemede tek-seferlik ping; sonra statik (döngü değil) */
+  animation: mh-ping var(--dur-slow) var(--ease-spring-soft) both;
+}
+.masthead__status-dot[data-sample='true'] {
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
+}
+@keyframes mh-ping {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.masthead__status-sep {
+  color: var(--text-faint);
+}
+
+/* Başlık — gerçek H1 (SEO/a11y), künye boyutu; sayaç görsel hero */
+.masthead__title {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-dim);
+  letter-spacing: var(--track-head);
+  max-inline-size: 22ch;
+  margin-bottom: clamp(0.5rem, 0.2rem + 1vw, 1.25rem);
+}
+.masthead__title-accent {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Dev kinetik sayaç — gradyan teal metin + hâle (drop-shadow, çünkü
+   transparent metinde text-shadow görünmez) */
+.masthead__count {
+  line-height: 0.82;
+}
+.masthead__count-num {
+  font-family: var(--font-display);
+  font-size: var(--text-mega);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  background: linear-gradient(170deg, var(--teal-bright) 10%, var(--teal-deep));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 34px oklch(80% 0.15 188 / 0.35));
+}
+.masthead__count-label {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem 1.25rem;
-  padding-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1rem);
-  border-bottom: 1px solid var(--line-strong);
+  gap: 0.4rem 0.85rem;
+  margin-top: 0.6rem;
 }
-.masthead__edition::after {
+.masthead__count-lead {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--text);
+}
+.masthead__count-sub {
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+}
+
+/* Radar sütunu */
+.masthead__radar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.masthead__radar-cap {
+  color: var(--text-faint);
+  text-align: center;
+}
+
+/* — Readout şeridi: gerçek sayı terminal hücreleri — */
+.masthead__readouts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+@media (min-width: 560px) {
+  .masthead__readouts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 960px) {
+  .masthead__readouts {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.readout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: clamp(0.9rem, 0.7rem + 0.6vw, 1.3rem);
+  background: var(--panel);
+  min-width: 0;
+}
+/* üst aksan çizgisi — tona göre renk */
+.readout::before {
   content: '';
   position: absolute;
-  inset: auto 0 -1px 0;
-  height: 1px;
-  background: var(--hl); /* gravür highlight — seam'i oyar */
-  pointer-events: none;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 2px;
+  background: var(--line-bright);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: readout-line var(--dur) var(--ease) 0.2s both;
 }
-/* Dateline arşiv tescili: küçük-kapital "Sürüm" etiketinin önünde teal tik */
-.masthead__dateline {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5em;
-  color: var(--ink-faint);
+.readout[data-tone='amber']::before {
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
 }
-.masthead__dateline::before {
-  content: '';
-  align-self: center;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--accent);
-  box-shadow: var(--shadow-press);
+@keyframes readout-line {
+  to {
+    transform: scaleX(1);
+  }
 }
 
-/* — Küçük başlık (H1) — metriklerin altında değil üstünde, ama mütevazı:
-   veri kahraman; başlık bağlam/SEO için sade bir satır. — */
-.masthead__title {
-  font-size: var(--text-xl);
-  line-height: 1.1;
-  font-weight: 560;
+.readout__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
   letter-spacing: var(--track-head);
-  color: var(--ink);
-  font-variation-settings:
-    'opsz' 32,
-    'wght' 560,
-    'SOFT' var(--soft-head);
-  text-wrap: balance;
-  max-inline-size: 32ch;
+}
+.readout[data-tone='amber'] .readout__value {
+  color: var(--amber-bright);
+}
+.readout[data-tone='text'] .readout__value {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+  /* metin değer — sarmalı, lider figürle yarışmaz */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.readout[data-tone='split'] .readout__value {
+  color: var(--teal);
+}
+.readout[data-tone='split'] .readout__value::after {
+  content: '';
+}
+.readout__label {
+  color: var(--text-faint);
+}
+.readout__sub {
+  font-size: var(--text-xs);
+  color: var(--teal-deep);
+}
+.readout[data-tone='amber'] .readout__sub {
+  color: var(--amber);
 }
 
-/* — Örnek-veri uyarısı → dipnot (altın panel değil, teal çizgi tiki) — */
+/* — Örnek-veri uyarısı — */
 .masthead__notice {
-  max-inline-size: 60ch;
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.6rem;
+  max-inline-size: 70ch;
+  padding: 0.9rem 1.1rem;
+  background: oklch(83% 0.155 78 / 0.07);
+  border: 1px solid oklch(83% 0.155 78 / 0.25);
+  border-radius: var(--radius);
   font-size: var(--text-sm);
-  color: var(--ink-faint);
-  text-wrap: pretty;
+  color: var(--text-dim);
 }
 .masthead__notice-kicker {
-  margin-right: 0.55em;
-  color: var(--accent-strong);
+  color: var(--amber);
 }
 .masthead__notice code {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  font-weight: 600;
+  font-family: var(--font-mono);
   font-size: 0.92em;
-  color: var(--ink-soft);
-  background: var(--paper-2);
-  padding: 0.08em 0.4em;
-  border-radius: 3px;
+  color: var(--teal-bright);
+  background: var(--bg-deep);
+  padding: 0.1em 0.45em;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masthead__status-dot,
+  .readout::before {
+    animation: none;
+  }
+  .readout::before {
+    transform: scaleX(1);
+  }
 }

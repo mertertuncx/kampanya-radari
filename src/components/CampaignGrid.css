@@ -1,26 +1,23 @@
 /* ============================================================
-   Numaralı editöryel indis — yaprakların ızgarası. Kırılgan
-   paylaşılan-boşluk hilesi yok; her yaprağın kendi ince çizgi
-   kenarı + press gölgesi var. Lider yaprak >=1024'te 2 sütun.
-   1 sütun <560 · 2 sütun 560–1023 · 3 sütun >=1024.
+   Sinyal ızgarası — 1 / 2 / 3 sütun. İlk kart geniş ekranda 2 sütun
+   (CampaignCard'da data-featured). EmptyState tüm satırı kaplar.
    ============================================================ */
 .campaign-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.25rem;
-  padding-block: clamp(1.75rem, 1rem + 3vw, 3.25rem) var(--space-section);
+  gap: 1rem;
+  padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem) var(--space-section);
 }
 
-@media (min-width: 560px) {
+@media (min-width: 600px) {
   .campaign-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.35rem;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1040px) {
   .campaign-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 }

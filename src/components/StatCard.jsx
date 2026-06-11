@@ -15,7 +15,6 @@ import './StatCard.css'
  *   kind?: 'num'|'split'|'text'|'lead',
  *   countUp?: boolean,
  *   countMs?: number,
- *   revealIndex?: number,
  * }} props
  */
 export default function StatCard({
@@ -27,19 +26,13 @@ export default function StatCard({
   kind = 'num',
   countUp = false,
   countMs,
-  revealIndex = 0,
 }) {
   const isNum = typeof value === 'number'
   const animate = countUp && isNum
   const [cupRef, shown] = useCountUp(animate ? value : 0, { durationMs: countMs })
 
   return (
-    <div
-      className="stat-card"
-      data-tone={tone}
-      data-kind={kind}
-      style={{ '--li': revealIndex }}
-    >
+    <div className="stat-card" data-tone={tone} data-kind={kind}>
       {index && (
         <span className="stat-card__index label" aria-hidden="true">
           {index}

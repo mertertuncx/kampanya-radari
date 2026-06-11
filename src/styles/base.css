@@ -1,15 +1,14 @@
 /* ============================================================
-   Temel stiller — reset, tipografi, kâğıt zemin atmosferi
-   "Mürekkep & Kâğıt" — tek, çok hafif sıcak kâğıt; süs yıkaması yok,
-   yalnız ince film greni. Optik boyut ekseni global açık; rakamlar
-   her yüzeyde tabular varsayılan.
+   Temel — reset, koyu radar zemini, tipografi, doku.
+   "RADAR" komuta merkezi: derin uzay-mavisi zemin + ince ızgara
+   dokusu + üstte yumuşak teal hâle. Mono veri etiketleri, tabular
+   sayılar her yüzeyde. Tüm hareket reduced-motion'da söner.
    ============================================================ */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-
 * {
   margin: 0;
 }
@@ -17,11 +16,11 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
-  /* Sticky üstbilgi+toolbar altında çapa kaydırması net dursun */
-  scroll-padding-top: calc(var(--header-h) + 3.5rem);
-  /* Fraunces optik boyut ekseni: büyük/küçük serif görünür biçimde
-     farklı "kesim" alsın — boyut değil, harf biçimi farkı. */
-  font-optical-sizing: auto;
+  scroll-padding-top: calc(var(--header-h) + 2.5rem);
+  /* make-interfaces: kök katmanda font smoothing → daha keskin metin */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
 }
 
 body {
@@ -29,38 +28,44 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: 1.6;
-  letter-spacing: var(--track-body);
-  color: var(--ink);
-  background-color: var(--paper);
-  -webkit-font-smoothing: antialiased;
+  color: var(--text);
+  background-color: var(--bg-deep);
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'kern', 'liga', 'calt', 'cv01';
-  font-variant-numeric: lining-nums;
+  font-feature-settings: 'kern', 'liga', 'calt';
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* İnce film greni — sabit, kompozit-dostu tek atmosfer katmanı.
-   Gren opaklığı jetonlanır; reduced-motion'da bile sabit kalır (hareket değil). */
+/* Atmosfer — sabit, kompozit-dostu: üstte teal hâle + köşelerde derinlik.
+   Radyal ışık modeli; içeriğin altında (z 0), kaydırmayla sabit kalır. */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(
+      120% 80% at 50% -10%,
+      oklch(80% 0.15 188 / 0.1) 0%,
+      transparent 50%
+    ),
+    radial-gradient(100% 100% at 100% 0%, oklch(72% 0.19 18 / 0.05) 0%, transparent 45%),
+    var(--bg-deep);
 }
 
-/* Işık + kâğıt kenarı — üstte tek yumuşak ışık kaynağı (bloom), köşelerde
-   sıcak gölge (vignette). İki radyal yıkama tek sabit katmanda; renk süsü
-   değil, kâğıdı düz zeminden kaldıran TEK ışık modeli. Greninin üstünde,
-   içeriğin altında durur. */
+/* İnce radar ızgarası — dünya çizgileri dokusu (çok hafif, hareketsiz) */
 body::after {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: var(--bloom), var(--vignette);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 80%);
 }
 
 #root {
@@ -75,10 +80,13 @@ h4 {
   font-family: var(--font-display);
   font-weight: 600;
   line-height: var(--leading-tight);
-  color: var(--ink);
+  letter-spacing: var(--track-head);
+  color: var(--text);
   text-wrap: balance;
-  /* İz aralığı rol bazında ayarlanır — burada battaniye değer yok,
-     yoksa optik-boyut kazancı düzleşir. */
+}
+
+p {
+  text-wrap: pretty;
 }
 
 a {
@@ -97,19 +105,31 @@ ul {
   padding: 0;
 }
 
-/* Tasarlanmış odak halkası: teal hat + araya kâğıt rengi boşluk halkası →
-   her zemin üstünde net (paper, surface, paper-2, accent-wash). Tek renk
-   disiplini korunur; box-shadow halkası düzeni etkilemez (CLS yok). */
+/* Neon odak halkası — koyu zeminde net teal hat + iç boşluk (CLS yok) */
 :focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid var(--teal);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--accent-wash);
 }
-/* Koyu/tint zeminli etkileşimlerde halka boşluğu yüzeye uyum sağlasın */
-.site-header__status:focus-visible,
-.seg__chip:focus-visible {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent-wash);
+
+/* Seçim rengi — teal mürekkep */
+::selection {
+  background: var(--teal-wash);
+  color: var(--teal-bright);
+}
+
+/* Koyu scrollbar */
+* {
+  scrollbar-color: var(--line-bright) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-bright);
+  border-radius: 99px;
+  border: 2px solid var(--bg-deep);
 }
 
 /* — Düzen ilkelleri — */
@@ -117,44 +137,24 @@ ul {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: clamp(1.1rem, 0.5rem + 3vw, 2.5rem);
+  padding-inline: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
 }
 
-/* — Editöryel küçük-kapital etiket (gerçek small-caps, Fraunces) —
-   Künyeler, bölüm başlıkları, indis sayıları, kaynak künyesi.
-   font-synthesis varsayılan açık olduğundan small-caps glifi olmasa
-   da tarayıcı sentezler; çok eski tarayıcılar için @supports yedeği. */
+/* Mono küçük-kapital etiket — terminal künyesi (eyebrow/label/kicker) */
 .label {
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
+  font-family: var(--font-mono);
   font-weight: 500;
   font-size: var(--text-xs);
   letter-spacing: var(--track-label);
-  color: var(--ink-faint);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Eski .eyebrow — aynı küçük-kapital dile hizalanır */
-.eyebrow {
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
-  font-weight: 500;
-  font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
-  color: var(--ink-faint);
-  text-transform: none;
-}
-
-@supports not (font-variant-caps: all-small-caps) {
-  .label,
-  .eyebrow {
-    font-variant-caps: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-  }
-}
-
-/* Rakam yüzeyleri için tabular varsayılanı (yalnız sınıf değil) */
 .tabular {
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -170,6 +170,7 @@ ul {
   border: 0;
 }
 
+/* ===== Reduced-motion: tüm hareket söner, son kare korunur ===== */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -184,14 +185,10 @@ ul {
   }
 }
 
-/* — Filtre koreografisi: View Transitions (destekleyen tarayıcılarda) —
-   Kartlar viewTransitionName taşır: kalanlar yeni konuma morph olur,
-   giren/çıkan yumuşak biner. Desteksiz tarayıcı anlık günceller (zarif
-   bozulma). JS tarafı reduced-motion'da geçişi hiç başlatmaz; buradaki
-   kill kuralı ikinci emniyettir. */
+/* ===== Filtre koreografisi — View Transitions ===== */
 ::view-transition-group(*) {
   animation-duration: var(--dur-filter);
-  animation-timing-function: var(--ease-out-expo);
+  animation-timing-function: var(--ease-spring);
 }
 ::view-transition-old(*) {
   animation-duration: calc(var(--dur-filter) / 2);

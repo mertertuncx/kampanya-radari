@@ -109,23 +109,8 @@
   color: var(--ink-faint);
 }
 
-/* — Bant reveal: hücreler indis sırasında yükselir ("tally" jesti).
-   reduced-motion'da global blok animasyonu nötrler → anında son konum. — */
-.ledger[data-reveal='false'] .stat-card {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.ledger[data-reveal='true'] .stat-card {
-  animation: stat-rise var(--dur-normal) var(--ease-out-expo) both;
-  animation-delay: calc(var(--li, 0) * var(--stagger-stat));
-}
-@keyframes stat-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* Bant translate-stagger'ı KALDIRILDI (skill: stagger-spam — ≥2 liste slop).
+   Bandın gerçek reveal jesti her hücrenin count-up'ıdır (useCountUp, fold üstünde
+   yüklemede 0→değer sayar). Metin hücreleri (en çok firma / öne çıkan tür)
+   anında belirir — Emil: statik metin = anında doğru. Tek kasıtlı stagger artık
+   yalnız kart ızgarası. */

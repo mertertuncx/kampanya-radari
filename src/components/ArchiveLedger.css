@@ -1,15 +1,43 @@
 /* ============================================================
-   Yakın geçmiş defteri — katlanır arşiv. Kart dili DEĞİL: defter
-   satırları (ince rule), küçük-kapital künye, tabular tarih.
-   Ana ızgaradan görsel olarak geri çekilir; tek vurgu yine teal link.
+   Yakın geçmiş defteri — katlanır arşiv (terminal log dili). Kart
+   DEĞİL: ince çizgili satırlar, mono künye, tabular tarih. Ana
+   ızgaradan geri çekilir; tek vurgu teal link. Görünür alana girince
+   üst dikiş scroll-driven teal çizilir.
    ============================================================ */
 .archive {
   margin-top: var(--space-section);
 }
 
 .archive__details {
-  border-top: var(--rule-w) solid var(--line-strong);
-  border-bottom: var(--rule-w) solid var(--rule);
+  position: relative;
+  border-top: 1px solid var(--line-bright);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Fold-altı imza: arşiv görünür alana girerken üst dikiş soldan sağa teal
+   çizilir — gerçek scroll-driven (view() timeline). @supports + no-preference
+   çift kapısı: desteksiz/RM yalnız statik dikişi görür (zarif düşüş). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .archive__details::before {
+      content: '';
+      position: absolute;
+      inset: -1px 0 auto 0;
+      height: 1px;
+      background: var(--teal);
+      box-shadow: var(--glow-teal);
+      transform: scaleX(0);
+      transform-origin: left center;
+      animation: archive-seam-draw auto linear both;
+      animation-timeline: view();
+      animation-range: entry 8% entry 64%;
+    }
+  }
+}
+@keyframes archive-seam-draw {
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .archive__summary {
@@ -17,20 +45,25 @@
   align-items: center;
   gap: 0.7rem;
   min-height: 3rem;
-  padding-block: 0.6rem;
+  padding-block: 0.65rem;
   cursor: pointer;
   list-style: none;
-  color: var(--ink-soft);
-  transition: color var(--dur-fast) var(--ease-out-expo);
+  color: var(--text-dim);
+  transition:
+    color var(--dur-fast) var(--ease),
+    scale var(--dur-micro) var(--ease);
 }
 .archive__summary::-webkit-details-marker {
   display: none;
 }
 .archive__summary:hover {
-  color: var(--accent-strong);
+  color: var(--teal);
+}
+.archive__summary:active {
+  scale: 0.99;
 }
 .archive__summary:focus-visible {
-  outline: 2px solid var(--accent-strong);
+  outline: 2px solid var(--teal);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -38,24 +71,22 @@
 .archive__title {
   color: inherit;
 }
-
 .archive__count {
-  font-family: var(--font-display);
-  font-weight: 560;
+  font-family: var(--font-mono);
+  font-weight: 500;
   font-size: var(--text-sm);
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text-faint);
 }
 
-/* Chevron: tek strok ok, açıkken döner */
+/* Chevron — tek strok ok, açıkken döner */
 .archive__chevron {
   margin-left: auto;
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.5rem;
+  height: 0.5rem;
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
-  transition: transform var(--dur-fast) var(--ease-out-expo);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .archive__details[open] .archive__chevron {
   transform: rotate(-135deg);
@@ -63,26 +94,28 @@
 
 .archive__list {
   margin: 0;
-  padding: 0.25rem 0 0.75rem;
+  padding: 0.25rem 0 0.85rem;
   list-style: none;
 }
-
 .archive__row {
   display: flex;
   align-items: baseline;
   gap: 0.85rem;
-  padding-block: 0.55rem;
-  border-top: var(--hair-w) solid var(--line);
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--line);
   font-size: var(--text-sm);
 }
 
 .archive__cat {
   flex: none;
   width: 7.5rem;
-  color: var(--ink-faint);
+  color: var(--text-faint);
 }
 .archive__cat[data-cat='hayat'] {
-  color: var(--hayat-strong);
+  color: var(--coral);
+}
+.archive__cat[data-cat='bes'] {
+  color: var(--teal-deep);
 }
 
 .archive__main {
@@ -93,36 +126,34 @@
   min-width: 0;
 }
 .archive__insurer {
-  color: var(--ink-faint);
+  color: var(--text-faint);
 }
 .archive__name {
-  color: var(--ink-soft);
-  text-decoration: none;
-  background-image: linear-gradient(var(--accent-strong), var(--accent-strong));
+  color: var(--text-dim);
+  background-image: linear-gradient(var(--teal), var(--teal));
   background-size: 0% 1px;
   background-position: 0 100%;
   background-repeat: no-repeat;
   transition:
-    color var(--dur-fast) var(--ease-out-expo),
-    background-size var(--dur-normal) var(--ease-out-expo);
+    color var(--dur-fast) var(--ease),
+    background-size var(--dur) var(--ease);
 }
 .archive__name:hover,
 .archive__name:focus-visible {
-  color: var(--accent-strong);
+  color: var(--teal-bright);
   background-size: 100% 1px;
 }
 
 .archive__date {
   margin-left: auto;
   flex: none;
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text-faint);
 }
 
 .archive__note {
   margin: 0 0 1rem;
   font-size: var(--text-xs);
-  color: var(--ink-faint);
+  color: var(--text-faint);
 }
 
 @media (max-width: 560px) {

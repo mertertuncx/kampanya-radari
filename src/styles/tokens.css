@@ -1,158 +1,119 @@
 /* ============================================================
-   Tasarım jetonları — "Mürekkep & Kâğıt · Kampanya Yıllığı"
-   Sıcak arşiv kâğıdı · mürekkep · tek teal vurgu · kabartma derinlik
-   Renkler semantik: teal = tek etkileşim rengi, altın = yalnız
-   aciliyet, mercan = yalnız hayat kategorisi. Süs renk yok.
+   Tasarım jetonları — "RADAR · Karanlık Sinyal Terminali"
+   Koyu uzay-mavisi yüzeyler · neon teal birincil sinyal · amber
+   aciliyet · mercan = hayat kategorisi. Komuta merkezi estetiği:
+   yüksek kontrast, mono veri etiketleri, hâle (glow) derinliği.
+   Renk SEMANTİK: teal=canlı/BES/etkileşim, amber=aciliyet,
+   coral=hayat. Süs renk yok; her neon bir anlam taşır.
    ============================================================ */
 :root {
-  /* — Yüzeyler — sıcak krem stok, kabartma rakam için koyulaştırılmış mürekkep — */
-  --paper: oklch(96.5% 0.014 92); /* ana kâğıt stoğu */
-  --paper-glass: oklch(96.5% 0.014 92 / 0.82); /* kaydırılmış yüzen üstbilgi (blur'lı) */
-  --paper-2: oklch(94% 0.016 92); /* girintili bant: altbilgi, basılı içler */
-  --paper-edge: oklch(91.5% 0.018 90); /* çizgilerin altındaki sıcak gölge yatağı */
-  --surface: oklch(98.5% 0.008 95); /* kart yaprağı — en açık tabaka */
-  --ink: oklch(20% 0.018 215); /* matbaa mürekkebi */
-  --ink-soft: oklch(41% 0.02 210);
-  --ink-faint: oklch(51% 0.018 210); /* WCAG AA: 12px küçük-kapital etiketler paper/surface üzerinde >=4.5:1 */
+  /* ===== Yüzeyler — derin radar camı (OKLCH, mavi tint) ===== */
+  --bg: oklch(15% 0.022 245); /* taban zemin */
+  --bg-deep: oklch(11% 0.02 248); /* en derin — radyal gradyan dibi */
+  --panel: oklch(19.5% 0.024 244); /* panel / kart yüzeyi */
+  --panel-2: oklch(23% 0.027 242); /* yükseltilmiş yüzey */
+  --panel-hi: oklch(27% 0.03 240); /* hover yüzeyi */
+  --line: oklch(30% 0.022 242); /* ince ayraç çizgisi */
+  --line-bright: oklch(42% 0.03 238); /* belirgin çizgi / aktif kenar */
+  --grid-line: oklch(100% 0 0 / 0.025); /* arka plan ızgara dokusu */
 
-  /* — Vurgu — teal sayfanın TEK etkileşim rengi — */
-  --accent: oklch(50% 0.085 195);
-  --accent-light: oklch(54% 0.085 195); /* mürekkep eğimi üst ucu (monogram) */
-  --accent-strong: oklch(41% 0.09 197);
-  --accent-wash: oklch(94.5% 0.022 195); /* yalnız aktif kontrol dolgusu */
-  /* Letterpress monogram mürekkep eğimi — basılı pul derinliği */
-  --ink-ramp: linear-gradient(
-    160deg,
-    var(--accent-light) 0%,
-    var(--accent) 52%,
-    var(--accent-strong) 100%
-  );
+  /* ===== Metin ===== */
+  --text: oklch(96% 0.008 230); /* ana metin (sıcak off-white) */
+  --text-dim: oklch(78% 0.014 234); /* ikincil metin */
+  --text-faint: oklch(60% 0.018 240); /* etiket / silik (AA: panel üstünde) */
 
-  /* — Semantik-yalnız renkler — */
-  --gold: oklch(70% 0.13 73); /* ACİLİYET: Yakında bitiyor>0, Son N gün */
-  --gold-ink: oklch(37% 0.095 66); /* ödül değer mürekkebi */
-  --gold-line: oklch(76% 0.12 76); /* aciliyet çizgisi */
-  --gold-bg: oklch(93.5% 0.05 82); /* yalnız üstbilgi 'örnek' rozeti */
+  /* ===== Neon sinyal renkleri (yüksek chroma) ===== */
+  --teal: oklch(80% 0.15 188); /* BİRİNCİL — canlı, BES, etkileşim */
+  --teal-bright: oklch(88% 0.16 188);
+  --teal-deep: oklch(62% 0.13 190);
+  --teal-wash: oklch(80% 0.15 188 / 0.12); /* aktif dolgu */
+  --amber: oklch(83% 0.155 78); /* ACİLİYET — bu hafta bitiyor, son N gün */
+  --amber-bright: oklch(90% 0.16 80);
+  --coral: oklch(72% 0.19 18); /* HAYAT kategorisi */
+  --coral-bright: oklch(80% 0.19 20);
+  --violet: oklch(72% 0.15 292); /* 4. veri serisi (grafik) */
 
-  /* — Kategori renkleri (yalnız kategori işareti/etiketi) — */
-  --bes: oklch(50% 0.085 195); /* BES teal'i paylaşır — ev rengi */
-  --bes-strong: oklch(41% 0.09 197);
-  --bes-bg: oklch(94.5% 0.03 195);
-  --hayat: oklch(54% 0.15 28); /* yalnız kategori */
-  --hayat-strong: oklch(45% 0.16 28);
-  --hayat-bg: oklch(94.5% 0.045 30);
+  /* Hâle (neon glow) — derinlik + canlılık */
+  --glow-teal: 0 0 20px -4px oklch(80% 0.15 188 / 0.55);
+  --glow-amber: 0 0 20px -4px oklch(83% 0.155 78 / 0.55);
+  --glow-coral: 0 0 20px -4px oklch(72% 0.19 18 / 0.5);
 
-  /* — Çizgi sistemi (kabartma kutu yerine ince çizgi) —
-     Üç kademe ANLAM taşır: line=kart kenarı (en sessiz) · rule=defter/kayıt
-     içi · line-strong=bölüm/künye anahtar çizgisi (en güçlü seam). Sayfanın
-     dikişleri bu hiyerarşiye göre çizilir, gelişigüzel değil. */
-  --rule: oklch(83% 0.012 200); /* iş gören defter/kayıt/altçizgi */
-  --line: oklch(87% 0.011 200); /* en hafif ayraç — kart kenarı */
-  --line-strong: oklch(68% 0.02 205); /* künye / bölüm anahtar çizgisi */
-  --hair-w: 0.5px;
-  --rule-w: 1px;
-  /* Kâğıt highlight'ı — gravür seam'lerinde line-strong'un altına çizilen ince
-     açık iz. Tek "oyulmuş kenar" primitifi (DRY). */
-  --hl: oklch(100% 0 0 / 0.6);
+  /* Kategori eşlemesi (semantik) */
+  --bes: var(--teal);
+  --bes-bright: var(--teal-bright);
+  --hayat: var(--coral);
+  --hayat-bright: var(--coral-bright);
 
-  /* — Derinlik — yüzen değil, basılı — */
-  --shadow-press: 0 0.5px 0 oklch(100% 0 0 / 0.7),
-    0 1px 1px oklch(20% 0.02 200 / 0.04); /* dinlenen yüzey: kâğıda gömülü */
-  --shadow-lift: 0 1px 0 oklch(100% 0 0 / 0.8),
-    0 10px 28px -16px oklch(20% 0.04 200 / 0.22); /* YALNIZ kart :hover */
-  /* Kabartma üst-iç highlight — büyük figürlerde kâğıda gömülü his */
-  --emboss-top: 0 0.5px 0 oklch(100% 0 0 / 0.65);
-  /* Daha derin "basılı" kabartma — YALNIZ lider sayaç figürü: alt highlight +
-     üst ince koyu iz, harf kâğıttan kabarır. */
-  --emboss-figure: 0 1px 0 oklch(100% 0 0 / 0.85),
-    0 -0.5px 0 oklch(20% 0.02 200 / 0.06);
-  /* Yüzen üstbilgi: dinlenirken görünmez, kaydırıldığında kâğıttan ayrılır —
-     üst highlight + alt yumuşak iz (kabartma değil, ince ayrım). */
-  --shadow-header: 0 1px 0 oklch(100% 0 0 / 0.6),
-    0 6px 16px -12px oklch(20% 0.04 200 / 0.18),
-    0 1px 3px -1px oklch(20% 0.03 200 / 0.06);
-  /* Letterpress mürekkep oyuğu — monogram/künye glifinde "basılmış" his:
-     açık üst kenar + koyu alt-iç gölge. Yalnız küçük marka işaretlerinde. */
-  --press-glyph: inset 0 0.5px 0 oklch(100% 0 0 / 0.8),
-    inset 0 -1px 1.5px oklch(20% 0.04 200 / 0.16);
+  /* ===== Derinlik (gölge — koyu zeminde 1px ring + ortam) ===== */
+  --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.05);
+  --shadow-2: 0 10px 30px -10px oklch(0% 0 0 / 0.65),
+    0 0 0 1px oklch(100% 0 0 / 0.07);
+  --shadow-lift: 0 20px 48px -16px oklch(0% 0 0 / 0.75),
+    0 0 0 1px var(--teal-wash);
 
-  /* — Atmosfer katmanları (yalnız sabit, kompozit-dostu, çok hafif) — */
-  --grain-opacity: 0.03; /* film greni */
-  --vignette: radial-gradient(
-    130% 96% at 50% -8%,
-    transparent 58%,
-    oklch(85% 0.02 90 / 0.16) 100%
-  ); /* kâğıt kenarı sıcak gölge — köşelerde toplanır, ışık üstte */
-  --bloom: radial-gradient(
-    120% 70% at 50% 0%,
-    oklch(99% 0.006 95 / 0.5) 0%,
-    transparent 46%
-  ); /* üstte tek yumuşak ışık kaynağı — kâğıdı düzlemden kaldırır */
-  /* Geriye dönük uyumluluk — eski referanslar kırılmasın diye korunur */
-  --shadow-sm: var(--shadow-press);
-  --shadow-md: var(--shadow-lift);
-  --shadow-card: var(--shadow-press);
+  /* ===== Tipografi ===== */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* — Tipografi aileleri — */
-  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Hanken Grotesk', system-ui, -apple-system, sans-serif;
-
-  /* Ölçek — şiddetli kontrast: tek dev şey, gerisi küçük */
+  /* Ölçek — şiddetli kontrast: tek dev sayaç, gerisi kompakt */
   --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
-  --text-lg: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
-  --text-xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
-  --text-2xl: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
-  --text-hero: clamp(2.9rem, 1.2rem + 6.4vw, 6rem); /* künye başlığı */
-  --text-display: clamp(3.5rem, 1rem + 9vw, 8.5rem); /* kabartma canlı sayaç */
-  --text-stat: clamp(2.3rem, 1.6rem + 2.8vw, 3.4rem); /* (eski — korunur) */
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --text-xl: clamp(1.4rem, 1.1rem + 1.3vw, 2.1rem);
+  --text-2xl: clamp(1.9rem, 1.3rem + 2.6vw, 3.2rem);
+  --text-mega: clamp(4.5rem, 2rem + 11vw, 12rem); /* hero canlı sayaç */
 
-  /* — İnce zanaat jetonları — */
-  --track-label: 0.06em; /* küçük-kapital izi */
-  --track-label-sm: 0.085em; /* en küçük küçük-kapital (kart işaretleri) */
-  --track-tight: -0.018em; /* görsel serif başlık (eski — korunur) */
-  --track-body: -0.006em;
-  /* Boyutla TERS izlek merdiveni — figür ne kadar büyükse iz o kadar sıkı:
-     "tek aileden üç gerçek kesim" hissinin görünür yarısı. */
-  --track-display: -0.035em; /* lider dev figür */
-  --track-head: -0.022em; /* başlık / büyük metrik */
-  --track-ledger: -0.014em; /* ödül / metin hücresi */
-  --leading-display: 0.9;
-  --leading-tight: 1.04;
-  /* Optik boyut (opsz) ekseni hedefleri — büyük/küçük "kesim" farkı */
-  --opsz-display: 144;
-  --opsz-head: 96;
-  --opsz-ledger: 40;
-  --opsz-meta: 18;
-  /* SOFT ekseni — yalnız büyük figürlere sıcaklık (index.html'de istenir) */
-  --soft-display: 28;
-  --soft-head: 18;
+  /* İz aralığı */
+  --track-label: 0.2em; /* mono küçük-kapital etiket */
+  --track-label-sm: 0.14em;
+  --track-tight: -0.03em; /* dev display başlık */
+  --track-head: -0.02em;
+  --leading-tight: 1.05;
 
-  /* — Ritim & yarıçap — role göre, tek yarıçap değil — */
-  --space-section: clamp(3.5rem, 2.5rem + 4vw, 7rem);
+  /* ===== Ritim & yarıçap (konsantrik) ===== */
   --radius-sm: 4px;
-  --radius-md: 10px;
-  --radius-lg: 18px;
-  --container: 1200px;
-  --header-h: 66px; /* sticky üstbilgi — toolbar offset'i buna bağlı */
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --container: 1280px;
+  --header-h: 60px;
+  --space-section: clamp(3rem, 2rem + 5vw, 7rem);
 
-  /* — Hareket — süre/easing/merdiven TEK kaynak; bileşen CSS'inde sihirli
-     süre yazılmaz. (JS count-up süreleri KpiBand'de bu değerlerle eşlenir.) */
-  --dur-micro: 90ms; /* basılı (active) mikro geri bildirim */
-  --dur-fast: 160ms;
-  --dur-normal: 320ms;
-  --dur-slow: 620ms;
-  --dur-filter: 420ms; /* filtre koreografisi (View Transitions) */
-  --dur-count: 700ms; /* lider figür count-up temposu (hiyerarşi: lider > kalanlar) */
+  /* ===== Hareket ===== */
+  --dur-micro: 110ms;
+  --dur-fast: 180ms;
+  --dur: 340ms;
+  --dur-slow: 680ms;
+  --dur-count: 1150ms; /* hero count-up temposu */
+  --dur-filter: 460ms; /* View Transitions filtre koreografisi */
+  --dur-sweep: 5.5s; /* radar tarama döngüsü (yavaş, RM'de kapalı) */
+  /* make-interfaces önerisi: etkileşim geçişleri bu eğriyle */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out-back: cubic-bezier(0.34, 1.4, 0.5, 1);
-  /* Reveal merdivenleri + süre çubuğunun kart reveal'inden sonraki ofseti */
-  --stagger-card: 22ms;
-  --stagger-stat: 60ms;
-  --delay-progress: 120ms;
+  /* linear() yay — bounce ≈ 0 (üretim), bounce-soft tek keyifli an için */
+  --ease-spring: linear(
+    0, 0.007, 0.029 2.2%, 0.118 5%, 0.256 8.1%, 0.557 14.3%, 0.69, 0.799, 0.887,
+    0.954 26.2%, 0.98, 1 31.3%, 1.013, 1.02 37.5%, 1.019, 1.013 45.1%,
+    1.001 53.4%, 0.998, 0.999 71.2%, 1
+  );
+  --ease-spring-soft: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.583 12.9%, 0.723, 0.844,
+    0.938 19.9%, 1.001, 1.05, 1.07 26.2%, 1.069, 1.053 32.6%, 1.013 41.4%,
+    0.998 47.6%, 0.997, 1.001 65.5%, 1
+  );
+  --stagger: 70ms; /* enter stagger merdiveni (make-interfaces: ~100ms grup) */
 
-  /* — İkonlar (mask olarak; currentColor alır) — */
-  --icon-cal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
-  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23708585' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* — İkon (mask/bg olarak; koyu zeminde okunur açık stroke) — */
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238ba0aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Tipli özel mülk — süre çubuğu / grafik barlarının gerçek interpolasyonlu
+   çizimi (tipsiz custom property string sayılır, interpolasyon yapamaz). */
+@property --pct {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }

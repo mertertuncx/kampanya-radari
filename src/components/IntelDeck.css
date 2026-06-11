@@ -1,0 +1,129 @@
+/* ============================================================
+   İstihbarat güvertesi — iki data-viz paneli (tür dağılımı + firma
+   ligi). Koyu paneller, mono sayılar, @property --pct ile çizilen
+   neon barlar. Çizim görünür alana girince; RM'de anında dolu.
+   ============================================================ */
+.intel {
+  padding-block: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+}
+.intel__kicker {
+  color: var(--text-faint);
+  margin-bottom: 1rem;
+}
+.intel__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+@media (min-width: 760px) {
+  .intel__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.intel__panel {
+  background: var(--panel);
+  padding: clamp(1.1rem, 0.8rem + 1vw, 1.6rem);
+}
+.intel__panel-title {
+  color: var(--teal);
+  margin-bottom: 1rem;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 8rem 1fr 1.8rem;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.bar--ranked {
+  grid-template-columns: 1.6rem 7.5rem 1fr 1.8rem;
+}
+@media (max-width: 460px) {
+  .bar {
+    grid-template-columns: 6rem 1fr 1.6rem;
+  }
+  .bar--ranked {
+    grid-template-columns: 1.4rem 5.5rem 1fr 1.6rem;
+  }
+}
+
+.bar__rank {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.bar--ranked[data-tone='amber'] .bar__rank {
+  color: var(--amber);
+}
+
+.bar__label {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar__track {
+  height: 9px;
+  background: var(--bg-deep);
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.04);
+}
+.bar__fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--pct, 0) * 1%);
+  border-radius: 99px;
+  background: var(--teal);
+  box-shadow: 0 0 12px -2px var(--teal);
+}
+.bar[data-tone='violet'] .bar__fill {
+  background: var(--violet);
+  box-shadow: 0 0 12px -2px var(--violet);
+}
+.bar[data-tone='coral'] .bar__fill {
+  background: var(--coral);
+  box-shadow: var(--glow-coral);
+}
+.bar[data-tone='amber'] .bar__fill {
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
+}
+
+.bar__count {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+  text-align: right;
+}
+
+/* Çizim: görünür alana girince @property --pct 0→hedef (gerçek interpolasyon).
+   `both` → final genişlik tutulur; RM'de base.css anında son kareye çeker. */
+.intel[data-reveal='false'] .bar__fill {
+  --pct: 0;
+}
+.intel[data-reveal='true'] .bar__fill {
+  animation: bar-draw var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--bi, 0) * 60ms + 0.1s);
+}
+@keyframes bar-draw {
+  from {
+    --pct: 0;
+  }
+  to {
+    --pct: var(--pct-to, 0);
+  }
+}

@@ -26,6 +26,7 @@ import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
+import IntelDeck from './components/IntelDeck.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import ArchiveLedger from './components/ArchiveLedger.jsx'
@@ -112,6 +113,8 @@ export default function App() {
     ]
   }, [insurerScoped, effectiveType])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
+  // Radar blip'leri için TÜM firmalar (filtreden bağımsız)
+  const allInsurers = useMemo(() => insurersOf(campaigns), [])
 
   // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
   const stats = useMemo(() => {
@@ -228,7 +231,7 @@ export default function App() {
 
   return (
     <>
-      <Header isSampleData={isSampleData} />
+      <Header isSampleData={isSampleData} signalCount={stats.active} />
       <main id="main">
         <PrintHeader
           count={printStats.count}
@@ -239,12 +242,9 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead
-          stats={stats}
-          isSampleData={isSampleData}
-          lastUpdated={lastUpdated}
-        />
+        <Masthead stats={stats} insurers={allInsurers} isSampleData={isSampleData} />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
+        <IntelDeck campaigns={campaigns} />
         <Toolbar
           categories={categories}
           insurers={insurers}

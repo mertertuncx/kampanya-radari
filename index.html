@@ -8,10 +8,10 @@
       name="description"
       content="Türkiye'de devam eden bireysel emeklilik (BES) ve hayat sigortası ürün kampanyalarını ilgili şirketlerin sayfalarından derleyip tek ekranda gösterir."
     />
-    <!-- theme-color = kâğıt kremi (--paper): mobil tarayıcı çubuğu sayfayla
-         aynı sıcaklıkta — eski koyu teal çubuğu karartıyordu (denetim bulgusu) -->
-    <meta name="theme-color" content="#f6f2e7" />
-    <meta name="color-scheme" content="light" />
+    <!-- theme-color = radar zemini (koyu uzay-mavisi): mobil tarayıcı çubuğu
+         terminal zeminiyle aynı tonda -->
+    <meta name="theme-color" content="#0b1016" />
+    <meta name="color-scheme" content="dark" />
     <link rel="canonical" href="https://kampanya-radari.pages.dev/" />
     <link
       rel="alternate"
@@ -35,20 +35,18 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Fontları render-bloklamadan yükle (display=swap ile birlikte daha hızlı boya) -->
-    <!-- Fraunces: opsz (optik boyut) + SOFT ekseni değişken aralık olarak
-         istenir — künye figürü yüksek opsz + bir tutam SOFT sıcaklık alır.
-         SOFT yüklenmezse CSS varsayılanı 0'dır; görsel regresyon olmaz. -->
+    <!-- Space Grotesk (display/UI) + JetBrains Mono (veri/etiket) — terminal
+         tipografisi. Render-bloklamadan yükle (display=swap ile hızlı boya). -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..700,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       onload="this.onload=null;this.rel='stylesheet'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..700,0..100&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       />
     </noscript>
   </head>

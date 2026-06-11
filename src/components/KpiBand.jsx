@@ -1,4 +1,3 @@
-import { useInView } from '../hooks/useInView.js'
 import StatCard from './StatCard.jsx'
 import './KpiBand.css'
 
@@ -100,15 +99,8 @@ export default function KpiBand({ stats }) {
     },
   ].filter(Boolean)
 
-  const [ref, inView] = useInView()
-
   return (
-    <section
-      ref={ref}
-      className="ledger"
-      data-reveal={inView}
-      aria-labelledby="ledger-kicker"
-    >
+    <section className="ledger" aria-labelledby="ledger-kicker">
       <h2 id="ledger-kicker" className="label ledger__kicker">
         Rakamlarla · bu derleme
       </h2>
@@ -117,7 +109,6 @@ export default function KpiBand({ stats }) {
           <StatCard
             key={c.key}
             index={String(i + 1).padStart(2, '0')}
-            revealIndex={i}
             countUp={c.countUp}
             countMs={c.countMs}
             tone={c.tone}

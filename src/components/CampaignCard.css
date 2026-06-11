@@ -1,177 +1,161 @@
 /* ============================================================
-   Kampanya yaprağı — basılı (kabartma) tek odaklı yaprak.
-   Kutu yok: ince çizgi kenar + dinlenen press gölgesi. Tek odak =
-   ödül (serif ruled value line). Asılı indis numarası, küçük-kapital
-   künye satırı, sağa hizalı tanım listesi. Renk yalnız semantik.
+   Sinyal karosu (CampaignCard) — koyu panel + sol kategori aksanı,
+   dev neon ödül, gerçek süre çubuğu (@property çizim) + son tarih
+   sayacı, kaynak linki. Hover: kategori renginde lift + hâle. Reveal:
+   blur+translateY (make-interfaces split & stagger). Renk semantik.
    ============================================================ */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  min-width: 0; /* grid hücresinde daralabilsin — taşma önler */
-  /* Asimetrik ritim — ağır üst/sol, sıkı alt; indise sol oluk (duyarlı) */
-  padding: 1.4rem clamp(1.15rem, 0.8rem + 1.5vw, 1.5rem) 1.05rem
-    clamp(1.9rem, 1.3rem + 2.4vw, 2.5rem);
-  background: var(--surface);
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 1.35rem 1.4rem 1.2rem;
+  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-press);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
   transition:
-    transform var(--dur-normal) var(--ease-out-expo),
-    box-shadow var(--dur-normal) var(--ease-out-expo),
-    border-color var(--dur-normal) var(--ease-out-expo);
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
-
 .card[data-category='bes'] {
-  --cat: var(--bes);
-  --cat-strong: var(--bes-strong);
+  --cat: var(--teal);
+  --cat-bright: var(--teal-bright);
 }
 .card[data-category='hayat'] {
-  --cat: var(--hayat);
-  --cat-strong: var(--hayat-strong);
+  --cat: var(--coral);
+  --cat-bright: var(--coral-bright);
 }
 
-/* Sol oluk kategori rayı — kart gövdesinde tek bakışta BES/Hayat sinyali
-   ("Tümü" görünümünde fiili ayırıcı mercan hayat rayıdır; BES ev teal'ini
-   paylaşır). Kenar eğrisiyle çakışmamak için 1px içeri çekilir; --cat yoksa
-   sessizce kenar çizgisine düşer. Karttaki transition listesi pseudo-elemente
-   geçmediğinden kendi geçişini taşır; baskıda arka planlar zaten silinir. */
+/* Sol kategori aksanı — tek bakışta BES (teal) / Hayat (mercan) */
 .card::before {
   content: '';
   position: absolute;
-  inset: 1px auto 1px 0;
+  inset: 0 auto 0 0;
   width: 3px;
-  border-radius: 2px;
-  background: var(--cat, var(--line));
-  opacity: 0.55;
-  transition: opacity var(--dur-fast) var(--ease-out-expo);
-  pointer-events: none;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: var(--cat, var(--line-bright));
+  opacity: 0.85;
+  transition: box-shadow var(--dur-fast) var(--ease);
 }
 .card:hover::before,
 .card:focus-within::before {
-  opacity: 1;
+  box-shadow: 0 0 14px var(--cat);
 }
 
-/* Scroll-reveal — görünür alana girince yüksel (reduced-motion'da anında) */
+/* Reveal — görünür alana girince yüksel (blur+translateY); backwards fill →
+   bitince base stile döner (hover transform'u serbest). RM'de anında. */
 .card[data-reveal='false'] {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(16px);
+  filter: blur(6px);
 }
 .card[data-reveal='true'] {
-  animation: card-rise var(--dur-slow) var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger-card));
+  animation: card-enter var(--dur-slow) var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
 }
 
-/* Tek yükselme anı — hover VE klavye odağı (focus-within paritesi) */
+/* Hover/odak: lift + kategori renginde kenar + hâle */
 .card:hover,
 .card:focus-within {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
-  border-color: var(--line-strong);
-}
-.card:hover .card__title,
-.card:focus-within .card__title {
-  color: var(--accent-strong);
+  transform: translateY(-4px);
+  border-color: var(--cat, var(--line-bright));
+  box-shadow:
+    0 18px 44px -18px oklch(0% 0 0 / 0.75),
+    0 0 0 1px var(--cat, var(--line-bright)),
+    0 0 38px -16px var(--cat, transparent);
 }
 
-/* — Asılı indis numarası (sol oluk) — */
-.card__index {
+/* Sinyal id — sağ üst mono numara */
+.card__id {
   position: absolute;
-  top: 1.4rem;
-  left: 0.8rem;
-  color: var(--accent);
+  top: 1rem;
+  right: 1.1rem;
   font-size: var(--text-xs);
-  line-height: 1;
-  font-feature-settings: 'tnum';
-  transition:
-    transform var(--dur-fast) var(--ease-out-expo),
-    color var(--dur-fast) var(--ease-out-expo);
-}
-.card:hover .card__index,
-.card:focus-within .card__index {
-  transform: translateX(-2px);
-  color: var(--accent-strong);
+  color: var(--text-faint);
+  opacity: 0.55;
 }
 
-/* "Yeni" işareti — çizili teal nokta + küçük-kapital (pill/kutu yok) */
-.card__new {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--accent-strong);
-  letter-spacing: var(--track-label-sm);
-}
-.card__new::before {
-  content: '';
-  width: 0.32rem;
-  height: 0.32rem;
-  border-radius: 50%;
-  background: var(--accent);
-  flex: none;
-}
-
-/* — Üst satır: rozet · künye satırı · durum — */
+/* — Üst satır: rozet + künye + durum — */
 .card__head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 0.7rem;
-  row-gap: 0.3rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-right: 2.2rem; /* id için yer */
 }
-
-/* Künye kredi satırı — küçük-kapital, akan, kutu yok */
 .card__credit {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.4rem;
+  align-items: center;
+  gap: 0.6rem;
   min-width: 0;
-  align-self: center;
 }
-
+.card__credit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
 .card__insurer {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--ink-soft);
-  letter-spacing: var(--track-body);
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
-.card__credit-sep {
-  color: var(--line-strong);
-  font-size: var(--text-xs);
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
 }
-
-/* Kategori — DOLGU YOK, küçük-kapital metin işareti */
 .card__tag {
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
-  font-weight: 600;
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
-  color: var(--cat, var(--accent));
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--cat, var(--teal));
 }
-
-/* Tür — küçük-kapital metin, kenarlık/pill yok */
 .card__type {
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
-  font-weight: 500;
   font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
-  color: var(--ink-faint);
+  color: var(--text-faint);
+}
+.card__new {
+  font-size: 0.68rem;
+  letter-spacing: var(--track-label-sm);
+  color: var(--bg-deep);
+  background: var(--teal);
+  padding: 0.12em 0.42em;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--glow-teal);
 }
 
-/* Durum — sağ üst küçük-kapital; aciliyet altın */
+/* Durum — sağ üst mono; aktif teal, aciliyet amber */
 .card__status {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
+  flex: none;
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-faint);
   white-space: nowrap;
-  color: var(--ink-faint);
-  align-self: center;
 }
-
 .card__status-dot {
   width: 6px;
   height: 6px;
@@ -179,302 +163,212 @@
   background: currentColor;
   flex: none;
 }
-
 .card__status[data-tone='active'] {
-  color: var(--accent-strong);
+  color: var(--teal);
+}
+.card__status[data-tone='active'] .card__status-dot {
+  box-shadow: var(--glow-teal);
 }
 .card__status[data-tone='soon'] {
-  color: var(--gold-ink);
+  color: var(--amber);
 }
 .card__status[data-tone='soon'] .card__status-dot {
-  /* WCAG 1.4.11: gösterge >=3:1 — açık --gold yerine koyu altın mürekkep */
-  background: var(--gold-ink);
-  animation: pulse 1.8s var(--ease-out-expo) infinite;
-}
-.card__status[data-tone='expired'],
-.card__status[data-tone='neutral'] {
-  color: var(--ink-faint);
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
 }
 
-/* — Başlık DEMOTE: Hanken, serif ödülle yarışmaz — */
+/* Başlık — sönük; ödül lider */
 .card__title {
-  margin-top: 0.15rem;
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: var(--track-body);
-  color: var(--ink);
-  text-wrap: pretty;
-  transition: color var(--dur-fast) var(--ease-out-expo);
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-dim);
 }
 
-/* — Ruled value line: ödül LİDER eder (kutu yok, çizgi var) — */
-.card__value-line {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--rule);
-}
-
-/* Ödül lider çizgisi — "Ödül" etiketi + çizgi + serif değeri tek jeste bağlar;
-   hover/odakta uzar (1px out-of-flow → reflow yok). NÖTR çizgi: altın yalnız
-   aciliyete ayrılmıştır (durum + süre tipi), ödülde değil. */
+/* Ödül — karonun hero'su: dev neon */
 .card__reward {
-  position: relative;
-}
-.card__reward::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 0;
-  width: 2.2rem;
-  height: 1px;
-  background: var(--line-strong);
-}
-.card:hover .card__reward::before,
-.card:focus-within .card__reward::before {
-  width: 3.4rem;
-  transition: width var(--dur-normal) var(--ease-out-expo);
-}
-
-.card__reward-label {
-  /* Tek frenli altın semantik işaret */
-  color: var(--gold-ink);
-}
-
-.card__reward-text {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 560;
-  line-height: 1.22;
-  letter-spacing: var(--track-ledger);
-  color: var(--ink);
-  text-wrap: pretty;
-  max-inline-size: 40ch;
-  font-variant-numeric: tabular-nums lining-nums;
-  font-variation-settings:
-    'opsz' 32,
-    'wght' 560;
+  font-size: clamp(1.45rem, 1.1rem + 1.3vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: var(--track-head);
+  color: var(--teal-bright);
+  text-wrap: balance;
+  max-inline-size: 26ch;
 }
-
-/* Ödül yoksa metric AYNI ruled slotta — highlighter yok, sade serif */
-.card__metric {
-  font-family: var(--font-display);
+.card[data-category='hayat'] .card__reward {
+  color: var(--coral-bright);
+}
+.card__reward[data-metric='true'] {
   font-size: var(--text-lg);
-  font-weight: 560;
-  line-height: 1.2;
-  letter-spacing: var(--track-ledger);
-  color: var(--ink);
-  text-wrap: pretty;
-  max-inline-size: 40ch;
-  font-variant-numeric: tabular-nums lining-nums;
-  font-variation-settings:
-    'opsz' 32,
-    'wght' 560;
+  color: var(--text);
 }
 
 .card__summary {
-  color: var(--ink-soft);
   font-size: var(--text-sm);
   line-height: 1.5;
-  text-wrap: pretty;
+  color: var(--text-faint);
 }
 
-/* — Meta: sıkı 2 sütun tanım listesi, sağa hizalı değerler — */
+/* Meta — kompakt 2 sütun, mono etiket */
 .card__meta {
   display: grid;
-  grid-template-columns: minmax(0, max-content) 1fr;
-  column-gap: 1rem;
-  row-gap: 0.35rem;
-  margin-top: 0.15rem;
+  grid-template-columns: auto 1fr;
+  gap: 0.32rem 1rem;
+  margin-top: 0.1rem;
 }
-
 .card__meta-row {
   display: contents;
 }
-
 .card__meta dt {
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
-  font-weight: 500;
   font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
-  color: var(--ink-faint);
-  align-self: baseline;
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--text-faint);
 }
-
 .card__meta dd {
   font-size: var(--text-sm);
-  line-height: 1.4;
-  color: var(--ink-soft);
+  color: var(--text-dim);
   text-align: right;
   text-wrap: pretty;
 }
-
-/* Tarih satırı — hizalı tabular sütun, koyu mürekkep
-   (geniş alanda tek satır; dar ekranda sarmalanır, taşmaz) */
 .card__meta-row[data-kind='date'] dd {
-  color: var(--ink);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text);
 }
 
-/* — Öne çıkanlar — sessiz virgülle akan tek satır (elmas yok) — */
+/* Öne çıkanlar — mono çipler */
 .card__highlights {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
   margin-top: 0.1rem;
   font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text-faint);
 }
 .card__highlights li {
-  display: inline;
-}
-.card__highlights li::after {
-  content: ',\2009'; /* virgül + ince boşluk */
-  color: var(--line-strong);
-}
-.card__highlights li:last-child::after {
-  content: '';
+  display: inline-flex;
+  padding: 0.12rem 0.45rem;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
-/* — Dipnot: kaynak künyesi + sessiz teal bağlantı — */
+/* Süre çubuğu — gerçek geçen oran (@property çizim) + % sayaç */
+.card__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.35rem;
+}
+.card__progress-track {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  background: var(--bg-deep);
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.05);
+}
+.card__progress-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--pct, 0) * 1%);
+  border-radius: 99px;
+  background: var(--cat, var(--teal));
+  box-shadow: 0 0 10px -1px var(--cat, var(--teal));
+}
+.card__progress-fill[data-soon='true'] {
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
+}
+.card__progress-meta {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.card[data-reveal='false'] .card__progress-fill {
+  --pct: 0;
+}
+.card[data-reveal='true'] .card__progress-fill {
+  animation: card-progress var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger) + 0.35s);
+}
+@keyframes card-progress {
+  from {
+    --pct: 0;
+  }
+  to {
+    --pct: var(--pct-to, 0);
+  }
+}
+
+.card__undated {
+  margin-top: 0.35rem;
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Dipnot — kaynak + link */
 .card__foot {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: auto;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--rule);
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
 }
-
-.card__src-name {
-  color: var(--ink-faint);
+.card__src {
   min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .card__source {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   flex: none;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--accent-strong);
-  white-space: nowrap;
-  background-image: linear-gradient(var(--accent-strong), var(--accent-strong));
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size var(--dur-normal) var(--ease-out-expo);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--teal);
+  transition: color var(--dur-fast) var(--ease);
 }
 .card__source:hover {
-  background-size: calc(100% - 1.4em) 1px;
+  color: var(--teal-bright);
 }
 .card__source-arrow {
-  transition: transform var(--dur-fast) var(--ease-out-back);
+  transition: transform var(--dur-fast) var(--ease-spring);
 }
 .card__source:hover .card__source-arrow,
 .card__source:focus-visible .card__source-arrow {
   transform: translateX(4px);
 }
-/* Klavye odağı hover'la aynı altçizgi çizimini alır */
-.card__source:focus-visible {
-  background-size: calc(100% - 1.4em) 1px;
-  outline-offset: 4px;
-}
 
-/* — Dürüst süre çizgisi: gerçek startDate/endDate'ten geçen/kalan oranı.
-   1px iz kendi yüksekliğini ayırır (CLS yok); dolgu scaleX ile çizilir
-   (kompozit), genişlik inline → reduced-motion'da anında son genişlik. — */
-.card__progress {
-  position: relative;
-  height: 1px;
-  margin-top: 0.85rem;
-  background: var(--line);
-  border-radius: 1px;
-  overflow: hidden;
-}
-.card__progress-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--pct, 0) * 1%);
-  background: var(--rule);
-  transform-origin: left;
-  animation: progress-draw var(--dur-slow) var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger-card) + var(--delay-progress));
-}
-.card__progress-fill[data-soon='true'] {
-  background: var(--gold-line);
-}
-@keyframes progress-draw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Tarihsiz kartlarda foot ritmini koru — yalnız gerçek "bitiş yok" durumu */
-.card__undated {
-  margin-top: 0.85rem;
-  color: var(--ink-faint);
-  letter-spacing: var(--track-label-sm);
-}
-
-/* — Öne çıkan (ilk) kart geniş ekranda editöryel lider — */
-@media (min-width: 900px) {
+/* Öne çıkan (ilk) kart — geniş ekranda 2 sütun + daha dev ödül */
+@media (min-width: 920px) {
   .card[data-featured='true'] {
     grid-column: span 2;
   }
-  .card[data-featured='true'] .card__title {
-    font-size: var(--text-lg);
-  }
-  .card[data-featured='true'] .card__reward-text,
-  .card[data-featured='true'] .card__metric {
-    font-size: var(--text-xl);
-    font-variation-settings:
-      'opsz' 40,
-      'wght' 560;
+  .card[data-featured='true'] .card__reward {
+    font-size: clamp(2rem, 1.4rem + 2vw, 2.9rem);
+    max-inline-size: 40ch;
   }
 }
-
-/* Tek sütunlu/filtreli alt küme: span-2 tam genişliğe düşsün */
-@media (max-width: 899.98px) {
+@media (max-width: 919.98px) {
   .card[data-featured='true'] {
     grid-column: auto;
   }
 }
 
-@keyframes card-rise {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    /* Genlik kısık (1.3): nokta ödül metninin dibinde — sürekli dikkat çekmesin */
-    transform: scale(1.3);
+@media (prefers-reduced-motion: reduce) {
+  .card__source-arrow {
+    transition: none;
   }
 }

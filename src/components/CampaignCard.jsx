@@ -21,7 +21,7 @@ function getStatus(campaign) {
   if (!isActive(campaign)) return { label: 'Süresi doldu', tone: 'expired' }
   const remaining = daysLeft(campaign)
   if (remaining <= ENDING_SOON_DAYS) {
-    return { label: `Son ${remaining} gün`, tone: 'soon' }
+    return { label: `${remaining} gün kaldı`, tone: 'soon' }
   }
   return { label: 'Aktif', tone: 'active' }
 }
@@ -33,14 +33,19 @@ function atom(isoDate) {
 
 /** Katılım tarihlerini okunur metne çevirir (yoksa null). */
 function participationDates({ startDate, endDate }) {
-  if (startDate && endDate) {
-    return `${atom(startDate)} – ${atom(endDate)}`
-  }
-  if (endDate) return `Son katılım: ${atom(endDate)}`
+  if (startDate && endDate) return `${atom(startDate)} – ${atom(endDate)}`
+  if (endDate) return `Son: ${atom(endDate)}`
   if (startDate) return `Başlangıç: ${atom(startDate)}`
   return null
 }
 
+/**
+ * Sinyal karosu — koyu panel, sol kategori aksanı, dev neon ödül, gerçek süre
+ * çubuğu + son tarih sayacı, kaynak linki. Hover'da kategori renginde lift+hâle.
+ * Reveal: görünür alana girince blur+translateY ile yükselir (make-interfaces
+ * split & stagger; her kart bir chunk). E2E hook'ları korunur (article.card,
+ * data-category/featured/tone/reveal, kaynak linki target=_blank rel=noopener).
+ */
 export default function CampaignCard({ campaign, index = 0, featured = false }) {
   const status = getStatus(campaign)
   const heading = campaign.name || campaign.title
@@ -49,8 +54,8 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const dur = durationProgress(campaign)
   const fresh = isNew(campaign)
   const undated = !campaign.startDate && !campaign.endDate
+  const reward = campaign.reward || campaign.metric
   const [ref, inView] = useInView()
-
   const indexLabel = String(index + 1).padStart(2, '0')
 
   return (
@@ -61,55 +66,50 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       data-featured={featured}
       data-tone={status.tone}
       data-reveal={inView}
-      /* Stagger merdiveni 12 karta uzar — modulo 6, 7. karttan itibaren tüm
-         kartları aynı gecikmeye yığıyordu; 12+ kart zaten fold altında.
-         viewTransitionName: filtre koreografisinde kart yeni konumuna morph
-         olur (id slug'lanmış — geçerli CSS ident). */
+      /* Stagger 12 karta uzar (fold altı zaten aynı gecikme); viewTransitionName
+         filtre koreografisinde kart yeni konumuna morph olur. */
       style={{ '--i': Math.min(index, 11), viewTransitionName: `c-${campaign.id}` }}
     >
-      <span className="card__index label" aria-hidden="true">
+      <span className="card__id mono" aria-hidden="true">
         {indexLabel}
       </span>
 
-      <div className="card__head">
-        <InsurerBadge
-          insurer={campaign.insurer}
-          slug={campaign.insurerSlug}
-          size={featured ? 'lg' : 'md'}
-        />
-        <p className="card__credit">
-          <span className="card__insurer">{campaign.insurer}</span>
-          <span className="card__credit-sep" aria-hidden="true">·</span>
-          <span className="card__tag">
-            {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
+      <header className="card__head">
+        <div className="card__credit">
+          <InsurerBadge
+            insurer={campaign.insurer}
+            slug={campaign.insurerSlug}
+            size={featured ? 'lg' : 'md'}
+          />
+          <span className="card__credit-text">
+            <span className="card__insurer">{campaign.insurer}</span>
+            <span className="card__tags">
+              <span className="card__tag" data-cat={campaign.category}>
+                {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
+              </span>
+              {campaign.type && campaign.type !== 'diger' && (
+                <span className="card__type mono">{TYPE_LABELS[campaign.type]}</span>
+              )}
+              {fresh && (
+                <span className="card__new mono" aria-label="yeni kampanya">
+                  YENİ
+                </span>
+              )}
+            </span>
           </span>
-          {campaign.type && campaign.type !== 'diger' && (
-            <>
-              <span className="card__credit-sep" aria-hidden="true">·</span>
-              <span className="card__type">{TYPE_LABELS[campaign.type]}</span>
-            </>
-          )}
-          {fresh && <span className="card__new label">Yeni</span>}
-        </p>
-        <span className="card__status label" data-tone={status.tone}>
+        </div>
+        <span className="card__status mono" data-tone={status.tone}>
           <span className="card__status-dot" aria-hidden="true" />
           {status.label}
         </span>
-      </div>
+      </header>
 
       <h3 className="card__title">{heading}</h3>
 
-      {campaign.reward ? (
-        <div className="card__reward card__value-line">
-          <span className="card__reward-label label">Ödül</span>
-          <p className="card__reward-text tabular">{campaign.reward}</p>
-        </div>
-      ) : (
-        campaign.metric && (
-          <div className="card__value-line">
-            <p className="card__metric tabular">{campaign.metric}</p>
-          </div>
-        )
+      {reward && (
+        <p className="card__reward tabular" data-metric={!campaign.reward}>
+          {reward}
+        </p>
       )}
 
       {campaign.summary && <p className="card__summary">{campaign.summary}</p>}
@@ -118,19 +118,19 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
         <dl className="card__meta">
           {dateText && (
             <div className="card__meta-row" data-kind="date">
-              <dt>Katılım tarihleri</dt>
+              <dt className="mono">tarih</dt>
               <dd className="tabular">{dateText}</dd>
             </div>
           )}
           {campaign.product && (
             <div className="card__meta-row">
-              <dt>Ürün</dt>
+              <dt className="mono">ürün</dt>
               <dd>{campaign.product}</dd>
             </div>
           )}
           {campaign.action && (
             <div className="card__meta-row">
-              <dt>Nasıl katılınır</dt>
+              <dt className="mono">katılım</dt>
               <dd>{campaign.action}</dd>
             </div>
           )}
@@ -138,7 +138,7 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       )}
 
       {campaign.highlights?.length > 0 && (
-        <ul className="card__highlights">
+        <ul className="card__highlights mono">
           {campaign.highlights.map((h) => (
             <li key={h}>{h}</li>
           ))}
@@ -151,29 +151,36 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
           role="img"
           aria-label={`Süre: %${dur.pct} tamamlandı, ${dur.remainingDays} gün kaldı`}
         >
-          <span
-            className="card__progress-fill"
-            style={{ '--pct': dur.pct }}
-            data-soon={status.tone === 'soon'}
-          />
+          <span className="card__progress-track">
+            <span
+              className="card__progress-fill"
+              style={{ '--pct-to': dur.pct }}
+              data-soon={status.tone === 'soon'}
+            />
+          </span>
+          <span className="card__progress-meta mono tabular" aria-hidden="true">
+            %{dur.pct}
+          </span>
         </div>
       ) : (
-        undated && <p className="card__undated label">Süresiz · güncel</p>
+        undated && <p className="card__undated mono">süresiz · güncel</p>
       )}
 
-      <div className="card__foot">
-        <p className="card__src-name label">Kaynak {campaign.sourceName}</p>
+      <footer className="card__foot">
+        <span className="card__src mono">{campaign.sourceName}</span>
         <a
           className="card__source"
           href={campaign.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Kaynağı gör
-          <span className="card__source-arrow" aria-hidden="true">→</span>
+          kaynağı gör
+          <span className="card__source-arrow" aria-hidden="true">
+            →
+          </span>
           <span className="visually-hidden"> ({campaign.sourceName}, yeni sekme)</span>
         </a>
-      </div>
+      </footer>
     </article>
   )
 }

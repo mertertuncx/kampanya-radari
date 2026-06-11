@@ -1,58 +1,47 @@
 /* ============================================================
-   Üstbilgi — yıllık künyesinin sessiz kromu: düz kâğıt zemin,
-   tek ince çizgi, kabartma değil basılı his. Vurgu yalnız teal;
-   'örnek' durumu yalnız altın tonu. Süs gradyan / sürekli dönüş yok.
+   Komuta çubuğu (Header) — koyu sticky bar, radar glif wordmark,
+   statik canlı gösterge, okuma ilerlemesi teal hairline. Kaydırınca
+   camsı blur + alt çizgi güçlenir. Nabız/sürekli dönüş yok.
    ============================================================ */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  /* Hafif yarı-saydam kâğıt + bulanıklık: dinlenirken zeminle bir, kaydırıldıkça
-     ayrılan yüzen künye künyesi. Destek yoksa düz --paper'a düşer. */
-  background-color: var(--paper);
-  border-bottom: var(--rule-w) solid var(--line);
+  background-color: oklch(13% 0.02 246 / 0.7);
+  border-bottom: 1px solid var(--line);
   transition:
-    box-shadow var(--dur-normal) var(--ease-out-expo),
-    border-color var(--dur-normal) var(--ease-out-expo),
-    background-color var(--dur-normal) var(--ease-out-expo);
+    box-shadow var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .site-header[data-scrolled='true'] {
-    background-color: var(--paper-glass);
-    -webkit-backdrop-filter: saturate(1.04) blur(8px);
-    backdrop-filter: saturate(1.04) blur(8px);
+  .site-header {
+    -webkit-backdrop-filter: saturate(1.3) blur(12px);
+    backdrop-filter: saturate(1.3) blur(12px);
   }
 }
-
-/* Kaydırınca künye kâğıttan kalkar: ince üst highlight + yumuşak iz,
-   anahtar çizgisi güçlenir. Büyük gölge değil; "yüzen yaprak" hissi. */
 .site-header[data-scrolled='true'] {
-  border-bottom-color: var(--line-strong);
-  box-shadow: var(--shadow-header);
+  border-bottom-color: var(--line-bright);
+  box-shadow: 0 8px 24px -16px oklch(0% 0 0 / 0.8);
 }
 
-/* — Okuma ilerlemesi hairline'ı — DÜRÜST: sayfa kaydırma konumu (veri değil).
-   Üstbilginin tam alt kenarında, soldan sağa dolan tek teal iplik. scaleX
-   transform → kompozit-dostu, CLS yok. JS yalnız --scroll-progress'i besler. */
+/* Okuma ilerlemesi — teal iplik, scaleX (kompozit, CLS yok) */
 .site-header__progress {
   position: absolute;
-  inset: auto 0 -1px 0; /* alt anahtar çizgisinin üstünde otursun */
+  inset: auto 0 -1px 0;
   height: 2px;
-  background: var(--accent);
+  background: var(--teal);
+  box-shadow: var(--glow-teal);
   transform-origin: left center;
   transform: scaleX(var(--scroll-progress, 0));
   opacity: 0;
-  transition: opacity var(--dur-normal) var(--ease-out-expo);
+  transition: opacity var(--dur) var(--ease);
   pointer-events: none;
-  /* (kalıcı will-change kaldırıldı — tarayıcıyı sürekli ayrı katman tutmaya
-     zorluyordu; scaleX zaten kompozitörde, ipucu gerekmiyor) */
 }
-/* İplik yalnız kaydırma başlayınca belirir — tepe-de-sayfada görsel gürültü yok */
 .site-header[data-scrolled='true'] .site-header__progress {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
-  /* Hareket yok ama konum göstergesi anlamlı: animasyonsuz, anında konumlanır */
   .site-header__progress {
     transition: none;
   }
@@ -65,138 +54,88 @@
   min-height: var(--header-h);
 }
 
+/* — Radar glif wordmark — */
 .wordmark {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.3rem;
-  letter-spacing: var(--track-tight);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: var(--track-head);
 }
-
-/* Letterpress monogram: teal mürekkebe basılmış küçük künye pulu. Düz dolgu
-   yerine ince mürekkep eğimi + oyuk iç gölge (press-glyph) + gravür tik.
-   Sürekli dönüş yok; künye/altbilgide aynı okunur, yalnız hover'da kalkar. */
 .wordmark__mark {
-  position: relative;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-sm);
-  background: var(--ink-ramp);
-  border: var(--hair-w) solid var(--accent-strong);
-  box-shadow: var(--press-glyph), var(--shadow-press);
-  transition:
-    transform var(--dur-fast) var(--ease-out-expo),
-    box-shadow var(--dur-fast) var(--ease-out-expo);
+  width: 26px;
+  height: 26px;
+  flex: none;
+  filter: drop-shadow(0 0 8px oklch(80% 0.15 188 / 0.5));
+  transition: transform var(--dur-fast) var(--ease-spring);
 }
-/* Gravür künye tiki: kâğıt rengi ince köşegen — pula kazınmış "iz" hissi.
-   Yarı saydam paper highlight + ince offset ink gölgesiyle oyma etkisi. */
-.wordmark__mark::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 1px;
-  background: linear-gradient(
-    135deg,
-    transparent 0 42%,
-    var(--surface) 42% 58%,
-    transparent 58% 100%
-  );
-  box-shadow: var(--emboss-top);
+.wordmark__mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wordmark__ring {
+  stroke: var(--teal-deep);
+  stroke-width: 1.4;
+}
+.wordmark__arm {
+  stroke: var(--teal-bright);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.wordmark__dot {
+  fill: var(--teal-bright);
 }
 .wordmark:hover .wordmark__mark {
-  transform: translateY(-1px);
-  box-shadow: var(--press-glyph), var(--shadow-lift);
+  transform: rotate(45deg);
 }
-
+.wordmark__text {
+  color: var(--text);
+}
 .wordmark__accent {
-  color: var(--accent);
+  color: var(--teal);
 }
 
-/* — Durum künyesi: pill değil, küçük-kapital + ince tint tiki — */
+/* — Durum göstergesi: statik tik + mono etiket (nabız yok) — */
 .site-header__status {
   display: inline-flex;
   align-items: center;
-  gap: 0.45em;
-  padding: 0.2rem 0.55rem;
-  font-family: var(--font-display);
-  font-variant-caps: all-small-caps;
-  font-weight: 500;
+  gap: 0.5em;
+  padding: 0.25rem 0.6rem;
   font-size: var(--text-xs);
-  letter-spacing: var(--track-label);
-  color: var(--accent-strong);
-  background: var(--accent-wash);
-  border-radius: var(--radius-sm);
+  font-weight: 500;
+  letter-spacing: var(--track-label-sm);
+  color: var(--teal);
+  background: var(--teal-wash);
+  border: 1px solid oklch(80% 0.15 188 / 0.25);
+  border-radius: 99px;
 }
-@supports not (font-variant-caps: all-small-caps) {
-  .site-header__status {
-    font-variant-caps: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-  }
-}
-
-/* Canlılık sinyali: katı tik + genişleyip sönen tek halka (radar darbesi).
-   Tek renk (currentColor) — teal/altın semantiğini korur. Halka transform/opacity
-   ile çizilir → kompozit-dostu; reduced-motion'da base.css darbeyi durdurur,
-   katı tik kalır (anlam kaybolmaz). */
 .site-header__status-dot {
-  position: relative;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: currentColor;
-  animation: status-pulse 2.6s var(--ease-out-expo) infinite;
+  background: var(--teal);
+  box-shadow: var(--glow-teal);
 }
-.site-header__status-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  animation: status-radar 2.6s var(--ease-out-expo) infinite;
-  pointer-events: none;
-}
-
-/* Çekirdek tik nabzı + dış radar halkası — birlikte "canlı tarama" okunur */
-@keyframes status-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-@keyframes status-radar {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.6;
-  }
-  70%,
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-/* Reduced-motion: halkayı tamamen gizle, sabit tik anlamı taşır */
-@media (prefers-reduced-motion: reduce) {
-  .site-header__status-dot::after {
-    display: none;
-  }
-}
-
 .site-header__status[data-sample='true'] {
-  color: var(--gold-ink);
-  background: var(--gold-bg);
+  color: var(--amber);
+  background: oklch(83% 0.155 78 / 0.12);
+  border-color: oklch(83% 0.155 78 / 0.25);
+}
+.site-header__status[data-sample='true'] .site-header__status-dot {
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
 }
 
 .site-header__tag {
   margin-left: auto;
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-faint);
 }
-
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .site-header__tag {
     display: none;
   }

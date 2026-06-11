@@ -22,7 +22,7 @@ export default function Footer({ lastUpdated, isSampleData }) {
 
         {lastUpdated && (
           <p className="site-footer__meta">
-            <span className="eyebrow">Son derleme</span>
+            <span className="label">Son derleme</span>
             <time className="tabular" dateTime={lastUpdated}>
               {formatDate(lastUpdated)}
             </time>
