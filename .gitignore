@@ -29,6 +29,10 @@ scripts/.cache/
 # Build'de JSON'dan türetilen RSS (scripts/build-rss.mjs) — commit gereksiz
 public/rss.xml
 
+# Playwright koşu artefaktları
+test-results/
+playwright-report/
+
 # Env
 .env
 .env.local
