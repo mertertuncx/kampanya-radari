@@ -42,29 +42,15 @@
 
 .bar {
   display: grid;
-  grid-template-columns: 8rem 1fr 1.8rem;
+  grid-template-columns: 9rem 1fr 1.8rem;
   align-items: center;
   gap: 0.7rem;
   min-width: 0;
 }
-.bar--ranked {
-  grid-template-columns: 1.6rem 7.5rem 1fr 1.8rem;
-}
 @media (max-width: 460px) {
   .bar {
-    grid-template-columns: 6rem 1fr 1.6rem;
+    grid-template-columns: 6.5rem 1fr 1.6rem;
   }
-  .bar--ranked {
-    grid-template-columns: 1.4rem 5.5rem 1fr 1.6rem;
-  }
-}
-
-.bar__rank {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-}
-.bar--ranked[data-tone='amber'] .bar__rank {
-  color: var(--amber);
 }
 
 .bar__label {

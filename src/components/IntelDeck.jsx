@@ -69,18 +69,15 @@ export default function IntelDeck({ campaigns }) {
 
           {insurers.length > 0 && (
             <div className="intel__panel">
-              <p className="intel__panel-title label">Firma ligi</p>
+              <p className="intel__panel-title label">Kampanya sayısı</p>
               <ul className="bars">
                 {insurers.map((ins, i) => (
                   <li
-                    className="bar bar--ranked"
+                    className="bar"
                     key={ins.insurer}
                     style={{ '--bi': i }}
                     data-tone={i === 0 ? 'amber' : 'teal'}
                   >
-                    <span className="bar__rank mono" aria-hidden="true">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
                     <span className="bar__label" title={ins.insurer}>
                       {ins.insurer}
                     </span>
