@@ -53,20 +53,24 @@ kaynak sayfadan türetilir ve o sayfaya link verir.
 
 ## Öne çıkan özellikler
 
-- **Tek ekranda karşılaştırma** — tüm aktif kampanyalar editöryel bir kart
-  ızgarasında; öne çıkan kampanya bento düzeninde büyütülür.
+- **Karanlık radar / komuta-merkezi arayüzü** — dönen radar görselleştirmesi,
+  kinetik "aktif kampanya" sayacı ve istihbarat panelleri (kampanya türü
+  dağılımı + firma ligi) ile veri-odaklı bir pano.
+- **Tek ekranda karşılaştırma** — tüm aktif kampanyalar sinyal kartı
+  ızgarasında; öne çıkan kampanya geniş kart olarak büyütülür.
 - **Yapay zekâ genel özeti** — kampanyaları bir paragrafta özetler; üstünde
   JS ile hesaplanmış **kesin** bilgi çipleri: aktif kampanyalı firma sayısı, en
   çok kampanyası olan firma, son 1 haftada başlayan ve önümüzdeki 1 haftada
   bitecek kampanya sayısı.
 - **Kampanya türü etiketi** — çekiliş · ek katkı · indirim · bonus · hediye.
-- **Anında arama, filtre ve sıralama** — şirket/ürün/ödül araması, BES–Hayat
-  kategori filtresi, şirket filtresi ve aciliyet / şirket / bitiş tarihi
-  sıralaması; canlı "N sonuç" sayacı.
+- **Anında arama ve filtre** — şirket/ürün/ödül araması, BES–Hayat kategori
+  segmenti, şirket ve kampanya türü filtreleri; canlı "N sonuç" sayacı.
+  (Sıralama her zaman aciliyete göre.)
 - **Aciliyet dili** — yakında biten kampanyalar görsel olarak öne çıkar
   ("Son N gün"), hero'da "yakında bitiyor" mikro-istatistiği.
-- **Şirket kimlik rozetleri** — `insurerSlug`'tan türetilen deterministik
-  renk + monogram (logo gerektirmez).
+- **Şirket logoları** — self-hosted resmî marka logoları (açık "logo tile"
+  içinde, koyu temada okunur); logosu bulunamayan firmalar `insurerSlug`'tan
+  türetilen deterministik renk + monogram rozetine düşer.
 - **Erişilebilir ve duyarlı** — semantik HTML, klavye ile gezinme, görünür
   odak halkaları, `prefers-reduced-motion` desteği, 320–1920 px arası akıcı
   yerleşim, `aria-live` ile filtre duyuruları.
@@ -81,14 +85,15 @@ Kampanyaların bir paragraflık AI özeti ve üstünde kesin (JS ile sayılmış
 ![Yapay zekâ genel özeti](docs/screenshots/overview.png)
 
 ### Kampanya kartı
-Her kart: şirket rozeti, kategori ve tür etiketi, öne çıkarılmış **ödül**, ürün,
-**nasıl katılınır** ve katılım tarihleri — altında resmî kaynak bağlantısı.
+Her kart: şirket logosu (veya monogram rozeti), kategori ve tür etiketi, öne
+çıkarılmış **ödül**, ürün, **nasıl katılınır** ve katılım tarihleri — gerçek
+süre çubuğu ve son tarih sayacıyla; altında resmî kaynak bağlantısı.
 
 ![Kampanya kartı](docs/screenshots/card.png)
 
 ### Arama, filtre ve sıralama
-Yapışkan araç çubuğu: anlık arama, kategori segmenti, şirket ve sıralama
-seçicileri, canlı sonuç sayısı.
+Yapışkan komut satırı: anlık arama, kategori segmenti, şirket ve tür
+seçicileri, canlı sonuç sayısı ve PDF dışa aktarma.
 
 ![Araç çubuğu](docs/screenshots/toolbar.png)
 
@@ -140,7 +145,7 @@ src/data/campaigns.generated.json
 ```
 id, insurer, insurerSlug, category('bes'|'hayat'), title,
 name?, product?, type?, reward?, action?, summary?, metric?,
-highlights[]?, startDate?, endDate?, sourceUrl, sourceName, fetchedAt
+highlights[]?, startDate?, endDate?, firstSeen?, sourceUrl, sourceName
 ```
 
 `name` / `product` / `type` / `reward` / `action` alanları, açıkken AI katmanı
@@ -190,7 +195,9 @@ cp .env.example .env
 - **React 19 + Vite 8** (JSX; TypeScript yok)
 - **Düz CSS** + OKLCH tasarım token'ları (`src/styles/tokens.css`) — CSS
   çerçevesi yok
-- Tipografi: **Fraunces** (başlık) + **Hanken Grotesk** (gövde)
+- Tipografi: **Space Grotesk** (başlık/arayüz) + **JetBrains Mono** (veri/etiket)
+- Tasarım: koyu "radar / komuta merkezi" yönü — OKLCH neon paleti, SVG radar,
+  `@property` ile çizilen veri barları, View Transitions filtre koreografisi
 - **ESLint** (düz yapılandırma); `src/` içinde `console.*` yok
 - Derleme zamanı çekme: **cheerio**, **pdf-parse**, isteğe bağlı
   **Playwright** (bot korumalı sayfaların headless render'ı için)
