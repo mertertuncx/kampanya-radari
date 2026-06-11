@@ -89,7 +89,7 @@
   --dur-slow: 680ms;
   --dur-count: 1150ms; /* hero count-up temposu */
   --dur-filter: 460ms; /* View Transitions filtre koreografisi */
-  --dur-sweep: 5.5s; /* radar tarama döngüsü (yavaş, RM'de kapalı) */
+  --dur-sweep: 7s; /* radar tarama döngüsü — kadran; her firma ~T/14 s parlar */
   /* make-interfaces önerisi: etkileşim geçişleri bu eğriyle */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -113,6 +113,15 @@
 /* Tipli özel mülk — süre çubuğu / grafik barlarının gerçek interpolasyonlu
    çizimi (tipsiz custom property string sayılır, interpolasyon yapamaz). */
 @property --pct {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Radar kadranı sweep-senkron parlama (RadarDial): faz gecikmesiyle her firma
+   etiketi, sweep kolu tam üstünden geçerken --flash 1→0 sönerek parlar. Tipli
+   olduğu için yumuşak interpole olur (color-mix + filter ile sürülür). */
+@property --flash {
   syntax: '<number>';
   inherits: false;
   initial-value: 0;

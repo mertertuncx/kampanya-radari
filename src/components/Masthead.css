@@ -1,38 +1,28 @@
 /* ============================================================
-   Komuta güvertesi (Masthead) — dev kinetik sayaç + radar + readout
-   şeridi. Koyu terminal estetiği: mono künyeler, neon teal sayaç
-   (gradyan metin + hâle), amber aciliyet. İki sütun (hero | radar),
-   altında gerçek-sayı readout şeridi.
+   Komuta güvertesi (Masthead) — ortada radar kadranı (RadarDial)
+   merkez parça. Üstte künye + başlık (ortalı), altında gerçek-sayı
+   readout şeridi. Koyu terminal estetiği; neon teal/amber.
    ============================================================ */
 .masthead {
-  padding-block: clamp(2rem, 1.5rem + 3vw, 4.5rem) clamp(1.5rem, 1rem + 2vw, 3rem);
+  padding-block: clamp(2rem, 1.5rem + 3vw, 4rem) clamp(1.5rem, 1rem + 2vw, 3rem);
 }
 .masthead__inner {
   display: flex;
   flex-direction: column;
-  gap: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+  gap: clamp(1.5rem, 1rem + 2.5vw, 2.75rem);
 }
 
-/* — Üst güverte: hero + radar — */
-.masthead__deck {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(1.5rem, 1rem + 3vw, 3rem);
-  align-items: center;
+/* — Künye + başlık (ortalı) — */
+.masthead__head {
+  text-align: center;
 }
-@media (min-width: 820px) {
-  .masthead__deck {
-    grid-template-columns: 1.35fr 0.85fr;
-  }
-}
-
-/* Durum künyesi: statik canlı tik (nabız YOK) + mono */
 .masthead__status {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
+  justify-content: center;
   color: var(--teal);
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.8rem;
 }
 .masthead__status-dot {
   width: 8px;
@@ -40,7 +30,6 @@
   border-radius: 50%;
   background: var(--teal);
   box-shadow: var(--glow-teal);
-  /* yüklemede tek-seferlik ping; sonra statik (döngü değil) */
   animation: mh-ping var(--dur-slow) var(--ease-spring-soft) both;
 }
 .masthead__status-dot[data-sample='true'] {
@@ -60,68 +49,18 @@
 .masthead__status-sep {
   color: var(--text-faint);
 }
-
-/* Başlık — gerçek H1 (SEO/a11y), künye boyutu; sayaç görsel hero */
 .masthead__title {
   font-size: var(--text-lg);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--text-dim);
   letter-spacing: var(--track-head);
-  max-inline-size: 22ch;
-  margin-bottom: clamp(0.5rem, 0.2rem + 1vw, 1.25rem);
+  max-inline-size: 30ch;
+  margin-inline: auto;
 }
 .masthead__title-accent {
   color: var(--text);
   font-weight: 600;
-}
-
-/* Dev kinetik sayaç — gradyan teal metin + hâle (drop-shadow, çünkü
-   transparent metinde text-shadow görünmez) */
-.masthead__count {
-  line-height: 0.82;
-}
-.masthead__count-num {
-  font-family: var(--font-display);
-  font-size: var(--text-mega);
-  font-weight: 700;
-  letter-spacing: var(--track-tight);
-  background: linear-gradient(170deg, var(--teal-bright) 10%, var(--teal-deep));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 34px oklch(80% 0.15 188 / 0.35));
-}
-.masthead__count-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem 0.85rem;
-  margin-top: 0.6rem;
-}
-.masthead__count-lead {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--text);
-}
-.masthead__count-sub {
-  font-size: var(--text-sm);
-  color: var(--text-faint);
-}
-
-/* Radar sütunu */
-.masthead__radar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-.masthead__radar-cap {
-  color: var(--text-faint);
-  text-align: center;
 }
 
 /* — Readout şeridi: gerçek sayı terminal hücreleri — */
@@ -154,7 +93,6 @@
   background: var(--panel);
   min-width: 0;
 }
-/* üst aksan çizgisi — tona göre renk */
 .readout::before {
   content: '';
   position: absolute;
@@ -192,7 +130,6 @@
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: 0;
-  /* metin değer — sarmalı, lider figürle yarışmaz */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -200,9 +137,6 @@
 }
 .readout[data-tone='split'] .readout__value {
   color: var(--teal);
-}
-.readout[data-tone='split'] .readout__value::after {
-  content: '';
 }
 .readout__label {
   color: var(--text-faint);
@@ -222,6 +156,7 @@
   align-items: baseline;
   gap: 0.5rem 0.6rem;
   max-inline-size: 70ch;
+  margin-inline: auto;
   padding: 0.9rem 1.1rem;
   background: oklch(83% 0.155 78 / 0.07);
   border: 1px solid oklch(83% 0.155 78 / 0.25);

@@ -1,5 +1,5 @@
 import { useCountUp } from '../hooks/useCountUp.js'
-import RadarScope from './RadarScope.jsx'
+import RadarDial from './RadarDial.jsx'
 import './Masthead.css'
 
 /**
@@ -12,10 +12,7 @@ function Readout({ value, label, sub, tone = 'default', count = false }) {
   const [ref, shown] = useCountUp(animate ? value : 0, { durationMs: 760 })
   return (
     <div className="readout" data-tone={tone}>
-      <span
-        className="readout__value tabular"
-        ref={animate ? ref : undefined}
-      >
+      <span className="readout__value tabular" ref={animate ? ref : undefined}>
         {animate ? shown : value}
       </span>
       <span className="readout__label label">{label}</span>
@@ -25,18 +22,16 @@ function Readout({ value, label, sub, tone = 'default', count = false }) {
 }
 
 /**
- * Komuta güvertesi — dev kinetik "AKTİF KAMPANYA" sayacı + radar scope +
- * gerçek sayı readout şeridi (bu hafta bitiyor, firma, BES/Hayat, en çok
- * kampanya, öne çıkan tür). Yalnız türetilebilir gerçek sayılar; uydurma yok.
- * Veri App'te hesaplanıp `stats` + `insurers` ile gelir.
+ * Komuta güvertesi — merkezde radar kadranı (RadarDial): aktif kampanya sayısı
+ * ortada, izlenen firmalar çevrede, sweep geçtikçe parlarlar. Altında gerçek
+ * sayı readout şeridi. Yalnız türetilebilir gerçek sayılar; uydurma yok.
  * @param {{
  *   stats: { active:number,total:number,endingSoon:number,companies:number,
  *     bes:number,hayat:number,topInsurer:object|null,topType:object|null,scanned:number|null },
- *   insurers?: Array<{insurer:string,count:number}>,
  *   isSampleData: boolean,
  * }} props
  */
-export default function Masthead({ stats, insurers = [], isSampleData }) {
+export default function Masthead({ stats, isSampleData }) {
   const {
     active,
     total,
@@ -48,52 +43,30 @@ export default function Masthead({ stats, insurers = [], isSampleData }) {
     topType,
     scanned,
   } = stats
-  const [heroRef, heroShown] = useCountUp(active, { durationMs: 1150 })
-  const blips = insurers.map((i) => ({ label: i.insurer, weight: i.count }))
 
   return (
     <section className="masthead" aria-labelledby="masthead-title">
       <div className="container masthead__inner">
-        <div className="masthead__deck">
-          <div className="masthead__hero">
-            <p className="masthead__status label">
-              <span
-                className="masthead__status-dot"
-                data-sample={isSampleData}
-                aria-hidden="true"
-              />
-              {isSampleData ? 'ÖRNEK SİNYAL' : 'CANLI SİNYAL'}
-              <span className="masthead__status-sep" aria-hidden="true">
-                ·
-              </span>
-              {companies} firma izleniyor
-            </p>
-
-            <h1 id="masthead-title" className="masthead__title">
-              BES &amp; Hayat Sigortası{' '}
-              <span className="masthead__title-accent">Kampanya Radarı</span>
-            </h1>
-
-            <p className="masthead__count" aria-hidden="true">
-              <span className="masthead__count-num tabular" ref={heroRef}>
-                {heroShown}
-              </span>
-            </p>
-            <p className="masthead__count-label">
-              <span className="masthead__count-lead">aktif kampanya</span>
-              <span className="masthead__count-sub mono">
-                / {total} toplam sinyal
-              </span>
-            </p>
-          </div>
-
-          <div className="masthead__radar">
-            <RadarScope blips={blips} />
-            <p className="masthead__radar-cap label" aria-hidden="true">
-              {companies} firma · {active} sinyal
-            </p>
-          </div>
+        <div className="masthead__head">
+          <p className="masthead__status label">
+            <span
+              className="masthead__status-dot"
+              data-sample={isSampleData}
+              aria-hidden="true"
+            />
+            {isSampleData ? 'ÖRNEK SİNYAL' : 'CANLI SİNYAL'}
+            <span className="masthead__status-sep" aria-hidden="true">
+              ·
+            </span>
+            {companies} firma izleniyor
+          </p>
+          <h1 id="masthead-title" className="masthead__title">
+            BES &amp; Hayat Sigortası{' '}
+            <span className="masthead__title-accent">Kampanya Radarı</span>
+          </h1>
         </div>
+
+        <RadarDial count={active} total={total} />
 
         <div className="masthead__readouts">
           <Readout

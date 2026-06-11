@@ -114,8 +114,6 @@ export default function App() {
     ]
   }, [insurerScoped, effectiveType])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
-  // Radar blip'leri için TÜM firmalar (filtreden bağımsız)
-  const allInsurers = useMemo(() => insurersOf(campaigns), [])
 
   // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
   const stats = useMemo(() => {
@@ -243,7 +241,7 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead stats={stats} insurers={allInsurers} isSampleData={isSampleData} />
+        <Masthead stats={stats} isSampleData={isSampleData} />
         <InsurerRoster />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
