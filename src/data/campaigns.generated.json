@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-06-10T23:27:41.789Z",
-  "count": 27,
-  "enriched": 27,
-  "overview": "BES ve hayat sigortası kampanyalarında en cömert teklif, Türkiye Hayat ve Emeklilik'ten gelen 25.000 TL'ye varan ek katkı payı kampanyasıdır. Toplam 6 aktif kampanyalı firma bulunurken, Türkiye Hayat ve Emeklilik 8 kampanya ile en çok kampanyaya sahip firmadır. Kampanyaların tür dağılımına bakıldığında, 11 ek katkı, 5 bonus/chip-para, 5 diğer, 3 hediye, 2 indirim ve 1 çekiliş kampanyası öne çıkmaktadır. Son 1 haftada başlayan kampanya bulunmazken, önümüzdeki 1 haftada 1 kampanya sona erecektir.",
+  "generatedAt": "2026-06-11T06:34:41.004Z",
+  "count": 28,
+  "enriched": 28,
+  "overview": "BES ve hayat sigortası kampanyalarında en cömert teklif, Türkiye Hayat ve Emeklilik'ten gelen 25.000 TL'ye varan ek katkı payı kampanyasıdır. Kampanyaların dağılımına bakıldığında, 12 ek katkı, 5 bonus/chip-para, 3 hediye, 3 indirim, 1 çekiliş ve 4 diğer türde kampanya bulunmaktadır. Toplamda 6 aktif kampanyalı firma bulunurken, Türkiye Hayat ve Emeklilik 9 kampanya ile en çok kampanyaya sahip firmadır. Son 1 haftada başlayan kampanya sayısı 0 iken, önümüzdeki 1 haftada sonlanacak kampanya sayısı ise 1'dir.",
   "overviewFacts": {
     "companies": 6,
     "companyNames": [
@@ -15,19 +15,19 @@
     ],
     "topInsurer": {
       "insurer": "Türkiye Hayat ve Emeklilik",
-      "count": 8
+      "count": 9
     },
     "startedThisWeek": 0,
     "endingThisWeek": 1,
     "typeCounts": {
-      "ek-katki": 11,
+      "ek-katki": 12,
       "cekilis": 1,
-      "diger": 5,
       "bonus": 5,
+      "diger": 4,
       "hediye": 3,
-      "indirim": 2
+      "indirim": 3
     },
-    "scannedCompanies": 12,
+    "scannedCompanies": 11,
     "totalSources": 12
   },
   "campaigns": [
@@ -153,6 +153,13 @@
       "sourceName": "garantibbvaemeklilik.com.tr",
       "startDate": "2026-01-01",
       "endDate": "2026-12-31",
+      "metric": "985 TL",
+      "name": "18 Yaş Altı BES Ödeme Güvencesi Kampanyası",
+      "product": "BES",
+      "type": "ek-katki",
+      "reward": "Katılımcı çocuk 18 yaşını dolduruncaya kadar bireysel ödemelerine 4446 Çocuklara BES planının minimum katkı payı kadar aylık ek fayda ödemesi yapılacaktır.",
+      "action": "18 yaş altı katılımcı için yeni BES sözleşmesi düzenlemek",
+      "summary": "18 yaş altı BES sözleşmelerinde, ebeveyn vefatı veya tam maluliyeti durumunda çocuğun 18 yaşına kadar BES ödemeleri karşılanır.",
       "firstSeen": "2026-01-01"
     },
     {
@@ -409,6 +416,25 @@
       "firstSeen": "2026-03-01"
     },
     {
+      "id": "turkiye-hayat-babalar-gunu-kampanyasi",
+      "insurer": "Türkiye Hayat ve Emeklilik",
+      "insurerSlug": "turkiye-hayat",
+      "category": "bes",
+      "title": "Babalar Günü Kampanyası",
+      "sourceUrl": "https://www.turkiyehayatemeklilik.com.tr/aktif-kampanyalar/babalar-gunu-kampanyasi",
+      "sourceName": "turkiyehayatemeklilik.com.tr",
+      "summary": "Babalar Günü'ne özel, 18-64 yaş arası sigortalılara sağlık sigortası poliçelerinde indirim ve ek hizmet avantajları sunulmaktadır.",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-30",
+      "metric": "%15",
+      "name": "Babalar Günü Kampanyası",
+      "product": "Hayat Sigortası",
+      "type": "indirim",
+      "reward": "Bireysel Tamamlayıcı Sağlık Sigortası ve Esnek Sağlık Sigortası poliçelerinde %15 indirim, Esnek Sağlık Sigortası poliçelerine ücretsiz genişletilmiş ek hizmet avantajı ve Koroner CT testinde %50'ye varan indirim",
+      "action": "Yeni iş poliçesi düzenlemek veya diğer sigorta şirketinden geçiş yapmak",
+      "firstSeen": "2026-06-11"
+    },
+    {
       "id": "turkiye-hayat-bes-musterilerine-ozel-kampanya",
       "insurer": "Türkiye Hayat ve Emeklilik",
       "insurerSlug": "turkiye-hayat",
@@ -442,7 +468,7 @@
       "name": "Bir Ay Bizden Kampanyası",
       "product": "Prim İadeli Hayat Sigortası veya Yaşam Sigortası",
       "type": "hediye",
-      "reward": "Bir aylık prim ödemesi",
+      "reward": "Bir aylık prim ödemesi hediye",
       "action": "Prim İadeli Hayat Sigortası veya Yaşam Sigortası satın almak",
       "firstSeen": "2026-05-11"
     },

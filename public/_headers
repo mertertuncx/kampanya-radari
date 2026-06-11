@@ -8,6 +8,10 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# RSS de veri taşır — her istekte doğrulanır (bayat besleme = bayat kampanya)
+/rss.xml
+  Cache-Control: public, max-age=0, must-revalidate
+
 /
   Cache-Control: public, max-age=0, must-revalidate
 

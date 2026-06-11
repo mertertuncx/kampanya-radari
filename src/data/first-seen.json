@@ -1,110 +1,114 @@
 {
  "agesa|akbankli kadin platformuna ozel beste i ade firsati": {
   "first": "2026-03-15",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "agesa|cocuklariniza karne hediyesi agesa dan": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "anadolu-hayat|aninda bes aninda tatil sansi": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "anadolu-hayat|i s black emeklilik plani na ozel katki payi odulu": {
   "first": "2026-05-04",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "anadolu-hayat|pazarama plus musterilerine ozel katki payi odullu dijita": {
   "first": null,
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "anadolu-hayat|pazarama sigorta araciligiyla bireysel emeklilik actiranlara": {
   "first": "2026-04-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "garanti-emeklilik|yas alti bes odeme guvencesi": {
   "first": "2026-01-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "garanti-emeklilik|bes miles smiles mil": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "garanti-emeklilik|bes shop fly mil": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "garanti-emeklilik|dijibes bonus": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "garanti-emeklilik|prim i adeli hayat sigortasi bonus": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|bes ini hdi fibaemeklilik ten yaptiran bolbol uyeleri icin h": {
   "first": "2025-07-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|galatasaraylilar gelecek icin hdi fibaemeklilik biriktir": {
   "first": null,
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|gelecegi guvenle bes le genclerin egitim yolculuguna destek": {
   "first": "2025-08-05",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|gelecek sensin": {
   "first": null,
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|hdi fibaemeklilik bekar annelere ozel kesintisiz bireysel em": {
   "first": "2025-11-06",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|hdi fibaemeklilik bes le esit yarinlar bagis plani kendi": {
   "first": "2025-10-13",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "hdi-fibaemeklilik|hdi fibaemeklilik te a ozel pegasus tan bolpuan": {
   "first": null,
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "metlife|bes sozlesmesine katki payi metlife tan": {
   "first": "2026-02-14",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|katki payi": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|3-500-tl-ek-fayda-kampanyasi": {
   "first": "2026-03-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|bes musterilerine ozel": {
   "first": "2026-01-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|bir ay bizden": {
   "first": "2026-05-11",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|emeklilik gelir plani": {
   "first": "2026-03-05",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|gelecegin guvencesi": {
   "first": "2025-04-23",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|genclere ozel": {
   "first": "2026-04-27",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
  },
  "turkiye-hayat|yarinlara ozel karne hediyesi": {
   "first": "2026-06-01",
-  "seen": "2026-06-10"
+  "seen": "2026-06-11"
+ },
+ "turkiye-hayat|babalar gunu": {
+  "first": "2026-06-11",
+  "seen": "2026-06-11"
  }
 }

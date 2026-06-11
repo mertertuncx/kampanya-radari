@@ -26,6 +26,9 @@ shots
 # LLM classify disk önbelleği (yerel; --no-cache ya da silerek sıfırlanır)
 scripts/.cache/
 
+# Build'de JSON'dan türetilen RSS (scripts/build-rss.mjs) — commit gereksiz
+public/rss.xml
+
 # Env
 .env
 .env.local
