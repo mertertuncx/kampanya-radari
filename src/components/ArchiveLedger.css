@@ -1,0 +1,139 @@
+/* ============================================================
+   Yakın geçmiş defteri — katlanır arşiv. Kart dili DEĞİL: defter
+   satırları (ince rule), küçük-kapital künye, tabular tarih.
+   Ana ızgaradan görsel olarak geri çekilir; tek vurgu yine teal link.
+   ============================================================ */
+.archive {
+  margin-top: var(--space-section);
+}
+
+.archive__details {
+  border-top: var(--rule-w) solid var(--line-strong);
+  border-bottom: var(--rule-w) solid var(--rule);
+}
+
+.archive__summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3rem;
+  padding-block: 0.6rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-soft);
+  transition: color var(--dur-fast) var(--ease-out-expo);
+}
+.archive__summary::-webkit-details-marker {
+  display: none;
+}
+.archive__summary:hover {
+  color: var(--accent-strong);
+}
+.archive__summary:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.archive__title {
+  color: inherit;
+}
+
+.archive__count {
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-size: var(--text-sm);
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Chevron: tek strok ok, açıkken döner */
+.archive__chevron {
+  margin-left: auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out-expo);
+}
+.archive__details[open] .archive__chevron {
+  transform: rotate(-135deg);
+}
+
+.archive__list {
+  margin: 0;
+  padding: 0.25rem 0 0.75rem;
+  list-style: none;
+}
+
+.archive__row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  padding-block: 0.55rem;
+  border-top: var(--hair-w) solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.archive__cat {
+  flex: none;
+  width: 7.5rem;
+  color: var(--ink-faint);
+}
+.archive__cat[data-cat='hayat'] {
+  color: var(--hayat-strong);
+}
+
+.archive__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
+}
+.archive__insurer {
+  color: var(--ink-faint);
+}
+.archive__name {
+  color: var(--ink-soft);
+  text-decoration: none;
+  background-image: linear-gradient(var(--accent-strong), var(--accent-strong));
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition:
+    color var(--dur-fast) var(--ease-out-expo),
+    background-size var(--dur-normal) var(--ease-out-expo);
+}
+.archive__name:hover,
+.archive__name:focus-visible {
+  color: var(--accent-strong);
+  background-size: 100% 1px;
+}
+
+.archive__date {
+  margin-left: auto;
+  flex: none;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.archive__note {
+  margin: 0 0 1rem;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+@media (max-width: 560px) {
+  .archive__cat {
+    width: 3.2rem;
+  }
+  .archive__date {
+    flex-basis: 100%;
+    margin-left: calc(3.2rem + 0.85rem);
+  }
+  .archive__row {
+    flex-wrap: wrap;
+  }
+}

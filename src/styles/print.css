@@ -37,8 +37,9 @@
   /* — Ekran kromunu gizle — */
   .site-header,
   .masthead,
-  .toolbar {
-    display: none !important;
+  .toolbar,
+  .archive {
+    display: none !important; /* arşiv defteri PDF'e girmez — yalnız güncel liste */
   }
 
   /* Yazdırmada tam genişlik */

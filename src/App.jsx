@@ -28,6 +28,7 @@ import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
+import ArchiveLedger from './components/ArchiveLedger.jsx'
 import Footer from './components/Footer.jsx'
 
 const DEFAULTS = { filter: 'all', query: '', insurer: 'all', type: 'all' }
@@ -266,6 +267,7 @@ export default function App() {
           {visible.length} kampanya listeleniyor
         </p>
         <CampaignGrid campaigns={visible} onReset={reset} hasFilters={hasFilters} />
+        <ArchiveLedger />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
     </>
