@@ -1,4 +1,5 @@
 import { useCountUp } from '../hooks/useCountUp.js'
+import { TRACKED_INSURERS } from '../data/insurers.js'
 import RadarDial from './RadarDial.jsx'
 import './Masthead.css'
 
@@ -32,17 +33,8 @@ function Readout({ value, label, sub, tone = 'default', count = false }) {
  * }} props
  */
 export default function Masthead({ stats, isSampleData }) {
-  const {
-    active,
-    total,
-    endingSoon,
-    companies,
-    bes,
-    hayat,
-    topInsurer,
-    topType,
-    scanned,
-  } = stats
+  const { active, startedThisMonth, companies, bes, hayat, topInsurer, topType } =
+    stats
 
   return (
     <section className="masthead" aria-labelledby="masthead-title">
@@ -66,20 +58,14 @@ export default function Masthead({ stats, isSampleData }) {
           </h1>
         </div>
 
-        <RadarDial count={active} total={total} />
+        <RadarDial count={active} />
 
         <div className="masthead__readouts">
-          <Readout
-            value={endingSoon}
-            label="14 günde bitiyor"
-            tone={endingSoon > 0 ? 'amber' : 'default'}
-            sub="aciliyet"
-            count
-          />
+          <Readout value={startedThisMonth} label="bu ay başladı" sub="yeni" count />
           <Readout
             value={companies}
-            label="firma"
-            sub={scanned ? `${scanned} taranıyor` : 'izleniyor'}
+            label="aktif firma"
+            sub={`${TRACKED_INSURERS.length} izleniyor`}
             count
           />
           <Readout value={`${bes} / ${hayat}`} label="BES / Hayat" tone="split" />

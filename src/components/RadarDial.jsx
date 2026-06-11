@@ -15,7 +15,7 @@ const N = TRACKED_INSURERS.length
  * durur; aktif firmalar statik (sönük) yanık kalır.
  * @param {{ count:number, total:number }} props
  */
-export default function RadarDial({ count, total }) {
+export default function RadarDial({ count }) {
   const counts = new Map(insurersOf(campaigns).map((i) => [i.slug, i.count]))
   const max = Math.max(1, ...counts.values())
   const [ref, shown] = useCountUp(count, { durationMs: 1150 })
@@ -61,7 +61,6 @@ export default function RadarDial({ count, total }) {
             {shown}
           </span>
           <span className="dial__count-label">aktif kampanya</span>
-          <span className="dial__count-sub mono">/ {total} sinyal</span>
         </div>
       </div>
 

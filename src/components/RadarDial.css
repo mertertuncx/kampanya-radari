@@ -131,10 +131,6 @@
   text-transform: uppercase;
   color: var(--text);
 }
-.dial__count-sub {
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-}
 
 /* — Çevre firma etiketleri — */
 .dial__labels {
@@ -161,9 +157,6 @@
     var(--teal-bright) calc(var(--lit) * 100%)
   );
   filter: drop-shadow(0 0 calc(var(--lit) * 9px) oklch(85% 0.16 188 / calc(var(--lit) * 0.85)));
-  /* sweep'e faz-senkron: kol bu açıya gelince --flash 1→0 söner */
-  animation: dial-flash var(--dur-sweep) linear infinite;
-  animation-delay: calc((var(--phase) - 1) * var(--dur-sweep));
   transform: translate(-50%, -50%);
 }
 .dial__label[data-side='right'] {
@@ -172,6 +165,13 @@
 .dial__label[data-side='left'] {
   transform: translate(-100%, -50%);
   text-align: right;
+}
+/* Sweep'e faz-senkron parlama YALNIZ aktif kampanyalı firmalarda — kol bu açıya
+   gelince --flash 1→0 söner. Pasif firmalar radar dönüşünde HİÇ yanmaz; sönük
+   gri kalır (--flash hep 0). */
+.dial__label[data-active='true'] {
+  animation: dial-flash var(--dur-sweep) linear infinite;
+  animation-delay: calc((var(--phase) - 1) * var(--dur-sweep));
 }
 .dial__label-n {
   margin-left: 0.15em;

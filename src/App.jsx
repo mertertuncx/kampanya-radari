@@ -25,7 +25,6 @@ import { printToPdf, pdfFilename } from './lib/print.js'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
-import InsurerRoster from './components/InsurerRoster.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import IntelDeck from './components/IntelDeck.jsx'
 import Toolbar from './components/Toolbar.jsx'
@@ -122,9 +121,19 @@ export default function App() {
       overviewFacts?.topInsurer ??
       [...ins].sort((a, b) => b.count - a.count)[0] ??
       null
+    // Bu takvim ayında başlayan kampanyalar (gerçek startDate üzerinden)
+    const now = new Date()
+    const startedThisMonth = campaigns.filter((c) => {
+      if (!c.startDate) return false
+      const d = new Date(c.startDate)
+      return (
+        d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+      )
+    }).length
     return {
       active: campaigns.filter((c) => isCurrent(c)).length,
       total: campaigns.length,
+      startedThisMonth,
       endingSoon: endingSoonCount(campaigns),
       companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,
@@ -242,7 +251,6 @@ export default function App() {
           lastUpdated={lastUpdated}
         />
         <Masthead stats={stats} isSampleData={isSampleData} />
-        <InsurerRoster />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
         <Toolbar
