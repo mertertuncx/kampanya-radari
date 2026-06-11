@@ -143,6 +143,7 @@
   --dur-fast: 160ms;
   --dur-normal: 320ms;
   --dur-slow: 620ms;
+  --dur-filter: 420ms; /* filtre koreografisi (View Transitions) */
   --dur-count: 700ms; /* lider figür count-up temposu (hiyerarşi: lider > kalanlar) */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-back: cubic-bezier(0.34, 1.4, 0.5, 1);

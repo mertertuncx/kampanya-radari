@@ -62,8 +62,10 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       data-tone={status.tone}
       data-reveal={inView}
       /* Stagger merdiveni 12 karta uzar — modulo 6, 7. karttan itibaren tüm
-         kartları aynı gecikmeye yığıyordu; 12+ kart zaten fold altında. */
-      style={{ '--i': Math.min(index, 11) }}
+         kartları aynı gecikmeye yığıyordu; 12+ kart zaten fold altında.
+         viewTransitionName: filtre koreografisinde kart yeni konumuna morph
+         olur (id slug'lanmış — geçerli CSS ident). */
+      style={{ '--i': Math.min(index, 11), viewTransitionName: `c-${campaign.id}` }}
     >
       <span className="card__index label" aria-hidden="true">
         {indexLabel}

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   campaigns,
   generatedAt,
@@ -6,6 +7,7 @@ import {
   overview,
   overviewFacts,
 } from './data/campaigns.js'
+import { prefersReducedMotionNow } from './hooks/usePrefersReducedMotion.js'
 import {
   TYPE_LABELS,
   endingSoonCount,
@@ -30,11 +32,46 @@ import Footer from './components/Footer.jsx'
 
 const DEFAULTS = { filter: 'all', query: '', insurer: 'all', type: 'all' }
 
+// — URL-as-state: filtre durumu paylaşılabilir linktedir —
+// kat=bes|hayat · firma=<ad> · tur=<tip> · q=<arama>. Bilinmeyen firma/tür
+// zaten 0-sonuç + görünür sıfırlama tetiğiyle kurtarılır; kategori doğrulanır.
+function readUrlState() {
+  if (typeof window === 'undefined') return DEFAULTS
+  const p = new URLSearchParams(window.location.search)
+  const kat = p.get('kat')
+  return {
+    filter: kat === 'bes' || kat === 'hayat' ? kat : DEFAULTS.filter,
+    query: p.get('q') ?? DEFAULTS.query,
+    insurer: p.get('firma') ?? DEFAULTS.insurer,
+    type: p.get('tur') ?? DEFAULTS.type,
+  }
+}
+const INITIAL = readUrlState()
+
+// Filtre geçişlerini View Transitions API ile koreografiye bağlar: kalan
+// kartlar yeni konumlarına morph olur, giren/çıkanlar yumuşak biner.
+// Desteksiz tarayıcı ve reduced-motion'da düz (anlık) güncelleme — zarif
+// bozulma; ek kütüphane/FLIP yok. flushSync: DOM, snapshot callback'i
+// içinde senkron güncellenmek zorunda.
+function withTransition(update) {
+  if (
+    typeof document === 'undefined' ||
+    !document.startViewTransition ||
+    prefersReducedMotionNow()
+  ) {
+    update()
+    return
+  }
+  document.startViewTransition(() => {
+    flushSync(update)
+  })
+}
+
 export default function App() {
-  const [filter, setFilter] = useState(DEFAULTS.filter)
-  const [query, setQuery] = useState(DEFAULTS.query)
-  const [insurer, setInsurer] = useState(DEFAULTS.insurer)
-  const [type, setType] = useState(DEFAULTS.type)
+  const [filter, setFilter] = useState(INITIAL.filter)
+  const [query, setQuery] = useState(INITIAL.query)
+  const [insurer, setInsurer] = useState(INITIAL.insurer)
+  const [type, setType] = useState(INITIAL.type)
 
   // Arama → şirket → kategori → tür zinciri (her biri immutable); sıralama
   // her zaman aciliyet (kullanıcı kontrolü kaldırıldı).
@@ -112,12 +149,32 @@ export default function App() {
     query !== DEFAULTS.query ||
     insurer !== DEFAULTS.insurer ||
     effectiveType !== DEFAULTS.type
-  const reset = () => {
-    setFilter(DEFAULTS.filter)
-    setQuery(DEFAULTS.query)
-    setInsurer(DEFAULTS.insurer)
-    setType(DEFAULTS.type)
-  }
+
+  // Filtre durumunu URL'e yansıt (paylaşılabilir link). Varsayılanlar URL'i
+  // kirletmez; replaceState geçmişe kayıt eklemez (filtre = navigasyon değil).
+  useEffect(() => {
+    const p = new URLSearchParams()
+    if (filter !== DEFAULTS.filter) p.set('kat', filter)
+    if (insurer !== DEFAULTS.insurer) p.set('firma', insurer)
+    if (effectiveType !== DEFAULTS.type) p.set('tur', effectiveType)
+    const q = query.trim()
+    if (q) p.set('q', q)
+    const qs = p.toString()
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+  }, [filter, insurer, effectiveType, query])
+
+  // Facet değişimleri View Transition koreografisiyle uygulanır; arama hariç
+  // (her tuş vuruşunda geçiş gürültü olur).
+  const applyFilter = (v) => withTransition(() => setFilter(v))
+  const applyInsurer = (v) => withTransition(() => setInsurer(v))
+  const applyType = (v) => withTransition(() => setType(v))
+  const reset = () =>
+    withTransition(() => {
+      setFilter(DEFAULTS.filter)
+      setQuery(DEFAULTS.query)
+      setInsurer(DEFAULTS.insurer)
+      setType(DEFAULTS.type)
+    })
 
   // Mobil token şeridi için aktif facet listesi (arama hariç — input'un kendi
   // "temizle"si var). Tür kaldırma effectiveType üzerinden stale state'i de
@@ -128,15 +185,19 @@ export default function App() {
       list.push({
         id: 'cat',
         label: filter === 'bes' ? 'BES' : 'Hayat Sigortası',
-        onRemove: () => setFilter('all'),
+        onRemove: () => withTransition(() => setFilter('all')),
       })
     if (insurer !== 'all')
-      list.push({ id: 'insurer', label: insurer, onRemove: () => setInsurer('all') })
+      list.push({
+        id: 'insurer',
+        label: insurer,
+        onRemove: () => withTransition(() => setInsurer('all')),
+      })
     if (effectiveType !== 'all')
       list.push({
         id: 'type',
         label: TYPE_LABELS[effectiveType],
-        onRemove: () => setType('all'),
+        onRemove: () => withTransition(() => setType('all')),
       })
     return list
   }, [filter, insurer, effectiveType])
@@ -188,11 +249,11 @@ export default function App() {
           insurers={insurers}
           types={typeOptions}
           filter={filter}
-          onFilter={setFilter}
+          onFilter={applyFilter}
           insurer={insurer}
-          onInsurer={setInsurer}
+          onInsurer={applyInsurer}
           type={effectiveType}
-          onType={setType}
+          onType={applyType}
           query={query}
           onQuery={setQuery}
           resultCount={visible.length}

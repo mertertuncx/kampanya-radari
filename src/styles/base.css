@@ -183,3 +183,26 @@ ul {
     scroll-behavior: auto !important;
   }
 }
+
+/* — Filtre koreografisi: View Transitions (destekleyen tarayıcılarda) —
+   Kartlar viewTransitionName taşır: kalanlar yeni konuma morph olur,
+   giren/çıkan yumuşak biner. Desteksiz tarayıcı anlık günceller (zarif
+   bozulma). JS tarafı reduced-motion'da geçişi hiç başlatmaz; buradaki
+   kill kuralı ikinci emniyettir. */
+::view-transition-group(*) {
+  animation-duration: var(--dur-filter);
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-old(*) {
+  animation-duration: calc(var(--dur-filter) / 2);
+}
+::view-transition-new(*) {
+  animation-duration: var(--dur-filter);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
