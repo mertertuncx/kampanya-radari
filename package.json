@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "prebuild": "node scripts/fetch-campaigns.mjs && node scripts/build-rss.mjs",
     "fetch:campaigns": "node scripts/fetch-campaigns.mjs --force",
     "fetch:campaigns:fast": "node scripts/fetch-campaigns.mjs --force --no-enrich",
@@ -24,6 +25,7 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.11.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.60.0",
     "@vitejs/plugin-react": "^6.0.2",
