@@ -16,6 +16,7 @@ import {
   filterByType,
   insurersOf,
   isCurrent,
+  rewardAmount,
   searchCampaigns,
   sortCampaigns,
   topType,
@@ -130,10 +131,19 @@ export default function App() {
         d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
       )
     }).length
+    // En yüksek TL ödüllü kampanya (teminat/prim hariç; yalnız gerçek reward)
+    let topReward = null
+    for (const c of campaigns) {
+      const a = rewardAmount(c)
+      if (a > 0 && (!topReward || a > topReward.amount)) {
+        topReward = { amount: a, insurer: c.insurer }
+      }
+    }
     return {
       active: campaigns.filter((c) => isCurrent(c)).length,
       total: campaigns.length,
       startedThisMonth,
+      topReward,
       endingSoon: endingSoonCount(campaigns),
       companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,

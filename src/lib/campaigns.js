@@ -294,3 +294,40 @@ export function formatRelative(isoDate, now = new Date()) {
   if (Math.abs(days) < 30) return RELATIVE_FMT.format(days, 'day')
   return RELATIVE_FMT.format(Math.round(days / 30), 'month')
 }
+
+/**
+ * Kampanyanın `reward` metnindeki en yüksek TL ödül tutarını döndürür (yoksa 0).
+ * Yalnız ₺/TL/lira işaretine bağlı sayılar okunur (yüzde/mil/puan/çekiliş ödülleri
+ * 0 sayılır — kıyaslamaya girmez). **teminat** (sigorta kapsamı) ve **prim**
+ * (maliyet) tutarları ödül DEĞİLDİR, elenir. Türkçe biçim: binlik '.', ondalık ','.
+ * Uydurma yok — yalnız gerçek reward metninden.
+ * @param {{reward?: string}} campaign
+ * @returns {number}
+ */
+export function rewardAmount(campaign) {
+  const text = campaign?.reward
+  if (!text) return 0
+  const re =
+    /(?:₺\s*(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?))|((?:\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?))\s*(?:tl|₺|lira)\b/gi
+  let max = 0
+  let m
+  while ((m = re.exec(text)) !== null) {
+    const ctx = text.slice(m.index, m.index + m[0].length + 22)
+    if (/teminat|prim/i.test(ctx)) continue
+    const raw = m[1] ?? m[2]
+    const n = parseFloat(String(raw).replace(/\./g, '').replace(',', '.'))
+    if (Number.isFinite(n) && n > max) max = n
+  }
+  return max
+}
+
+const TRY_FMT = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
+
+/**
+ * Tam sayı TL tutarını "₺10.000" biçimine çevirir.
+ * @param {number} amount
+ * @returns {string}
+ */
+export function formatTRY(amount) {
+  return `₺${TRY_FMT.format(amount)}`
+}

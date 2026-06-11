@@ -78,9 +78,9 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
-@media (min-width: 960px) {
+@media (min-width: 1080px) {
   .masthead__readouts {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
 }
 
