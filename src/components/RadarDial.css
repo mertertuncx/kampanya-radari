@@ -192,17 +192,21 @@
   }
 }
 
-/* Dar ekran: 14 ismi daire etrafına sığdırmak okunmaz → etiketleri gizle
-   (isimler alttaki "piyasa kapsamı" şeridinde). Kadran kompakt kalır. */
+/* Dar ekran: firma isimleri masaüstü gibi gösterilir ama daireye sığsın diye
+   yarıçap (JS: R=33), disk ve font küçülür; isimler dış halkada kalır,
+   sayfayı yatay taşırmaz. Yalnız aktif firmalar yine sweep'te parlar. */
 @media (max-width: 899px) {
   .dial {
-    max-width: 340px;
-  }
-  .dial__labels {
-    display: none;
+    max-width: min(94vw, 380px);
   }
   .dial__scope {
-    inset: 4%;
+    inset: 26%;
+  }
+  .dial__label {
+    font-size: clamp(0.58rem, 0.46rem + 0.7vw, 0.72rem);
+  }
+  .dial__label-n {
+    font-size: 0.62em;
   }
 }
 

@@ -2,6 +2,7 @@ import { campaigns } from '../data/campaigns.js'
 import { insurersOf } from '../lib/campaigns.js'
 import { TRACKED_INSURERS } from '../data/insurers.js'
 import { useCountUp } from '../hooks/useCountUp.js'
+import { useMediaQuery } from '../hooks/useMediaQuery.js'
 import './RadarDial.css'
 
 const N = TRACKED_INSURERS.length
@@ -19,10 +20,13 @@ export default function RadarDial({ count }) {
   const counts = new Map(insurersOf(campaigns).map((i) => [i.slug, i.count]))
   const max = Math.max(1, ...counts.values())
   const [ref, shown] = useCountUp(count, { durationMs: 1150 })
+  // Mobilde isimler daire içinde kalsın diye yarıçap küçülür (masaüstü 46%).
+  const isMobile = useMediaQuery('(max-width: 899px)')
+  const R = isMobile ? 33 : 46
 
   const firms = TRACKED_INSURERS.map((f, i) => {
     const c = counts.get(f.slug) ?? 0
-    const angle = (i / N) * 360 // 0° = saat 3 yönü, saat yönünde
+    const angle = ((i / N) * 360 - 90 + 360) % 360 // 0=12 yönü, saat yönünde
     const rad = (angle * Math.PI) / 180
     const cos = Math.cos(rad)
     return {
@@ -31,8 +35,8 @@ export default function RadarDial({ count }) {
       count: c,
       g: c > 0 ? c / max : 0,
       phase: angle / 360,
-      x: 50 + cos * 46,
-      y: 50 + Math.sin(rad) * 46,
+      x: 50 + cos * R,
+      y: 50 + Math.sin(rad) * R,
       side: cos > 0.34 ? 'right' : cos < -0.34 ? 'left' : 'center',
     }
   })
