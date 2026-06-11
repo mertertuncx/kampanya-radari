@@ -25,6 +25,7 @@ import { printToPdf, pdfFilename } from './lib/print.js'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
+import InsurerRoster from './components/InsurerRoster.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import IntelDeck from './components/IntelDeck.jsx'
 import Toolbar from './components/Toolbar.jsx'
@@ -243,6 +244,7 @@ export default function App() {
           lastUpdated={lastUpdated}
         />
         <Masthead stats={stats} insurers={allInsurers} isSampleData={isSampleData} />
+        <InsurerRoster />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
         <Toolbar
