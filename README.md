@@ -1,9 +1,9 @@
 # Kampanya Radarı
 
-**Türkiye'de devam eden BES (Bireysel Emeklilik Sistemi) ve hayat sigortası ürün
-kampanyalarını, ilgili şirketlerin kendi sayfalarından derleyip tek ekranda
-karşılaştıran statik web uygulaması.** Ödüller, katılım koşulları, son tarihler
-ve doğrudan kaynak bağlantısı bir arada.
+**Türkiye'de devam eden BES (Bireysel Emeklilik Sistemi), hayat sigortası ve
+sigortacılık sadakat programı kampanyalarını, ilgili şirketlerin kendi
+sayfalarından derleyip tek ekranda karşılaştıran statik web uygulaması.**
+Ödüller, katılım koşulları, son tarihler ve doğrudan kaynak bağlantısı bir arada.
 
 <p>
   <img alt="React 19" src="https://img.shields.io/badge/React-19-087ea4?logo=react&logoColor=white" />
@@ -14,7 +14,7 @@ ve doğrudan kaynak bağlantısı bir arada.
 
 🔗 **Canlı demo:** https://kampanya-radari.pages.dev
 
-![Kampanya Radarı — ana görünüm](docs/screenshots/hero.jpg)
+![Kampanya Radarı — radar kadranı ve KPI şeridi](docs/screenshots/hero.jpg)
 
 ---
 
@@ -43,7 +43,8 @@ BES ve hayat sigortası kampanyaları çok sayıda şirketin sayfasına dağılm
 durumdadır; her birini tek tek takip etmek zordur. **Kampanya Radarı** bu
 sayfaları derleme zamanında toplar, normalleştirir ve tek bir panoda gösterir:
 
-- Hangi şirket, hangi üründe (BES / hayat) ne tür bir kampanya yapıyor?
+- Hangi şirket, hangi kategoride (BES / hayat / sadakat programı) ne tür bir
+  kampanya yapıyor?
 - Müşteriye sunulan **ödül/avantaj** nedir?
 - Katılmak için **ne yapmak** gerekir, kampanya **ne zaman** bitiyor?
 - Ve her zaman: **resmî kaynağa doğrudan bağlantı.**
@@ -53,19 +54,37 @@ kaynak sayfadan türetilir ve o sayfaya link verir.
 
 ## Öne çıkan özellikler
 
-- **Karanlık radar / komuta-merkezi arayüzü** — dönen radar görselleştirmesi,
-  kinetik "aktif kampanya" sayacı ve istihbarat panelleri (kampanya türü
-  dağılımı + firma ligi) ile veri-odaklı bir pano.
+- **Karanlık radar / komuta-merkezi arayüzü** — radar kadranının merkezinde
+  kinetik "aktif kampanya" sayacı; izlenen tüm şirketler kadranın çevresine
+  dizilir ve dönen sweep yalnızca aktif kampanyası olan firmaları geçerken
+  parlatır. Aynı kadran mobilde de aynen korunur.
+- **KPI readout şeridi** — yalnız gerçek sayılardan: **bu ay başlayan** kampanya,
+  **aktif firma** (kaç şirketin izlendiğiyle birlikte), **en yüksek ödül**
+  (kampanyaların gerçek TL ödüllerinden; teminat ve prim tutarları hariç),
+  BES/Hayat dağılımı, en çok kampanyası olan firma ve öne çıkan tür.
+- **Sadakat programları — üçüncü kategori** — yararlanmak için yeni bir
+  finansal işlem (satın alma / yeni sözleşme / prim artırma) gerektirmeyen,
+  mevcut müşteriye sunulan ürün-bağımsız avantajlar (ör. QNB Ayrıcalıklar
+  Kulübü) BES ve Hayat'ın yanında **mor vurgulu kendi sekmesinde** listelenir.
+- **İstihbarat panelleri** — kampanya türü dağılımı ve şirket başına "Kampanya
+  sayısı" ligi, gerçek verilerle çizilen veri barlarında.
 - **Tek ekranda karşılaştırma** — tüm aktif kampanyalar sinyal kartı
   ızgarasında; öne çıkan kampanya geniş kart olarak büyütülür.
 - **Yapay zekâ genel özeti** — kampanyaları bir paragrafta özetler; üstünde
   JS ile hesaplanmış **kesin** bilgi çipleri: aktif kampanyalı firma sayısı, en
   çok kampanyası olan firma, son 1 haftada başlayan ve önümüzdeki 1 haftada
   bitecek kampanya sayısı.
-- **Kampanya türü etiketi** — çekiliş · ek katkı · indirim · bonus · hediye.
-- **Anında arama ve filtre** — şirket/ürün/ödül araması, BES–Hayat kategori
-  segmenti, şirket ve kampanya türü filtreleri; canlı "N sonuç" sayacı.
-  (Sıralama her zaman aciliyete göre.)
+- **Kampanya türü etiketi** — sadakat programı · çekiliş · ek katkı · indirim ·
+  bonus · hediye.
+- **Anında arama ve filtre** — şirket/ürün/ödül araması, BES–Hayat–Sadakat
+  kategori segmenti, şirket ve kampanya türü filtreleri; canlı "N sonuç"
+  sayacı. (Sıralama her zaman aciliyete göre.)
+- **Paylaşılabilir filtre linkleri** — filtre durumu URL'de yaşar
+  (`?kat=&firma=&tur=&q=`); filtre geçişleri View Transitions API ile
+  koreografilidir (desteksiz tarayıcıda anlık güncelleme).
+- **RSS beslemesi ve arşiv defteri** — yeni kampanyalar `rss.xml` ile takip
+  edilebilir; süresi dolanlar 180 gün boyunca katlanabilir arşiv defterinde
+  kalır.
 - **Aciliyet dili** — yakında biten kampanyalar görsel olarak öne çıkar
   ("Son N gün"), hero'da "yakında bitiyor" mikro-istatistiği.
 - **Şirket logoları** — self-hosted resmî marka logoları (açık "logo tile"
@@ -77,6 +96,13 @@ kaynak sayfadan türetilir ve o sayfaya link verir.
 - **Sıfır arka uç** — tamamen statik SPA; veri derleme zamanında üretilir.
 
 ## Ekran görüntüleri
+
+### Sadakat kategorisi
+Ürün-bağımsız sadakat programları (yeni finansal işlem gerektirmeyen
+avantajlar) mor vurgulu üçüncü sekmede; istihbarat panellerinde tür dağılımı ve
+firma ligi.
+
+![Sadakat kategorisi](docs/screenshots/sadakat.jpg)
 
 ### Yapay zekâ genel özeti
 Kampanyaların bir paragraflık AI özeti ve üstünde kesin (JS ile sayılmış) bilgi
@@ -108,7 +134,8 @@ Eşleşme olmadığında markaya uygun boş durum ve tek tıkla "Filtreleri sıf
 ![Boş durum](docs/screenshots/empty.jpg)
 
 ### Mobil
-Aynı tasarım, dar ekranlara uyarlanmış.
+Aynı tasarım — radar kadranı, çevresindeki firma isimleri ve KPI şeridi dahil —
+dar ekranlara uyarlanmış.
 
 <img alt="Mobil görünüm" src="docs/screenshots/mobile.jpg" width="360" />
 
@@ -143,10 +170,14 @@ src/data/campaigns.generated.json
 ### Kampanya şeması
 
 ```
-id, insurer, insurerSlug, category('bes'|'hayat'), title,
+id, insurer, insurerSlug, category('bes'|'hayat'|'sadakat'), title,
 name?, product?, type?, reward?, action?, summary?, metric?,
 highlights[]?, startDate?, endDate?, firstSeen?, sourceUrl, sourceName
 ```
+
+`sadakat` kategorisi ürün-bağımsızdır: kampanyadan yararlanmak belirli bir
+BES/hayat ürünü satın almayı değil, yalnızca mevcut müşteri olmayı gerektirir
+(`type === 'sadakat'` ⟹ `category === 'sadakat'`).
 
 `name` / `product` / `type` / `reward` / `action` alanları, açıkken AI katmanı
 tarafından üretilir; kapalıyken kart ham `title` ve sezgisel alanlarla çalışır.
@@ -155,10 +186,14 @@ tarafından üretilir; kapalıyken kart ham `title` ve sezgisel alanlarla çalı
 
 | Dosya | Sorumluluk |
 |---|---|
-| `scripts/sources.js` | Her şirket için kaynak tanımı + `parse(html, source)` ayrıştırıcısı ve sezgisel `classify()` (gizli; örneği aşağıda). |
+| `scripts/sources.js` | Kaynak tanımları + ince `parse(html, source)` kapanışları — 10 şirket sayfası + 2 banka-partner kanalı (yalnızca kamuya açık kampanya URL'leri). |
+| `scripts/parse-helpers.mjs` | Paylaşılan liste-ayrıştırma çekirdeği (`parseAnchorList`, `parseCampaignBoxes`). |
+| `scripts/classify.mjs` | Sezgisel kategori sınıflandırıcısı + sadakat programı tespiti; `npm run eval:llm` ile altın sete karşı ölçülür. |
 | `scripts/extract.mjs` | Regex tabanlı tarih / özet / metrik çıkarımı. |
+| `scripts/dedupe.mjs` | İçerik düzeyinde tekilleştirme — aynı kampanyanın birden çok belgesini en eksiksiz kayda birleştirir. |
 | `scripts/llm.mjs` | İsteğe bağlı OpenRouter LLM katmanı (sınıflandırma + alan doldurma + genel özet). |
-| `scripts/fetch-campaigns.mjs` | Orkestrasyon: çek (gerekirse headless render) → parse → sınıflandır → detay/PDF zenginleştir → süreyi ele → JSON yaz. |
+| `scripts/fetch-campaigns.mjs` | Orkestrasyon: çek (gerekirse headless render) → parse → sınıflandır → detay/PDF zenginleştir → süreyi ele → doğrula → **sağlık kapısı** → JSON yaz. Şüpheli bir çalışma iyi veriyi asla ezmez. |
+| `scripts/build-rss.mjs` | `rss.xml` üretimi (en yeni kampanyalar önce). |
 
 Sezgisel mod (anahtarsız) bile tam çalışır: kategori sınıflandırması anahtar
 kelimelerle, tarih/özet/metrik ise regex ile çıkarılır.
@@ -166,7 +201,7 @@ kelimelerle, tarih/özet/metrik ise regex ile çıkarılır.
 ## Yapay zekâ zenginleştirme (isteğe bağlı)
 
 Boru hattı, **isteğe bağlı** bir LLM katmanı içerir (OpenRouter üzerinden, düz
-`fetch` ile; SDK yok). Yalnızca **derleme zamanında** çalışır ve iki işi yapar:
+`fetch` ile; SDK yok). Yalnızca **derleme zamanında** çalışır ve üç işi yapar:
 
 1. **Sınıflandırma** — başlık + şirketten kategoriyi (`bes` / `hayat` / `diger`)
    yeniden belirler; sezgisel sınıflandırmanın kaçırdığı yanlış etiketleri
@@ -199,6 +234,7 @@ cp .env.example .env
 - Tasarım: koyu "radar / komuta merkezi" yönü — OKLCH neon paleti, SVG radar,
   `@property` ile çizilen veri barları, View Transitions filtre koreografisi
 - **ESLint** (düz yapılandırma); `src/` içinde `console.*` yok
+- Test: **Vitest** (birim) + **Playwright** (E2E + axe erişilebilirlik taraması)
 - Derleme zamanı çekme: **cheerio**, **pdf-parse**, isteğe bağlı
   **Playwright** (bot korumalı sayfaların headless render'ı için)
 - Dağıtım: **Cloudflare Pages**
@@ -214,9 +250,9 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-> İlk çalıştırmada gizli `scripts/sources.js` ve üretilmiş JSON bulunmadığından
-> uygulama **örnek (örnek işaretli) veriyle** açılır. Gerçek veri için aşağıdaki
-> "Kaynak ekleme" adımına bakın.
+> Depo, üretilmiş `src/data/campaigns.generated.json` ile birlikte gelir —
+> klonladığınız anda gerçek kampanya verileriyle açılır. JSON silinir veya
+> bulunamazsa uygulama **açıkça "örnek" işaretli** yedek veriye düşer.
 
 ## Komutlar
 
@@ -229,22 +265,23 @@ npm run dev      # http://localhost:5173
 | `npm run fetch:campaigns` | Kaynakları çekip `campaigns.generated.json` üret (force + zenginleştirme) |
 | `npm run fetch:campaigns:fast` | Detay zenginleştirme adımını atla |
 | `npm run fetch:campaigns:nollm` | LLM katmanını kapatıp yalnızca sezgisel modda çek |
+| `npm test` | Birim testleri (Vitest) |
+| `npm run test:e2e` | Uçtan uca testler + axe erişilebilirlik taraması (Playwright) |
+| `npm run eval:llm` | Sınıflandırıcıyı etiketli altın sete karşı ölç |
 
-> `prebuild`, `vite build`'den önce çekmeyi çalıştırır; JSON 6 saatten yeniyse
-> atlar (derlemeleri hızlı tutmak için).
+> `prebuild`, `vite build`'den önce çekme ve RSS üretimini çalıştırır; JSON 6
+> saatten yeniyse çekmeyi atlar (derlemeleri hızlı tutmak için).
 
 ## Kaynak ekleme
 
-Gerçek kaynaklar, gizli (gitignore'lu) bir yapılandırmada tutulur. Örneği
-kopyalayın ve her kaynak için bir `parse()` yazın:
+Kaynak tanımları `scripts/sources.js` içinde depodadır (yalnızca kamuya açık
+kampanya sayfası URL'leri içerir). Hâlihazırda **10 sigorta şirketi sayfası +
+2 banka-partner kanalı** (Akbank → AgeSA, İş Bankası → Anadolu Hayat) bağlıdır.
 
-```bash
-cp scripts/sources.example.js scripts/sources.js
-```
-
-Her kaynak nesnesi `insurer`, `insurerSlug`, `category`, `url` ve HTML'den
-`Campaign[]` üreten bir `parse(html, source)` içerir. Ayrıntılar için
-`scripts/sources.example.js` dosyasındaki açıklamalara bakın.
+Yeni bir kaynak eklemek için bu dosyaya `insurer`, `insurerSlug`, `category`,
+`url` ve HTML'den aday listesi üreten bir `parse(html, source)` içeren kayıt
+ekleyin; başlangıç şablonu ve açıklamalar için `scripts/sources.example.js`
+dosyasına bakın.
 
 ## Dağıtım
 

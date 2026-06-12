@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Türkiye'de devam eden BES ve hayat sigortası ürün kampanyalarını ilgili şirket sayfalarından derleyip tek ekranda gösteren statik web uygulaması.",
+  "description": "Türkiye'de devam eden BES, hayat sigortası ve sadakat programı kampanyalarını ilgili şirket sayfalarından derleyip tek ekranda gösteren statik web uygulaması.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
