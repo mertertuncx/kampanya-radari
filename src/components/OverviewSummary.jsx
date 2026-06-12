@@ -4,7 +4,7 @@ import './OverviewSummary.css'
  * Genel bakış paneli — editöryel tabela düzeni.
  * AI paragrafı (varsa) lead'dir; altında yalnız bu bileşene ÖZGÜ "bu hafta"
  * hareketi (başlayan/bitecek) yer alır. Firma sayısı / BES-Hayat dağılımı /
- * "En çok kampanya" KpiBand'de yaşar — burada yinelenmez (tek kaynak).
+ * "En çok kampanya" Masthead'in Readout şeridinde yaşar — burada yinelenmez (tek kaynak).
  * LLM kapalıyken (text yok) panel ölmez: overviewFacts JS'te hesaplandığından
  * haftalık şerit nötr "Bu hafta" künyesiyle çizilmeye devam eder.
  */
