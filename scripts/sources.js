@@ -96,6 +96,15 @@ export const sources = [
     insurer: 'QNB Sigorta',
     insurerSlug: 'qnb-sigorta',
     defaultCategory: 'hayat',
+    // "Ayrıcalıklar Kulübü" bir SADAKAT perk hub'ıdır: QNB Sigorta müşterisine,
+    // sigorta ürünüyle ilgili YENİ bir finansal işlem yapmadan sunulan partner
+    // ayrıcalıkları (çiçek/uygulama indirimleri vb.). Bu perkler classify'da
+    // 'diger' (perakende) çıkar; kullanıcı kararıyla DAHİL edilirler:
+    // loyaltyChannel açık → 'diger' eleme atlanır, perk type='sadakat' olarak
+    // kurtarılır (kaynağın kendi kategorisinde yayınlanır). Yalnız bu kaynağa
+    // özeldir — global perakende eleme gevşetilmez, başka sigortacının perk'leri
+    // radara akın etmez.
+    loyaltyChannel: true,
     url: 'https://www.qnbsigorta.com.tr/ayricaliklar-kulubu',
     parse: (html) =>
       parseAnchorList(html, {

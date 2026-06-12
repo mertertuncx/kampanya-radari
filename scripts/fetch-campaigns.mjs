@@ -169,8 +169,17 @@ async function loadSources() {
 }
 
 function toFull(raw, source, usedIds) {
-  const category = raw.category || source.defaultCategory || 'bes'
-  if (category === 'diger') return null
+  let category = raw.category || source.defaultCategory || 'bes'
+  // Sadakat kanalı (ör. QNB Ayrıcalıklar Kulübü): perakende ('diger') çıkan
+  // perk'i ELEME — sadakat programı olarak kurtar ve kaynağın kendi
+  // kategorisinde yayınla. Yalnız loyaltyChannel kaynaklarına özel; başka
+  // sigortacının 'diger' kampanyası normal şekilde elenir.
+  let perk = false
+  if (category === 'diger') {
+    if (!source.loyaltyChannel) return null
+    perk = true
+    category = source.defaultCategory || 'hayat'
+  }
 
   let host = source.insurerSlug
   try {
@@ -195,6 +204,9 @@ function toFull(raw, source, usedIds) {
     title: raw.title,
     sourceUrl: raw.sourceUrl,
     sourceName: host,
+    // Sadakat-kanalı kurtarma işareti — llmAnalyze type='sadakat' yapar ve
+    // zenginleştirme-sonrası eleme bu kaydı atlamaz; çıktıya yazılmadan ayıklanır.
+    __perk: perk || undefined,
     // (fetchedAt kayıt düzeyinden kaldırıldı — her koşuda tüm diff'i kirleten
     // gürültüydü; "son güncelleme" artık payload `generatedAt`'ından okunur.)
     // Liste sayfasından gelen zengin metin (ör. Garanti akordeon içeriği) —
@@ -227,6 +239,9 @@ async function llmAnalyze(c, source, text) {
   // Sadakat override — LLM'den BAĞIMSIZ (anahtar olmasa da çalışır): koşulu
   // sağlayan (açık "sadakat" sinyali) kampanyanın türü 'sadakat'a sabitlenir.
   if (isLoyaltyProgram(c)) c.type = 'sadakat'
+  // Sadakat kanalından kurtarılan perk → tür her hâlükârda 'sadakat'
+  // (perakende perk'inde "sadakat" kelimesi geçmese de doğru etiketlenir).
+  if (c.__perk) c.type = 'sadakat'
 }
 
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.
@@ -407,7 +422,7 @@ function buildArchive(prev, expiredNow, today) {
   const map = new Map()
   for (const c of prev?.archived ?? []) map.set(dedupeKey(c), c)
   // eslint-disable-next-line no-unused-vars
-  for (const { detailText, ...c } of expiredNow) map.set(dedupeKey(c), c)
+  for (const { detailText, __perk, ...c } of expiredNow) map.set(dedupeKey(c), c)
   return [...map.values()]
     .filter((c) => c.endDate && c.endDate >= cutoff)
     .sort(byStableKey)
@@ -585,6 +600,7 @@ async function main() {
   // PERAKENDE çıkan kampanyalar 'diger' sayılıp elenir. Ör. "Babalar Günü
   // Kampanyası" başlığı belirsizdir ama ödülü "tamamlayıcı sağlık" ise kapsam dışı.
   const refined = collected.filter((c) => {
+    if (c.__perk) return true // sadakat-kanalı perk'i: bilerek dahil, eleme dışı
     const text = `${c.title} ${c.reward || ''} ${c.summary || ''} ${c.product || ''}`
     return classify(text, c.id, c.category) !== 'diger'
   })
@@ -670,9 +686,9 @@ async function main() {
     enriched,
     overview,
     overviewFacts,
-    // detailText iç kullanımlıktı (zenginleştirme) — çıktıdan ayıkla (omit).
+    // detailText/__perk iç kullanımlıktı (zenginleştirme/kurtarma) — çıktıdan ayıkla.
     // eslint-disable-next-line no-unused-vars
-    campaigns: final.map(({ detailText, ...c }) => c),
+    campaigns: final.map(({ detailText, __perk, ...c }) => c),
     // Süresi dolanlar (son ARCHIVE_KEEP_DAYS gün) — ileride arşiv/trend sayfası.
     archived,
   }
