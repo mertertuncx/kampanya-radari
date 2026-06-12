@@ -3,10 +3,14 @@
  * Hiçbir fonksiyon girdiyi değiştirmez; her zaman yeni dizi/değer döndürür.
  */
 
-/** Kategori etiketleri (UI'da gösterim için). */
+/** Kategori etiketleri (UI'da gösterim için). 'sadakat' ürün-bağımsız üçüncü
+ *  kategoridir: sadakat programları belirli bir BES/hayat ürününe bağlı değildir
+ *  (mevcut müşteri/sözleşme yeterli) — bu yüzden bes/hayat altında değil, kendi
+ *  kovasında gösterilir. */
 export const CATEGORY_LABELS = {
   bes: 'BES',
   hayat: 'Hayat Sigortası',
+  sadakat: 'Sadakat programı',
 }
 
 /** Kampanya türü etiketleri (UI'da çip olarak; 'diger' gösterilmez). */
@@ -25,6 +29,7 @@ export const FILTERS = [
   { id: 'all', label: 'Tümü' },
   { id: 'bes', label: 'BES' },
   { id: 'hayat', label: 'Hayat Sigortası' },
+  { id: 'sadakat', label: 'Sadakat' },
 ]
 
 /**

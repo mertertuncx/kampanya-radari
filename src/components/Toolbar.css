@@ -186,6 +186,10 @@
   background: var(--coral);
   box-shadow: var(--glow-coral);
 }
+.seg__chip[data-id='sadakat'][data-active='true'] {
+  background: var(--violet);
+  box-shadow: var(--glow-violet);
+}
 
 /* ── İkincil: geri çekilen select alanları ─────────────────── */
 .toolbar__fields {

@@ -87,9 +87,11 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
               <span className="card__tag" data-cat={campaign.category}>
                 {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
               </span>
-              {campaign.type && campaign.type !== 'diger' && (
-                <span className="card__type mono">{TYPE_LABELS[campaign.type]}</span>
-              )}
+              {campaign.type &&
+                campaign.type !== 'diger' &&
+                campaign.type !== campaign.category && (
+                  <span className="card__type mono">{TYPE_LABELS[campaign.type]}</span>
+                )}
               {fresh && (
                 <span className="card__new mono" aria-label="yeni kampanya">
                   YENİ

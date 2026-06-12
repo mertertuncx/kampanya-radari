@@ -9,6 +9,7 @@ const TYPE_TONE = {
   indirim: 'coral',
   cekilis: 'amber',
   hediye: 'teal',
+  sadakat: 'violet',
 }
 
 /**

@@ -171,14 +171,15 @@ async function loadSources() {
 function toFull(raw, source, usedIds) {
   let category = raw.category || source.defaultCategory || 'bes'
   // Sadakat kanalı (ör. QNB Ayrıcalıklar Kulübü): perakende ('diger') çıkan
-  // perk'i ELEME — sadakat programı olarak kurtar ve kaynağın kendi
-  // kategorisinde yayınla. Yalnız loyaltyChannel kaynaklarına özel; başka
-  // sigortacının 'diger' kampanyası normal şekilde elenir.
+  // perk'i ELEME — 'sadakat' kategorisinde kurtar. Sadakat programları
+  // ürün-bağımsızdır (bes/hayat ürünü gerekmez; mevcut müşteri yeterli), bu
+  // yüzden bes/hayat'a değil 'sadakat' kovasına atanır. Yalnız loyaltyChannel
+  // kaynaklarına özel; başka sigortacının 'diger' kampanyası normal şekilde elenir.
   let perk = false
   if (category === 'diger') {
     if (!source.loyaltyChannel) return null
     perk = true
-    category = source.defaultCategory || 'hayat'
+    category = 'sadakat'
   }
 
   let host = source.insurerSlug
@@ -242,6 +243,10 @@ async function llmAnalyze(c, source, text) {
   // Sadakat kanalından kurtarılan perk → tür her hâlükârda 'sadakat'
   // (perakende perk'inde "sadakat" kelimesi geçmese de doğru etiketlenir).
   if (c.__perk) c.type = 'sadakat'
+  // Değişmez kural: sadakat programı ürün-bağımsızdır → kategori de 'sadakat'
+  // olur (bes/hayat'a sızmaz). HDI BolPuan gibi anahtar-tabanlı sadakatları da
+  // doğru kovaya taşır.
+  if (c.type === 'sadakat') c.category = 'sadakat'
 }
 
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.
@@ -355,7 +360,7 @@ function isPublishable(c) {
       c.title &&
       typeof c.sourceUrl === 'string' &&
       /^https?:\/\//i.test(c.sourceUrl) &&
-      (c.category === 'bes' || c.category === 'hayat'),
+      (c.category === 'bes' || c.category === 'hayat' || c.category === 'sadakat'),
   )
 }
 
@@ -600,7 +605,9 @@ async function main() {
   // PERAKENDE çıkan kampanyalar 'diger' sayılıp elenir. Ör. "Babalar Günü
   // Kampanyası" başlığı belirsizdir ama ödülü "tamamlayıcı sağlık" ise kapsam dışı.
   const refined = collected.filter((c) => {
-    if (c.__perk) return true // sadakat-kanalı perk'i: bilerek dahil, eleme dışı
+    // Sadakat programları (kanal perk'i ya da açık "sadakat" sinyali) bilerek
+    // dâhildir — perakende elemesine takılmaz (ürün-bağımsızlar).
+    if (c.__perk || c.type === 'sadakat') return true
     const text = `${c.title} ${c.reward || ''} ${c.summary || ''} ${c.product || ''}`
     return classify(text, c.id, c.category) !== 'diger'
   })

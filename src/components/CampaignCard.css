@@ -28,6 +28,10 @@
   --cat: var(--coral);
   --cat-bright: var(--coral-bright);
 }
+.card[data-category='sadakat'] {
+  --cat: var(--violet);
+  --cat-bright: var(--violet-bright);
+}
 
 /* Sol kategori aksanı — tek bakışta BES (teal) / Hayat (mercan) */
 .card::before {
@@ -198,6 +202,9 @@
 }
 .card[data-category='hayat'] .card__reward {
   color: var(--coral-bright);
+}
+.card[data-category='sadakat'] .card__reward {
+  color: var(--violet-bright);
 }
 .card__reward[data-metric='true'] {
   font-size: var(--text-lg);

@@ -106,10 +106,15 @@ export const sources = [
     // radara akın etmez.
     loyaltyChannel: true,
     url: 'https://www.qnbsigorta.com.tr/ayricaliklar-kulubu',
+    // Aktif perkler SSR (headless gerekmez). Çoğu `/ayricaliklar-kulubu/<slug>`
+    // altında; bazıları KÖK URL'de yayınlanır (ör. `/eczacibasi-kampanyasi-...`)
+    // ve önceki dar desen bunları kaçırıyordu. `collectBeforePast` "Geçmiş
+    // Kampanyalar" başlığında durduğundan kök "-kampanyasi" eşlemesi yalnız
+    // AKTİF bölümdeki perkleri yakalar (online-doktor vb. -kampanyasi içermez).
     parse: (html) =>
       parseAnchorList(html, {
         base: 'https://www.qnbsigorta.com.tr',
-        match: /\/ayricaliklar-kulubu\/.+/i,
+        match: /\/ayricaliklar-kulubu\/.+|\/[^/]+-kampanyasi/i,
         indexPath: '/ayricaliklar-kulubu',
         def: 'hayat',
       }),

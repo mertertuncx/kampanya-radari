@@ -31,18 +31,22 @@
   --amber-bright: oklch(90% 0.16 80);
   --coral: oklch(72% 0.19 18); /* HAYAT kategorisi */
   --coral-bright: oklch(80% 0.19 20);
-  --violet: oklch(72% 0.15 292); /* 4. veri serisi (grafik) */
+  --violet: oklch(72% 0.15 292); /* SADAKAT kategorisi + 4. veri serisi (grafik) */
+  --violet-bright: oklch(80% 0.16 292);
 
   /* Hâle (neon glow) — derinlik + canlılık */
   --glow-teal: 0 0 20px -4px oklch(80% 0.15 188 / 0.55);
   --glow-amber: 0 0 20px -4px oklch(83% 0.155 78 / 0.55);
   --glow-coral: 0 0 20px -4px oklch(72% 0.19 18 / 0.5);
+  --glow-violet: 0 0 20px -4px oklch(72% 0.15 292 / 0.5);
 
   /* Kategori eşlemesi (semantik) */
   --bes: var(--teal);
   --bes-bright: var(--teal-bright);
   --hayat: var(--coral);
   --hayat-bright: var(--coral-bright);
+  --sadakat: var(--violet); /* ürün-bağımsız sadakat programı */
+  --sadakat-bright: var(--violet-bright);
 
   /* ===== Derinlik (gölge — koyu zeminde 1px ring + ortam) ===== */
   --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.05);

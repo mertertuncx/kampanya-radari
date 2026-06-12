@@ -9,6 +9,7 @@ import {
 } from './data/campaigns.js'
 import { prefersReducedMotionNow } from './hooks/usePrefersReducedMotion.js'
 import {
+  CATEGORY_LABELS,
   TYPE_LABELS,
   endingSoonCount,
   filterByCategory,
@@ -43,7 +44,8 @@ function readUrlState() {
   const p = new URLSearchParams(window.location.search)
   const kat = p.get('kat')
   return {
-    filter: kat === 'bes' || kat === 'hayat' ? kat : DEFAULTS.filter,
+    filter:
+      kat === 'bes' || kat === 'hayat' || kat === 'sadakat' ? kat : DEFAULTS.filter,
     query: p.get('q') ?? DEFAULTS.query,
     insurer: p.get('firma') ?? DEFAULTS.insurer,
     type: p.get('tur') ?? DEFAULTS.type,
@@ -104,15 +106,27 @@ export default function App() {
     [typeScoped],
   )
 
+  // Sadakat kategorisi yalnız veride varsa sekme olarak gösterilir (örnek veride
+  // boş sekme gürültüsü olmasın).
+  const hasSadakat = useMemo(() => campaigns.some((c) => c.category === 'sadakat'), [])
+
   // Facet sayımları diğer aktif filtreleri yansıtır, ama kendini hariç tutar.
   const categories = useMemo(() => {
     const scope = filterByType(insurerScoped, effectiveType)
-    return [
+    const list = [
       { id: 'all', label: 'Tümü', count: scope.length },
       { id: 'bes', label: 'BES', count: filterByCategory(scope, 'bes').length },
       { id: 'hayat', label: 'Hayat', count: filterByCategory(scope, 'hayat').length },
     ]
-  }, [insurerScoped, effectiveType])
+    if (hasSadakat) {
+      list.push({
+        id: 'sadakat',
+        label: 'Sadakat',
+        count: filterByCategory(scope, 'sadakat').length,
+      })
+    }
+    return list
+  }, [insurerScoped, effectiveType, hasSadakat])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
 
   // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
@@ -206,7 +220,7 @@ export default function App() {
     if (filter !== 'all')
       list.push({
         id: 'cat',
-        label: filter === 'bes' ? 'BES' : 'Hayat Sigortası',
+        label: CATEGORY_LABELS[filter] ?? filter,
         onRemove: () => withTransition(() => setFilter('all')),
       })
     if (insurer !== 'all')
@@ -236,8 +250,7 @@ export default function App() {
   )
   const filterNote = useMemo(() => {
     const parts = []
-    if (filter === 'bes') parts.push('BES')
-    else if (filter === 'hayat') parts.push('Hayat Sigortası')
+    if (filter !== 'all') parts.push(CATEGORY_LABELS[filter] ?? filter)
     if (insurer !== 'all') parts.push(insurer)
     if (effectiveType !== 'all') parts.push(TYPE_LABELS[effectiveType])
     const q = query.trim()
