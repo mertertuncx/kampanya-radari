@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
-import { classify } from './classify.mjs'
+import { classify, isLoyaltyProgram } from './classify.mjs'
 import { slugify, dedupeCampaigns, dedupeKey } from './dedupe.mjs'
 import {
   loadEnv,
@@ -207,22 +207,26 @@ function toFull(raw, source, usedIds) {
 // AI'nın ürettiği zengin alanları (name/product/reward/action/summary) yazar;
 // tarih/metrik için regex bulgusu önceliklidir, boşsa AI doldurur. Uydurmaz.
 async function llmAnalyze(c, source, text) {
-  if (!llmEnabled() || !text) return
-  const ai = await analyzeCampaign({
-    insurer: source.insurer,
-    title: c.title,
-    category: c.category,
-    text,
-  })
-  if (ai.name) c.name = ai.name
-  if (ai.product) c.product = ai.product
-  if (ai.type) c.type = ai.type
-  if (ai.reward) c.reward = ai.reward
-  if (ai.action) c.action = ai.action
-  if (ai.summary) c.summary = ai.summary
-  if (!c.metric && ai.metric) c.metric = ai.metric
-  if (!c.startDate && ai.startDate) c.startDate = ai.startDate
-  if (!c.endDate && ai.endDate) c.endDate = ai.endDate
+  if (llmEnabled() && text) {
+    const ai = await analyzeCampaign({
+      insurer: source.insurer,
+      title: c.title,
+      category: c.category,
+      text,
+    })
+    if (ai.name) c.name = ai.name
+    if (ai.product) c.product = ai.product
+    if (ai.type) c.type = ai.type
+    if (ai.reward) c.reward = ai.reward
+    if (ai.action) c.action = ai.action
+    if (ai.summary) c.summary = ai.summary
+    if (!c.metric && ai.metric) c.metric = ai.metric
+    if (!c.startDate && ai.startDate) c.startDate = ai.startDate
+    if (!c.endDate && ai.endDate) c.endDate = ai.endDate
+  }
+  // Sadakat override — LLM'den BAĞIMSIZ (anahtar olmasa da çalışır): koşulu
+  // sağlayan (açık "sadakat" sinyali) kampanyanın türü 'sadakat'a sabitlenir.
+  if (isLoyaltyProgram(c)) c.type = 'sadakat'
 }
 
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.

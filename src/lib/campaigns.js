@@ -11,6 +11,7 @@ export const CATEGORY_LABELS = {
 
 /** Kampanya türü etiketleri (UI'da çip olarak; 'diger' gösterilmez). */
 export const TYPE_LABELS = {
+  sadakat: 'Sadakat programı',
   cekilis: 'Çekiliş',
   'ek-katki': 'Ek katkı payı',
   indirim: 'İndirim',

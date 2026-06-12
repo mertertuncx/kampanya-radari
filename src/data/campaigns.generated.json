@@ -22,9 +22,10 @@
     "typeCounts": {
       "ek-katki": 12,
       "cekilis": 1,
-      "bonus": 5,
+      "bonus": 4,
+      "sadakat": 2,
       "diger": 4,
-      "hediye": 3,
+      "hediye": 2,
       "indirim": 3
     },
     "scannedCompanies": 11,
@@ -250,7 +251,7 @@
       "metric": "300.000 BolPuan",
       "name": "BES'ini HDI Fibaemeklilik'ten yaptıran BolBol üyeleri için Sadakat Hediyesi",
       "product": "BES",
-      "type": "bonus",
+      "type": "sadakat",
       "reward": "Her yıl 300.000 BolPuan'a varan Sadakat Hediyesi ve 2 adet Sabiha Gökçen Havalimanı (SAW) İç Hatlar Fast Track hediyesi",
       "action": "HDI Fibaemeklilik'ten BES sözleşmesi başlatmak",
       "startDate": "2025-07-01",
@@ -354,7 +355,7 @@
       "metric": "5000 BolPuan",
       "name": "HDI Fibaemeklilik’te Ağustos'a Özel Pegasus’tan 5000 BolPuan",
       "product": "BES",
-      "type": "hediye",
+      "type": "sadakat",
       "reward": "5000 BolPuan hoşgeldin hediyesi ve sözleşme devam ettiği sürece her ay fon büyüklüğünün %1'i kadar BolPuan sadakat hediyesi",
       "action": "HDI Fibaemeklilik'te Bireysel Emeklilik Sözleşmesi başlatmak"
     },

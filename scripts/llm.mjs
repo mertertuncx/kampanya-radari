@@ -340,7 +340,7 @@ SADECE verilen metinde AÇIKÇA geçen bilgileri kullan; hiçbir şey UYDURMA, v
 Şu JSON'u döndür (tüm değerler Türkçe):
 {"name":"...",        // kampanyanın temiz, okunur adı (en çok 80 karakter). Dosya-adı/teknik başlıkları düzelt.
  "product":"...",     // kampanyanın konu aldığı ürün: BES (Bireysel Emeklilik) mi yoksa Hayat Sigortası mı; varsa alt ürün (ör. "Çocuğa BES", "Birikimli Hayat")
- "type":"...",        // kampanya TÜRÜ — TAM olarak şu anahtarlardan birini seç: "cekilis" (çekiliş/kura/şans), "ek-katki" (ek katkı payı/katkı/devlet katkısı üstü), "indirim" (prim ya da ürün indirimi), "bonus" (Bonus/BonusFlaş/chip-para/puan), "hediye" (hediye/hediye çeki/tatil çeki/ürün hediyesi), "diger" (hiçbiri uymuyorsa)
+ "type":"...",        // kampanya TÜRÜ — TAM olarak şu anahtarlardan birini seç: "sadakat" (SADAKAT PROGRAMI: müşteri yararlanmak için sigorta ürünüyle ilgili YENİ bir finansal işlem yapmak ZORUNDA DEĞİL — yeni ürün satın alma / yeni sözleşme başlatma / prim artırma GEREKMEZ; mevcut müşteri olmak yeterli, ör. mevcut BES/poliçeyi sürdürene yinelenen sadakat ödülü/ayrıcalığı), "cekilis" (çekiliş/kura/şans), "ek-katki" (ek katkı payı/katkı/devlet katkısı üstü), "indirim" (prim ya da ürün indirimi), "bonus" (Bonus/BonusFlaş/chip-para/puan), "hediye" (hediye/hediye çeki/tatil çeki/ürün hediyesi), "diger" (hiçbiri uymuyorsa). ÖNEMLİ: Yararlanmak için yeni satın alma/sözleşme/ödeme/prim ŞARTI varsa "sadakat" SEÇME — başka uygun türü seç.
  "reward":"...",      // müşteriye sunulan ödül(ler) — NET, YALIN ve TAM bir cümle. EN ÇOK ~180 karakter; ASLA yarıda kalmasın / "..." ile bitmesin. KURAL: 4'ten fazla ödül kalemini TEK TEK SAYMA — en değerli 2-3 ödülü isimle ver, kalanını "ve toplam N ödül" / "ve N hediye daha" diye TOPLA (ör. "MacBook Air, iPhone 12 ve toplam 7 teknoloji ödülünden biri"). Kademeli ödülde aralığı + kademe sayısını yaz (ör. "Aylık katkıya göre 2.000-10.000 TL Bonus, 3 kademe"). Adet/model gibi ayrıntıları ATLA (sadece ödül adı). "4 farklı paketten biri" gibi içeriği belirsiz ifade YASAK. Tek ödülse kısa tut (ör. "2.500 TL hediye"). Yalnızca metinde AÇIKÇA geçenleri yaz; uydurma.
  "action":"...",      // KATILMAK için yapılması gereken TEK ana eylem. EMİR kipiyle, çok KISA (en çok 12 kelime). Yasal/koşul metnini ASLA aynen kopyalama; öz bir eyleme indir. İçinde TARİH, tutar veya oran gibi sayısal koşul YAZMA — yalnızca yapılacak eylemi yaz. Ör: "Yeni BES sözleşmesi açıp düzenli ödeme talimatı vermek"
  "summary":"...",     // kampanyayı 1 cümlede özetle (en çok 160 karakter)
@@ -384,7 +384,7 @@ export async function analyzeCampaign({ insurer, title, category, text }) {
 const OVERVIEW_SYSTEM = `Sen bir BES/hayat sigortası kampanya panosunun editörüsün.
 Sana güncel kampanyaların listesi ve bazı KESİN sayılar ("Veriler") verilecek. Türkçe, akıcı TEK paragraf yaz (3-5 cümle, en çok 620 karakter). Şunları MUTLAKA içer:
 - EN CÖMERT / en büyük ödülü veren kampanyayı ve şirketini (listeye dayan; ödülü kısaca belirt),
-- kampanya TÜRLERİNİN dağılımı (çekiliş, ek katkı, indirim, bonus/chip-para, hediye),
+- kampanya TÜRLERİNİN dağılımı (sadakat programı, çekiliş, ek katkı, indirim, bonus/chip-para, hediye),
 - öne çıkan şirketler ve "Veriler"deki sayılar: aktif kampanyalı firma sayısı, en çok kampanyalı firma, son 1 haftada başlayan ve önümüzdeki 1 haftada sonlanacak kampanya sayısı.
 "Veriler" bölümündeki sayıları AYNEN kullan; rakam uydurma, yatırım tavsiyesi verme.
 SADECE şu JSON: {"overview":"..."} — kod çiti veya ek açıklama yok.`
@@ -495,8 +495,17 @@ export function stripDates(s) {
 }
 
 // — Kampanya türü — analiz çıktısı bu anahtarlarla sınırlanır —
-const TYPES = new Set(['cekilis', 'ek-katki', 'indirim', 'bonus', 'hediye', 'diger'])
+const TYPES = new Set([
+  'sadakat',
+  'cekilis',
+  'ek-katki',
+  'indirim',
+  'bonus',
+  'hediye',
+  'diger',
+])
 const TYPE_LABEL = {
+  sadakat: 'Sadakat',
   cekilis: 'Çekiliş',
   'ek-katki': 'Ek katkı',
   indirim: 'İndirim',

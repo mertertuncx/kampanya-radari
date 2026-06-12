@@ -39,3 +39,20 @@ export function classify(title, slug, def = 'bes') {
   if (hasBes) return 'bes'
   return def
 }
+
+// "Sadakat programı" sezgiseli — DETERMİNİSTİK, LLM'siz de çalışır. Koşul:
+// müşteri yararlanmak için sigorta ürünüyle ilgili YENİ bir finansal işlem
+// (ürün satın alma / yeni sözleşme başlatma / prim artırma) yapmak zorunda
+// DEĞİL; mevcut müşteri olmak yeterli. Güvenli/keyword sinyal: metinde açıkça
+// "sadakat" geçmesi (ör. "Sadakat Hediyesi"). Nüanslı vakaları LLM
+// (analyzeCampaign — sadakat enum'u + prompt'taki koşul) karara bağlar; bu
+// sezgisel yalnız net vakayı yakalar (yanlış etiketleme yok). True → type='sadakat'.
+const LOYALTY = /sadakat/i
+/** @param {{title?:string,name?:string,reward?:string,summary?:string,highlights?:string[]}} c */
+export function isLoyaltyProgram(c) {
+  if (!c) return false
+  const hay = [c.title, c.name, c.reward, c.summary, ...(c.highlights || [])]
+    .filter(Boolean)
+    .join(' ')
+  return LOYALTY.test(hay)
+}
