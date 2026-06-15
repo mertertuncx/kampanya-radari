@@ -303,7 +303,7 @@ async function enrichDetail(c, source, onError = () => {}) {
 }
 
 // Genel özet için kesin (JS) sayıları hesaplar: firma/tür dağılımı, en çok
-// kampanyalı firma, son 1 haftada başlayan ve önümüzdeki 1 haftada bitecek.
+// kampanyalı firma, bu (takvim) ayda başlayan ve önümüzdeki 1 haftada bitecek.
 function computeOverviewFacts(list) {
   const today = new Date().toISOString().slice(0, 10)
   const shift = (days) => {
@@ -311,7 +311,7 @@ function computeOverviewFacts(list) {
     d.setUTCDate(d.getUTCDate() + days)
     return d.toISOString().slice(0, 10)
   }
-  const weekAgo = shift(-7)
+  const thisMonth = today.slice(0, 7)
   const weekAhead = shift(7)
   const counts = new Map()
   const typeCounts = {}
@@ -324,8 +324,8 @@ function computeOverviewFacts(list) {
   for (const [insurer, count] of counts) {
     if (!topInsurer || count > topInsurer.count) topInsurer = { insurer, count }
   }
-  const startedThisWeek = list.filter(
-    (c) => c.startDate && c.startDate >= weekAgo && c.startDate <= today,
+  const startedThisMonth = list.filter(
+    (c) => c.startDate && c.startDate.slice(0, 7) === thisMonth,
   ).length
   const endingThisWeek = list.filter(
     (c) => c.endDate && c.endDate >= today && c.endDate <= weekAhead,
@@ -334,7 +334,7 @@ function computeOverviewFacts(list) {
     companies: counts.size,
     companyNames: [...counts.keys()],
     topInsurer,
-    startedThisWeek,
+    startedThisMonth,
     endingThisWeek,
     typeCounts,
   }
@@ -608,7 +608,12 @@ async function main() {
     // Sadakat programları (kanal perk'i ya da açık "sadakat" sinyali) bilerek
     // dâhildir — perakende elemesine takılmaz (ürün-bağımsızlar).
     if (c.__perk || c.type === 'sadakat') return true
-    const text = `${c.title} ${c.reward || ''} ${c.summary || ''} ${c.product || ''}`
+    // Eleme kararı KAYNAK-TÜREVLİ metne dayanır (title/reward/summary/action);
+    // AI'nın `product` alanı BİLEREK hariç tutulur — yanlış doldurulduğunda
+    // ("Ferdi Kaza"/"sağlık" hediyesine "Hayat Sigortası" demek gibi) sahte bir
+    // hayat sinyali açık hayat-dışı (NONLIFE) elemesini iptal ediyordu. Katılım
+    // şartı (action) perakende/branş sinyalini taşır ("GAP'ten alışveriş").
+    const text = `${c.title} ${c.reward || ''} ${c.summary || ''} ${c.action || ''}`
     return classify(text, c.id, c.category) !== 'diger'
   })
   const postDropped = collected.length - refined.length

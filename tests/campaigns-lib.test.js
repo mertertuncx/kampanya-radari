@@ -84,6 +84,23 @@ describe('sortCampaigns(urgency) — kova sırası', () => {
   })
 })
 
+describe('sortCampaigns(start) — en son başlatılan üstte', () => {
+  const now = NOON('2026-06-15')
+  const may = camp({ id: 'may', startDate: '2026-05-04', endDate: '2026-08-20' })
+  const jun = camp({ id: 'jun', startDate: '2026-06-01', endDate: '2026-08-20' })
+  const jan = camp({ id: 'jan', startDate: '2026-01-01', endDate: '2026-08-20' })
+  const dateless = camp({ id: 'dateless' })
+  it('startDate azalan sırada; tarihsizler en sona', () => {
+    const ids = sortCampaigns([jan, dateless, jun, may], 'start', now).map((c) => c.id)
+    expect(ids).toEqual(['jun', 'may', 'jan', 'dateless'])
+  })
+  it('girdiyi değiştirmez (immutable)', () => {
+    const input = [jan, jun]
+    sortCampaigns(input, 'start', now)
+    expect(input.map((c) => c.id)).toEqual(['jan', 'jun'])
+  })
+})
+
 describe('searchCampaigns — Türkçe büyük/küçük harf', () => {
   const list = [camp({ reward: '2.500 TL indirim fırsatı' }), camp({ id: 'y', title: 'Başka' })]
   it("'İNDİRİM' sorgusu (noktalı İ) 'indirim' ödülünü bulur", () => {

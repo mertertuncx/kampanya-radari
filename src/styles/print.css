@@ -71,8 +71,12 @@
   }
   .ai-overview__text,
   .ai-overview__eyebrow,
-  .ai-overview__note {
+  .ai-overview__note,
+  .ai-overview__entity {
     color: #222 !important;
+  }
+  .ai-overview__num {
+    color: #0a6b63 !important;
   }
   .ai-overview__fact strong {
     color: #0a6b63 !important;

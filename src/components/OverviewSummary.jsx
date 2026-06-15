@@ -1,18 +1,87 @@
+import { useCountUp } from '../hooks/useCountUp.js'
+import { useInView } from '../hooks/useInView.js'
 import './OverviewSummary.css'
+
+const RE_SPECIAL = /[.*+?^${}()|[\]\\]/g
+const escapeRe = (s) => s.replace(RE_SPECIAL, '\\$&')
+
+// AI paragrafını taranabilir kılar: sayıları (teal/tabular) ve VERİDEN gelen
+// firma adlarını (koyu) vurgular. Yalnız SUNUM — metni değiştirmez, uydurmaz;
+// eşleşmeyen ifade olduğu gibi kalır. Firma listesi facts.companyNames'ten gelir
+// (hardcode yok). Sayı deseni Türkçe biçimi (binlik '.', ondalık ',') + opsiyonel
+// birim (TL/₺/mil/puan/%) kapsar.
+function emphasize(text, names) {
+  const safeNames = [...(names || [])]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRe)
+  const namePart = safeNames.length ? `(${safeNames.join('|')})` : ''
+  // Birim olarak yalnız para (TL/₺) iliştirilir — Türkçe'de apostrofla ek alır
+  // ("25.000 TL'ye"), bölünmez. "mil"/"puan" doğrudan ek aldığından ("mile",
+  // "puanı") birim sayılmaz; sayı tek başına vurgulanır, kelime bütün kalır.
+  const numPart = '(\\d[\\d.,]*(?:\\s?(?:TL|₺))?)'
+  const re = new RegExp([namePart, numPart].filter(Boolean).join('|'), 'g')
+
+  const parts = []
+  let last = 0
+  let key = 0
+  let m
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push(text.slice(last, m.index))
+    if (namePart && m[1] !== undefined) {
+      parts.push(
+        <b key={key++} className="ai-overview__entity">
+          {m[0]}
+        </b>,
+      )
+    } else {
+      parts.push(
+        <span key={key++} className="ai-overview__num tabular">
+          {m[0]}
+        </span>,
+      )
+    }
+    last = m.index + m[0].length
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return parts
+}
+
+// Tek künye — görünür alana girince 0→değer sayar (tabular, CLS yok;
+// reduced-motion'da anında). Saf sunum (useCountUp gerçek değere oturur).
+function CountFact({ value, label }) {
+  const [ref, shown] = useCountUp(value, { durationMs: 760 })
+  return (
+    <li className="ai-overview__fact">
+      <strong className="tabular" ref={ref}>
+        {shown}
+      </strong>
+      <span className="ai-overview__fact-label">{label}</span>
+    </li>
+  )
+}
 
 /**
  * Genel bakış paneli — editöryel tabela düzeni.
- * AI paragrafı (varsa) lead'dir; altında yalnız bu bileşene ÖZGÜ "bu hafta"
- * hareketi (başlayan/bitecek) yer alır. Firma sayısı / BES-Hayat dağılımı /
- * "En çok kampanya" Masthead'in Readout şeridinde yaşar — burada yinelenmez (tek kaynak).
+ * AI paragrafı (varsa) lead'dir; sayıları + firma adları otomatik vurgulanır
+ * (akıllı, taranabilir anlatı). Altında yalnız bu bileşene ÖZGÜ hareket (bu ay
+ * başlayan / bu hafta bitecek) künyeleri count-up ile sayar. Firma sayısı /
+ * BES-Hayat dağılımı / "En çok kampanya" Masthead'in Readout şeridinde yaşar —
+ * burada yinelenmez (tek kaynak). Panel görünür alana girince kademeli belirir.
  * LLM kapalıyken (text yok) panel ölmez: overviewFacts JS'te hesaplandığından
- * haftalık şerit nötr "Bu hafta" künyesiyle çizilmeye devam eder.
+ * hareket şeridi nötr "Bu hafta" künyesiyle çizilmeye devam eder.
  */
 export default function OverviewSummary({ text, count = 0, facts = null }) {
+  const [ref, inView] = useInView()
   if (!text && !facts) return null
 
   return (
-    <section className="ai-overview" aria-labelledby="ai-overview-eyebrow">
+    <section
+      className="ai-overview"
+      aria-labelledby="ai-overview-eyebrow"
+      ref={ref}
+      data-reveal={inView}
+    >
       <div className="container">
         <div className="ai-overview__panel">
           {/* Tabela künyesi: AI özetiyle "Yapay zekâ özeti", onsuz nötr "Bu hafta" */}
@@ -31,20 +100,18 @@ export default function OverviewSummary({ text, count = 0, facts = null }) {
             </p>
           </div>
 
-          {/* Lead — AI paragrafı önde (yalnızca varsa) */}
-          {text && <p className="ai-overview__text">{text}</p>}
+          {/* Lead — AI paragrafı önde, sayı/firma vurgulu (yalnızca varsa) */}
+          {text && (
+            <p className="ai-overview__text">
+              {emphasize(text, facts?.companyNames)}
+            </p>
+          )}
 
-          {/* Haftalık hareket — bu panelin tek özgün sayı katmanı */}
+          {/* Haftalık hareket — bu panelin tek özgün sayı katmanı (count-up) */}
           {facts && (
             <ul className="ai-overview__facts">
-              <li className="ai-overview__fact">
-                <strong className="tabular">{facts.startedThisWeek}</strong>
-                <span className="ai-overview__fact-label">bu hafta başladı</span>
-              </li>
-              <li className="ai-overview__fact">
-                <strong className="tabular">{facts.endingThisWeek}</strong>
-                <span className="ai-overview__fact-label">bu hafta bitiyor</span>
-              </li>
+              <CountFact value={facts.startedThisMonth ?? 0} label="bu ay başladı" />
+              <CountFact value={facts.endingThisWeek ?? 0} label="bu hafta bitiyor" />
             </ul>
           )}
 

@@ -56,7 +56,7 @@ export default function Toolbar({
   const activeCount = activeFilters.length
 
   return (
-    <section className="toolbar" aria-label="Kampanya araçları">
+    <section id="filtreler" className="toolbar" aria-label="Kampanya araçları">
       <div className="container toolbar__inner">
         {/* Birincil: altı çizili arama satırı */}
         <div className="toolbar__search">

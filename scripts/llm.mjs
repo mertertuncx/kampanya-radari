@@ -413,7 +413,7 @@ export async function summarizeOverview(campaigns, facts = {}) {
     facts.topInsurer
       ? `- En çok kampanyalı firma: ${facts.topInsurer.insurer} (${facts.topInsurer.count})`
       : '',
-    `- Son 1 haftada başlayan kampanya: ${facts.startedThisWeek ?? 0}`,
+    `- Bu ay başlayan kampanya: ${facts.startedThisMonth ?? 0}`,
     `- Önümüzdeki 1 haftada sonlanacak kampanya: ${facts.endingThisWeek ?? 0}`,
     typeLine ? `- Tür dağılımı: ${typeLine}` : '',
   ]

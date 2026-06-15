@@ -1,0 +1,218 @@
+/* ============================================================
+   Kapsam ağı — radarın izlediği şirketler duvarı. Her şirket bir
+   monogram düğümü: aktif kampanyalı = neon teal + canlı sayı,
+   izlemede = sönük. Görünür alana girince kademeli belirir; aktif
+   düğümler tıklanınca o şirkete filtreler. Tüm hareket RM'de söner.
+   ============================================================ */
+.coverage {
+  padding-block: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+}
+
+.coverage__head {
+  max-width: 60ch;
+  margin-bottom: clamp(1.1rem, 0.8rem + 1vw, 1.6rem);
+}
+.coverage__eyebrow {
+  color: var(--teal);
+  margin-bottom: 0.55rem;
+}
+.coverage__title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: var(--track-head);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+.coverage__lede {
+  margin-top: 0.6rem;
+  font-size: var(--text-base);
+  color: var(--text-dim);
+}
+.coverage__lede strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.coverage__lede-on {
+  color: var(--teal-bright);
+}
+
+/* ===== Düğüm ızgarası ===== */
+.coverage__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0.7rem;
+  list-style: none;
+  padding: 0;
+}
+.coverage__cell {
+  min-width: 0;
+}
+
+.node {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  transition: transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+/* İzlemedekiler geri çekilir (zeminden daha derin, soluk) */
+.node:not([data-active]) {
+  background: var(--bg);
+  border-color: color-mix(in oklch, var(--line), transparent 35%);
+}
+/* Aktif düğümün sol kenarında neon sinyal şeridi */
+.node[data-active]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(var(--teal-bright), var(--teal-deep));
+  box-shadow: var(--glow-teal);
+}
+
+/* Monogram rozeti */
+.node__mono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.node[data-active] .node__mono {
+  color: var(--teal-bright);
+  background: var(--teal-wash);
+  box-shadow: inset 0 0 0 1px oklch(80% 0.15 188 / 0.42), var(--glow-teal);
+}
+
+/* Gövde — ad + durum */
+.node__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+.node__name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node[data-active] .node__name {
+  color: var(--text);
+}
+.node__status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.32rem;
+}
+.node__count {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--teal-bright);
+}
+.node__count-label,
+.node__idle {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Durum noktası */
+.node__dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  align-self: start;
+  border-radius: 50%;
+  background: var(--line-bright);
+}
+.node__dot[data-active] {
+  background: var(--teal);
+  box-shadow: 0 0 8px 0 var(--teal);
+  animation: node-pulse 2.6s var(--ease) infinite;
+}
+
+/* Etkileşim — yalnız aktif (button) düğümler */
+button.node {
+  cursor: pointer;
+}
+button.node:hover {
+  transform: translateY(-2px);
+  background: var(--panel-hi);
+  border-color: var(--line-bright);
+  box-shadow: var(--shadow-2);
+}
+button.node:hover .node__mono {
+  box-shadow: inset 0 0 0 1px oklch(80% 0.15 188 / 0.6), var(--glow-teal);
+}
+button.node:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+button.node:active {
+  transform: translateY(0);
+}
+
+.coverage__foot {
+  margin-top: 1.1rem;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* ===== Reveal — görünür alana girince kademeli yükseliş ===== */
+.coverage[data-reveal='false'] .node {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.coverage[data-reveal='true'] .node {
+  animation: node-rise var(--dur) var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes node-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes node-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}

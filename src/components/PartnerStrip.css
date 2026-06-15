@@ -1,0 +1,141 @@
+/* ============================================================
+   İş birlikleri — kampanyalarda adı geçen partner firmalar. Küçük,
+   kompakt çip şeridi; her çip gerçek bir kampanyanın kaynağına
+   bağlanır. Renk semantiği korunur: etkileşim = teal (hover/focus),
+   partner türü yalnız mono etiketle ayrılır (dekoratif renk yok).
+   ============================================================ */
+.partners {
+  padding-block: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+}
+
+.partners__head {
+  max-width: 60ch;
+  margin-bottom: clamp(0.9rem, 0.7rem + 0.8vw, 1.3rem);
+}
+.partners__eyebrow {
+  color: var(--teal);
+  margin-bottom: 0.5rem;
+}
+.partners__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: var(--track-head);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+.partners__lede {
+  margin-top: 0.5rem;
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+/* ===== Çip şeridi ===== */
+.partners__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+}
+.partners__cell {
+  min-width: 0;
+}
+
+.partner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+/* Tür etiketi — küçük mono künye (dekoratif renk yok, yalnız ayraç). `.label`
+   yardımcısı KULLANILMAZ: onun text-faint rengi panel-2 üstünde küçük puntoda AA
+   kontrastını geçemiyordu (axe). Burada text-dim ile kendi içinde tanımlanır. */
+.partner__kind {
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.625rem;
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.partner__name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.partner__via {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.partner__via::before {
+  content: '·';
+  margin-right: 0.4rem;
+  color: var(--line-bright);
+}
+.partner__n {
+  font-size: var(--text-xs);
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* Etkileşim — kaynağa link */
+.partner[href] {
+  cursor: pointer;
+}
+.partner[href]:hover {
+  transform: translateY(-2px);
+  background: var(--panel-hi);
+  border-color: var(--line-bright);
+  box-shadow: var(--shadow-2);
+}
+.partner[href]:hover .partner__name {
+  color: var(--teal-bright);
+}
+.partner[href]:hover .partner__kind {
+  box-shadow: inset 0 0 0 1px var(--teal-wash);
+}
+.partner[href]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.partner[href]:active {
+  transform: translateY(0);
+}
+
+/* ===== Reveal — kademeli belirme (RM'de anında) ===== */
+.partners[data-reveal='false'] .partner {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.partners[data-reveal='true'] .partner {
+  animation: partner-rise var(--dur) var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+@keyframes partner-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

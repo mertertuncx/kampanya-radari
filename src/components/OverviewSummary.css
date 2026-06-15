@@ -60,8 +60,18 @@
   font-size: var(--text-lg);
   line-height: 1.5;
   font-weight: 400;
-  color: var(--text);
+  color: var(--text-dim);
   text-wrap: pretty;
+}
+/* Akıllı vurgu — sayılar teal/tabular, firma adları koyu; anlatı taranır */
+.ai-overview__num {
+  color: var(--teal-bright);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ai-overview__entity {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .ai-overview__facts {
@@ -102,4 +112,23 @@
   font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--text-faint);
+}
+
+/* ===== Reveal — görünür alana girince panel yumuşak yükselir (RM'de anında) ===== */
+.ai-overview[data-reveal='false'] .ai-overview__panel {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.ai-overview[data-reveal='true'] .ai-overview__panel {
+  animation: ai-overview-rise var(--dur) var(--ease-out-expo) both;
+}
+@keyframes ai-overview-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

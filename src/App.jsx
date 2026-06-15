@@ -29,6 +29,8 @@ import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import IntelDeck from './components/IntelDeck.jsx'
+import CoverageNetwork from './components/CoverageNetwork.jsx'
+import PartnerStrip from './components/PartnerStrip.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import ArchiveLedger from './components/ArchiveLedger.jsx'
@@ -101,8 +103,9 @@ export default function App() {
     () => filterByType(categoryScoped, effectiveType),
     [categoryScoped, effectiveType],
   )
+  // Varsayılan sıralama: başlangıç tarihi — en son başlatılan kampanya en üstte.
   const visible = useMemo(
-    () => sortCampaigns(typeScoped, 'urgency'),
+    () => sortCampaigns(typeScoped, 'start'),
     [typeScoped],
   )
 
@@ -204,6 +207,15 @@ export default function App() {
   const applyFilter = (v) => withTransition(() => setFilter(v))
   const applyInsurer = (v) => withTransition(() => setInsurer(v))
   const applyType = (v) => withTransition(() => setType(v))
+
+  // Kapsam ağındaki bir şirkete tıklayınca: o şirkete filtrele + filtre/sonuç
+  // bölgesine kaydır (kaydırma davranışı base.css'te RM'de otomatik/anında).
+  const selectInsurerFromNetwork = (name) => {
+    applyInsurer(name)
+    if (typeof document !== 'undefined') {
+      document.getElementById('filtreler')?.scrollIntoView({ block: 'start' })
+    }
+  }
   const reset = () =>
     withTransition(() => {
       setFilter(DEFAULTS.filter)
@@ -276,6 +288,11 @@ export default function App() {
         <Masthead stats={stats} isSampleData={isSampleData} />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
+        <CoverageNetwork
+          campaigns={campaigns}
+          onSelectInsurer={selectInsurerFromNetwork}
+        />
+        <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}
           insurers={insurers}

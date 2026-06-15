@@ -100,8 +100,24 @@ export function sortByUrgency(list, now = new Date()) {
   })
 }
 
-/** Sıralama seçenekleri — UI sırasını da belirler. */
+/**
+ * En son başlatılan kampanya en üstte (startDate DESC); başlangıç tarihi
+ * olmayanlar en sona. Girdiyi değiştirmez. Eşit tarihlerde girdi sırası korunur
+ * (Array.sort kararlıdır — generated JSON zaten insurerSlug/id'ye göre sıralı).
+ * @param {Array} list
+ * @returns {Array}
+ */
+export function sortByStart(list) {
+  return [...list].sort((a, b) => {
+    const at = a.startDate ? new Date(a.startDate).getTime() : -Infinity
+    const bt = b.startDate ? new Date(b.startDate).getTime() : -Infinity
+    return bt - at
+  })
+}
+
+/** Sıralama seçenekleri — UI sırasını da belirler. Varsayılan: başlangıç tarihi. */
 export const SORTS = [
+  { id: 'start', label: 'Başlangıç tarihi' },
   { id: 'urgency', label: 'Aciliyet' },
   { id: 'insurer', label: 'Şirket' },
   { id: 'ending', label: 'Bitişe yakın' },
@@ -126,13 +142,16 @@ export function searchCampaigns(list, query) {
 }
 
 /**
- * Verilen moda göre sıralar (immutable). 'urgency' | 'insurer' | 'ending'.
+ * Verilen moda göre sıralar (immutable). 'start' | 'urgency' | 'insurer' | 'ending'.
  * @param {Array} list
  * @param {string} mode
  * @param {Date} [now]
  * @returns {Array}
  */
 export function sortCampaigns(list, mode, now = new Date()) {
+  if (mode === 'start') {
+    return sortByStart(list)
+  }
   if (mode === 'insurer') {
     return [...list].sort((a, b) => a.insurer.localeCompare(b.insurer, 'tr'))
   }
