@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
-import { classify, isLoyaltyProgram } from './classify.mjs'
+import { classify, isLoyaltyProgram, refineBesHayat } from './classify.mjs'
 import { slugify, dedupeCampaigns, dedupeKey } from './dedupe.mjs'
 import {
   loadEnv,
@@ -237,6 +237,11 @@ async function llmAnalyze(c, source, text) {
     if (!c.startDate && ai.startDate) c.startDate = ai.startDate
     if (!c.endDate && ai.endDate) c.endDate = ai.endDate
   }
+  // Kategori düzeltmesi (bes↔hayat) — liste düzeyi LLM yalnız BAŞLIĞI gördüğü
+  // için belirsiz başlıkları yanlış sınıflar ("Bir Ay Bizden" → bes ama ürün
+  // Hayat Sigortası). Kaynak başlık+özetteki güçlü sinyalle düzeltilir (AI
+  // product DEĞİL). LLM kapalı/açık her iki modda da çalışır.
+  c.category = refineBesHayat(c.category, c.title, c.summary)
   // Sadakat override — LLM'den BAĞIMSIZ (anahtar olmasa da çalışır): koşulu
   // sağlayan (açık "sadakat" sinyali) kampanyanın türü 'sadakat'a sabitlenir.
   if (isLoyaltyProgram(c)) c.type = 'sadakat'

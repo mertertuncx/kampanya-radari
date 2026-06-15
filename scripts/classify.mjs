@@ -40,6 +40,31 @@ export function classify(title, slug, def = 'bes') {
   return def
 }
 
+// Zenginleştirme-SONRASI bes↔hayat düzeltmesi. Kategori liste düzeyinde yalnız
+// BAŞLIK+şirketten (LLM classifyBatch) belirlenir; "Bir Ay Bizden" gibi belirsiz
+// başlıklar yanlış sınıflanabilir ve sonraki adımlar düzeltmez. Kaynak metninde
+// (başlık + özet) GÜÇLÜ, ürün-düzeyi bir sinyal varsa kategoriyi düzeltir. AI
+// `product` alanı KULLANILMAZ (güvenilmez — yanlış "Hayat Sigortası" etiketleri
+// görüldü). Yalnız bes↔hayat çevirir; sadakat/diger'e dokunmaz, asla elemez.
+const HAYAT_PRODUCT = /hayat sigorta|ya[şs]am sigorta|prim iade|vefat|birikimli hayat/i
+const BES_PRODUCT = /\bbes\b|bireysel emeklilik|emeklilik plan|ek katk[ıi]|katk[ıi] pay[ıi]/i
+/**
+ * @param {'bes'|'hayat'|'sadakat'|'diger'} category
+ * @param {string} [title]
+ * @param {string} [summary]
+ * @returns {string} düzeltilmiş (ya da değişmemiş) kategori
+ */
+export function refineBesHayat(category, title, summary) {
+  if (category !== 'bes' && category !== 'hayat') return category
+  // "İ".toLowerCase() birleşik nokta üretir; "prim iade" eşleşmesini bozmasın.
+  const t = `${title || ''} ${summary || ''}`.toLowerCase().replace(/̇/g, '')
+  const h = HAYAT_PRODUCT.test(t)
+  const b = BES_PRODUCT.test(t)
+  if (h && !b) return 'hayat'
+  if (b && !h) return 'bes'
+  return category
+}
+
 // "Sadakat programı" sezgiseli — DETERMİNİSTİK, LLM'siz de çalışır. Koşul:
 // müşteri yararlanmak için sigorta ürünüyle ilgili YENİ bir finansal işlem
 // (ürün satın alma / yeni sözleşme başlatma / prim artırma) yapmak zorunda
