@@ -1,32 +1,23 @@
 import { useInView } from '../hooks/useInView.js'
-import { typesOf, insurersOf } from '../lib/campaigns.js'
+import { typesOf } from '../lib/campaigns.js'
 import './IntelDeck.css'
 
-// Tür → renk tonu (semantik değil, seri ayrımı: grafik okunurluğu)
-const TYPE_TONE = {
-  'ek-katki': 'teal',
-  bonus: 'violet',
-  indirim: 'coral',
-  cekilis: 'amber',
-  hediye: 'teal',
-  sadakat: 'violet',
-}
-
 /**
- * İstihbarat güvertesi — gerçek veriden iki data-viz paneli: kampanya türü
- * dağılımı + firma ligi. Barlar görünür alana girince @property --pct ile
- * gerçek interpolasyonlu çizilir (reduced-motion'da anında dolu). Yalnız
- * türetilebilir sayılar; lib helper'larıyla hesaplanır (uydurma yok).
+ * Sinyal dağılımı bandı — kampanyaların TÜR dağılımı (gerçek veriden, typesOf).
+ * Tam-en koyu bir band olarak çizilir (bordered-panel yığınını kırar; sayfa
+ * ritmi). Barlar görünür alana girince @property --pct ile gerçek interpolasyonla
+ * çizilir (RM'de anında dolu). Tek-ton teal seri (renk = semantik; tür ayrımı
+ * uzunlukla verilir, dekoratif renkle değil).
+ *
+ * NOT: Eski "firma ligi" paneli KALDIRILDI — firma sıralaması tek yetkili
+ * kaynak olarak CoverageNetwork'te yaşar (veri tekrarı giderildi).
  * @param {{ campaigns: Array }} props
  */
 export default function IntelDeck({ campaigns }) {
   const [ref, inView] = useInView()
   const types = [...typesOf(campaigns)].sort((a, b) => b.count - a.count)
-  const insurers = [...insurersOf(campaigns)].sort((a, b) => b.count - a.count)
-  if (types.length === 0 && insurers.length === 0) return null
-
-  const typeMax = Math.max(1, ...types.map((t) => t.count))
-  const insMax = Math.max(1, ...insurers.map((i) => i.count))
+  if (types.length === 0) return null
+  const max = Math.max(1, ...types.map((t) => t.count))
 
   return (
     <section
@@ -37,64 +28,24 @@ export default function IntelDeck({ campaigns }) {
     >
       <div className="container intel__inner">
         <h2 id="intel-kicker" className="intel__kicker label">
-          İstihbarat · sinyal dağılımı
+          Sinyal dağılımı · kampanya türü
         </h2>
-
-        <div className="intel__grid">
-          {types.length > 0 && (
-            <div className="intel__panel">
-              <p className="intel__panel-title label">Kampanya türü</p>
-              <ul className="bars">
-                {types.map((t, i) => (
-                  <li
-                    className="bar"
-                    key={t.id}
-                    style={{ '--bi': i }}
-                    data-tone={TYPE_TONE[t.id] ?? 'teal'}
-                  >
-                    <span className="bar__label" title={t.label}>
-                      {t.label}
-                    </span>
-                    <span className="bar__track">
-                      <span
-                        className="bar__fill"
-                        style={{ '--pct-to': Math.round((t.count / typeMax) * 100) }}
-                      />
-                    </span>
-                    <span className="bar__count tabular mono">{t.count}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {insurers.length > 0 && (
-            <div className="intel__panel">
-              <p className="intel__panel-title label">Kampanya sayısı</p>
-              <ul className="bars">
-                {insurers.map((ins, i) => (
-                  <li
-                    className="bar"
-                    key={ins.insurer}
-                    style={{ '--bi': i }}
-                    data-tone={i === 0 ? 'amber' : 'teal'}
-                  >
-                    <span className="bar__label" title={ins.insurer}>
-                      {ins.insurer}
-                    </span>
-                    <span className="bar__track">
-                      <span
-                        className="bar__fill"
-                        style={{ '--pct-to': Math.round((ins.count / insMax) * 100) }}
-                      />
-                    </span>
-                    <span className="bar__count tabular mono">{ins.count}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <ul className="intel__bars">
+          {types.map((t) => (
+            <li className="bar" key={t.id}>
+              <span className="bar__label" title={t.label}>
+                {t.label}
+              </span>
+              <span className="bar__track">
+                <span
+                  className="bar__fill"
+                  style={{ '--pct-to': Math.round((t.count / max) * 100) }}
+                />
+              </span>
+              <span className="bar__count tabular mono">{t.count}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

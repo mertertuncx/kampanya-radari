@@ -50,7 +50,11 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const status = getStatus(campaign)
   const heading = campaign.name || campaign.title
   const dateText = participationDates(campaign)
-  const hasMeta = Boolean(dateText || campaign.product || campaign.action)
+  const showType =
+    campaign.type &&
+    campaign.type !== 'diger' &&
+    campaign.type !== campaign.category
+  const hasMeta = Boolean(dateText || showType || campaign.product || campaign.action)
   const dur = durationProgress(campaign)
   const fresh = isNew(campaign)
   const undated = !campaign.startDate && !campaign.endDate
@@ -87,11 +91,6 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
               <span className="card__tag" data-cat={campaign.category}>
                 {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
               </span>
-              {campaign.type &&
-                campaign.type !== 'diger' &&
-                campaign.type !== campaign.category && (
-                  <span className="card__type mono">{TYPE_LABELS[campaign.type]}</span>
-                )}
               {fresh && (
                 <span className="card__new mono" aria-label="yeni kampanya">
                   YENİ
@@ -122,6 +121,12 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
             <div className="card__meta-row" data-kind="date">
               <dt className="mono">tarih</dt>
               <dd className="tabular">{dateText}</dd>
+            </div>
+          )}
+          {showType && (
+            <div className="card__meta-row">
+              <dt className="mono">tür</dt>
+              <dd>{TYPE_LABELS[campaign.type]}</dd>
             </div>
           )}
           {campaign.product && (

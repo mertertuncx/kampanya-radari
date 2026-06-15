@@ -16,7 +16,7 @@ export default function Header({ isSampleData, signalCount = null }) {
     const update = () => {
       raf = 0
       const y = window.scrollY
-      setScrolled(y > 8)
+      setScrolled(y > 2)
       const doc = document.documentElement
       const max = doc.scrollHeight - doc.clientHeight
       const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0

@@ -35,7 +35,7 @@
   transform-origin: left center;
   transform: scaleX(var(--scroll-progress, 0));
   opacity: 0;
-  transition: opacity var(--dur) var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
   pointer-events: none;
 }
 .site-header[data-scrolled='true'] .site-header__progress {

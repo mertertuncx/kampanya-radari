@@ -145,8 +145,8 @@
 .dial__label {
   position: absolute;
   font-family: var(--font-display);
-  font-size: clamp(0.7rem, 0.6rem + 0.35vw, 0.92rem);
-  font-weight: 500;
+  font-size: clamp(0.74rem, 0.62rem + 0.4vw, 0.92rem);
+  font-weight: 600;
   letter-spacing: 0.005em;
   white-space: nowrap;
   /* anlık parlaklık = max(flash, dinlenme); dinlenme aktif firmada --g·0.5 */
@@ -203,7 +203,8 @@
     inset: 26%;
   }
   .dial__label {
-    font-size: clamp(0.58rem, 0.46rem + 0.7vw, 0.72rem);
+    /* mobil min ~11px (eski 9.3px okunmuyordu) */
+    font-size: clamp(0.7rem, 0.5rem + 1vw, 0.8rem);
   }
   .dial__label-n {
     font-size: 0.62em;

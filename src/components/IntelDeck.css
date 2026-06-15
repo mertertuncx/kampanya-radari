@@ -1,43 +1,31 @@
 /* ============================================================
-   İstihbarat güvertesi — iki data-viz paneli (tür dağılımı + firma
-   ligi). Koyu paneller, mono sayılar, @property --pct ile çizilen
-   neon barlar. Çizim görünür alana girince; RM'de anında dolu.
+   Sinyal dağılımı bandı (IntelDeck) — kampanya türü dağılımı. Tam-en
+   koyu band: sayfa zemininden bir ton açık + üst/alt hairline → bordered
+   panel yığınını kırar (editöryel ritim). Tek-ton teal barlar, mono
+   sayılar; @property --pct ile çizim. RM'de anında dolu.
    ============================================================ */
 .intel {
-  padding-block: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  padding-block: clamp(2rem, 1.4rem + 2.5vw, 3.5rem);
+  /* sayfa --bg-deep; band bir ton açık + hairline → ayrı "zon" */
+  background: var(--bg);
+  border-block: 1px solid var(--line);
 }
 .intel__kicker {
-  color: var(--text-faint);
-  margin-bottom: 1rem;
+  color: var(--teal);
+  margin-bottom: clamp(1rem, 0.8rem + 0.6vw, 1.5rem);
 }
-.intel__grid {
+
+.intel__bars {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  gap: 0.75rem 2.5rem;
+  list-style: none;
+  padding: 0;
 }
 @media (min-width: 760px) {
-  .intel__grid {
+  .intel__bars {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.intel__panel {
-  background: var(--panel);
-  padding: clamp(1.1rem, 0.8rem + 1vw, 1.6rem);
-}
-.intel__panel-title {
-  color: var(--teal);
-  margin-bottom: 1rem;
-}
-
-.bars {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
 }
 
 .bar {
@@ -76,18 +64,6 @@
   background: var(--teal);
   box-shadow: 0 0 12px -2px var(--teal);
 }
-.bar[data-tone='violet'] .bar__fill {
-  background: var(--violet);
-  box-shadow: 0 0 12px -2px var(--violet);
-}
-.bar[data-tone='coral'] .bar__fill {
-  background: var(--coral);
-  box-shadow: var(--glow-coral);
-}
-.bar[data-tone='amber'] .bar__fill {
-  background: var(--amber);
-  box-shadow: var(--glow-amber);
-}
 
 .bar__count {
   font-size: var(--text-sm);
@@ -96,14 +72,14 @@
   text-align: right;
 }
 
-/* Çizim: görünür alana girince @property --pct 0→hedef (gerçek interpolasyon).
-   `both` → final genişlik tutulur; RM'de base.css anında son kareye çeker. */
+/* Çizim: görünür alana girince @property --pct 0→hedef. Tüm barlar birlikte
+   (tek gecikme — kümülatif stagger gürültüsü yok). RM'de base.css son kareye çeker. */
 .intel[data-reveal='false'] .bar__fill {
   --pct: 0;
 }
 .intel[data-reveal='true'] .bar__fill {
   animation: bar-draw var(--dur-slow) var(--ease) both;
-  animation-delay: calc(var(--bi, 0) * 60ms + 0.1s);
+  animation-delay: 0.1s;
 }
 @keyframes bar-draw {
   from {

@@ -126,8 +126,9 @@
   transform: translateY(8px);
 }
 .partners[data-reveal='true'] .partner {
+  /* Tek gecikme — çipler birlikte belirir (stagger ana ızgaraya ayrılır) */
   animation: partner-rise var(--dur) var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
+  animation-delay: 60ms;
 }
 @keyframes partner-rise {
   from {

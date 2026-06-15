@@ -96,7 +96,8 @@
   font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--text-faint);
+  /* text-dim: monogram panel-2 üstünde küçük punto; text-faint AA-small sınırında (~4.3) */
+  color: var(--text-dim);
   background: var(--panel-2);
   box-shadow: inset 0 0 0 1px var(--line);
   transition: color var(--dur-fast) var(--ease),
@@ -194,8 +195,10 @@ button.node:active {
   transform: translateY(10px);
 }
 .coverage[data-reveal='true'] .node {
+  /* Destek bölümü: tek gecikme, hepsi birlikte belirir (stagger yalnız ana
+     kampanya ızgarasına ayrılır — kümülatif scroll-stagger gürültüsünü önler). */
   animation: node-rise var(--dur) var(--ease-out-expo) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
+  animation-delay: 60ms;
 }
 @keyframes node-rise {
   from {

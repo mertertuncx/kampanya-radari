@@ -85,7 +85,17 @@ export default function Masthead({ stats, isSampleData }) {
               tone="amber"
             />
           )}
-          <Readout value={`${bes} / ${hayat}`} label="BES / Hayat" tone="split" />
+          <Readout
+            value={
+              <>
+                <span className="readout__bes">{bes}</span>
+                <span className="readout__split-sep"> / </span>
+                <span className="readout__hayat">{hayat}</span>
+              </>
+            }
+            label="BES / Hayat"
+            tone="split"
+          />
           {topInsurer && (
             <Readout
               value={topInsurer.insurer}

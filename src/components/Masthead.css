@@ -30,7 +30,7 @@
   border-radius: 50%;
   background: var(--teal);
   box-shadow: var(--glow-teal);
-  animation: mh-ping var(--dur-slow) var(--ease-spring-soft) both;
+  animation: mh-ping var(--dur-slow) var(--ease-out-expo) both;
 }
 .masthead__status-dot[data-sample='true'] {
   background: var(--amber);
@@ -50,16 +50,16 @@
   color: var(--text-faint);
 }
 .masthead__title {
-  font-size: var(--text-lg);
-  font-weight: 500;
-  line-height: 1.25;
-  color: var(--text-dim);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
   letter-spacing: var(--track-head);
-  max-inline-size: 30ch;
+  max-inline-size: 34ch;
   margin-inline: auto;
 }
 .masthead__title-accent {
-  color: var(--text);
+  color: var(--teal-bright);
   font-weight: 600;
 }
 
@@ -135,8 +135,16 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.readout[data-tone='split'] .readout__value {
-  color: var(--teal);
+/* BES / Hayat split — renk semantiği korunur (teal=BES, coral=Hayat) */
+.readout__bes {
+  color: var(--teal-bright);
+}
+.readout__hayat {
+  color: var(--coral-bright);
+}
+.readout__split-sep {
+  color: var(--text-faint);
+  font-weight: 400;
 }
 .readout__label {
   color: var(--text-faint);
