@@ -11,7 +11,19 @@
  * (tasarım sistemi: neon renkler semantiktir, partner türü için kullanılmaz).
  */
 export const PARTNERS = [
+  // Banka-partner kanalları (scripts/sources.js ile hizalı) — banka adı kampanya
+  // metninde geçtiğinde partner olarak listelenir. Kanal provenance'ı ayrıca her
+  // kartta `bankChannelOf` çipiyle gösterilir (src/lib/channels.js).
   { slug: 'akbank', name: 'Akbank', kind: 'Banka', match: /akbank/i },
+  { slug: 'is-bankasi', name: 'İş Bankası', kind: 'Banka', match: /iş bankası|isbank/i },
+  { slug: 'vakifbank', name: 'VakıfBank', kind: 'Banka', match: /vak[ıi]fbank/i },
+  { slug: 'teb', name: 'TEB', kind: 'Banka', match: /\bTEB\b/ },
+  {
+    slug: 'turkiye-finans',
+    name: 'Türkiye Finans',
+    kind: 'Banka',
+    match: /türkiye finans|turkiye finans/i,
+  },
   {
     slug: 'pegasus',
     name: 'Pegasus BolBol',

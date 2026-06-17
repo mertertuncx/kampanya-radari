@@ -7,6 +7,7 @@ import {
   isActive,
   isNew,
 } from '../lib/campaigns.js'
+import { bankChannelOf } from '../lib/channels.js'
 import { useInView } from '../hooks/useInView.js'
 import InsurerBadge from './InsurerBadge.jsx'
 import './CampaignCard.css'
@@ -59,6 +60,7 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const fresh = isNew(campaign)
   const undated = !campaign.startDate && !campaign.endDate
   const reward = campaign.reward || campaign.metric
+  const channel = bankChannelOf(campaign)
   const [ref, inView] = useInView()
   const indexLabel = String(index + 1).padStart(2, '0')
 
@@ -91,6 +93,14 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
               <span className="card__tag" data-cat={campaign.category}>
                 {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
               </span>
+              {channel && (
+                <span
+                  className="card__channel mono"
+                  title={`${channel} kampanya kanalında yayınlandı`}
+                >
+                  {channel} kanalı
+                </span>
+              )}
               {fresh && (
                 <span className="card__new mono" aria-label="yeni kampanya">
                   YENİ

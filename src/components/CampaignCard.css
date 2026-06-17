@@ -143,6 +143,18 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--glow-teal);
 }
+/* Banka-kanalı provenance çipi — kampanyanın sigortacının kendi sayfasında değil
+   bir banka hub'ında bulunduğunu şeffafça gösterir. Nötr/silik outline pill;
+   kategori etiketi ve YENİ rozetiyle yarışmaz. */
+.card__channel {
+  font-size: 0.66rem;
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-dim);
+  padding: 0.1em 0.5em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
 
 /* Durum — sağ üst mono; aktif teal, aciliyet amber */
 .card__status {

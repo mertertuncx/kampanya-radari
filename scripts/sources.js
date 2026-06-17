@@ -220,8 +220,12 @@ export const sources = [
       }),
   },
   {
-    insurer: 'BNP Paribas Cardif',
-    insurerSlug: 'bnp-cardif',
+    // insurerSlug TRACKED_INSURERS ('bnp-paribas-cardif') ile HİZALI olmalı —
+    // aksi halde kampanya çıksa bile radar/kapsam düğümü yanmaz (eski 'bnp-cardif'
+    // hiçbir TRACKED slug'ıyla eşleşmiyordu). Banka kanalı (TEB) de bu slug'ı
+    // kullanır → normKey dedupe ikisini aynı aile altında birleştirir.
+    insurer: 'BNP Paribas Cardif Emeklilik',
+    insurerSlug: 'bnp-paribas-cardif',
     defaultCategory: 'bes',
     url: 'https://www.bnpparibascardif.com.tr/cardif-dunyasi/kampanyalar',
     // Detay kartları JS ile yüklenir → headless.
@@ -288,6 +292,72 @@ export const sources = [
         match: /^\/kampanya-kosullari\/.+/i,
         indexPath: '/kampanya-kosullari',
         def: 'bes',
+      }),
+  },
+
+  // ————————————————————————————————————————————————————————————————
+  // BANKA-PARTNER kanalları (genişletilmiş): banka kampanya hub'larında
+  // yayınlanan BES/hayat kampanyaları. Her biri sigortacının TRACKED slug'ına
+  // maplenir → kendi sayfasıyla normKey dedupe ile birleşir, kartta banka host'u
+  // sourceName olarak görünür. titleMatch BES/hayat-dışı banka gürültüsünü
+  // KAYNAKTA keser. NOT (devlet sigortacı konsolidasyonu, 2020): Vakıf Emeklilik,
+  // Halk Hayat, Ziraat Hayat → "Türkiye Hayat ve Emeklilik"e birleşti; bu yüzden
+  // VakıfBank/Ziraat/Halkbank BES kampanyaları turkiye-hayat'a maplenir.
+  // ————————————————————————————————————————————————————————————————
+  {
+    // VakıfBank → Türkiye Hayat. Kampanya kartları JS-render (SPA) → headless.
+    // "prim iadeli hayat sigortası" + "sigorta taksit" kampanyaları doğrulandı.
+    insurer: 'Türkiye Hayat ve Emeklilik',
+    insurerSlug: 'turkiye-hayat',
+    label: 'Türkiye Hayat ← VakıfBank',
+    defaultCategory: 'hayat',
+    url: 'https://www.vakifbank.com.tr/tr/kampanyalar',
+    needsBrowser: true,
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.vakifbank.com.tr',
+        match: /^\/tr\/kampanyalar\/.+/i,
+        indexPath: '/tr/kampanyalar',
+        def: 'hayat',
+        titleMatch: /\bbes\b|bireysel emeklilik|hayat sigortas|prim iade|emeklilik/i,
+      }),
+  },
+  {
+    // TEB (BNP Paribas grubu) → BNP Paribas Cardif. SSR; hub 140+ karışık banka
+    // kampanyası listeler, titleMatch BES/sigorta dışını keser. "BES ödemelerine
+    // faizsiz taksit" kampanyası doğrulandı. Bu slug BNP'nin kendi kaynağıyla
+    // hizalı (yukarıda düzeltildi) → düğüm yanar + dedupe birleşir.
+    insurer: 'BNP Paribas Cardif Emeklilik',
+    insurerSlug: 'bnp-paribas-cardif',
+    label: 'BNP Paribas Cardif ← TEB',
+    defaultCategory: 'bes',
+    url: 'https://www.teb.com.tr/sizin-icin/kampanyalar/',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.teb.com.tr',
+        match: /^\/sizin-icin\/.+/i,
+        indexPath: '/sizin-icin/kampanyalar',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|cardif|hayat sigortas|emeklilik/i,
+      }),
+  },
+  {
+    // Türkiye Finans (katılım) → Bereket Emeklilik. SSR. Kampanyalar kategori
+    // sayfalarında; "Sigorta Kampanyaları" alt-sayfası doğrudan taranır (BES 650
+    // TL bonus kampanyası doğrulandı). Kategori-nav linkleri (X Kampanyaları)
+    // titleMatch'e takılmaz → elenir.
+    insurer: 'Bereket Emeklilik ve Hayat',
+    insurerSlug: 'bereket',
+    label: 'Bereket ← Türkiye Finans',
+    defaultCategory: 'bes',
+    url: 'https://www.turkiyefinans.com.tr/tr-tr/kampanyalar/Sayfalar/sigorta-kampanyalari.aspx',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.turkiyefinans.com.tr',
+        match: /^\/tr-tr\/kampanyalar\/sayfalar\/.+\.aspx/i,
+        indexPath: '/tr-tr/kampanyalar/sayfalar/sigorta-kampanyalari.aspx',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|prim iade|hayat sigortas|emeklilik plan|bereket/i,
       }),
   },
 ]
