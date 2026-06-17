@@ -31,9 +31,10 @@ function Readout({ value, label, sub, tone = 'default', count = false }) {
  *   stats: { active:number,total:number,endingSoon:number,companies:number,
  *     bes:number,hayat:number,topInsurer:object|null,topType:object|null,scanned:number|null },
  *   isSampleData: boolean,
+ *   onSelectInsurer?: (insurer:string)=>void,
  * }} props
  */
-export default function Masthead({ stats, isSampleData }) {
+export default function Masthead({ stats, isSampleData, onSelectInsurer }) {
   const {
     active,
     startedThisMonth,
@@ -67,7 +68,7 @@ export default function Masthead({ stats, isSampleData }) {
           </h1>
         </div>
 
-        <RadarDial count={active} />
+        <RadarDial count={active} onSelectInsurer={onSelectInsurer} />
 
         <div className="masthead__readouts">
           <Readout value={startedThisMonth} label="bu ay başladı" sub="yeni" count />

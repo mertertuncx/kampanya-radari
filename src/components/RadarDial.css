@@ -180,6 +180,42 @@
   color: var(--teal-bright);
   vertical-align: super;
 }
+
+/* Aktif firma etiketi = filtre tetikleyen buton. Görsel olarak düz metinle
+   aynı (font/renk/parlama miras); negatif margin padding'i nötrler → metin
+   tam aynı noktada, tıklama/hover alanı dışa taşar. pointer-events burada
+   geri açılır (liste seviyesinde kapalı). */
+.dial__label-btn {
+  display: inline-block;
+  margin: -0.2em -0.36em;
+  padding: 0.2em 0.36em;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color var(--dur-micro) var(--ease),
+    background-color var(--dur-micro) var(--ease),
+    transform var(--dur-micro) var(--ease);
+}
+.dial__label-btn:hover,
+.dial__label-btn:focus-visible {
+  color: var(--teal-bright);
+  background: oklch(80% 0.15 188 / 0.14);
+  filter: drop-shadow(0 0 10px oklch(85% 0.16 188 / 0.55));
+}
+.dial__label-btn:focus-visible {
+  outline: 2px solid var(--teal-bright);
+  outline-offset: 2px;
+}
+.dial__label-btn:active {
+  transform: scale(0.95);
+}
 @keyframes dial-flash {
   0% {
     --flash: 1;

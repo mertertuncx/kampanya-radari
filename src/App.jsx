@@ -208,9 +208,10 @@ export default function App() {
   const applyInsurer = (v) => withTransition(() => setInsurer(v))
   const applyType = (v) => withTransition(() => setType(v))
 
-  // Kapsam ağındaki bir şirkete tıklayınca: o şirkete filtrele + filtre/sonuç
-  // bölgesine kaydır (kaydırma davranışı base.css'te RM'de otomatik/anında).
-  const selectInsurerFromNetwork = (name) => {
+  // Radar kadranındaki veya Kapsam ağındaki bir şirkete tıklayınca: o şirkete
+  // filtrele + filtre/sonuç bölgesine kaydır (kaydırma davranışı base.css'te
+  // RM'de otomatik/anında).
+  const selectInsurer = (name) => {
     applyInsurer(name)
     if (typeof document !== 'undefined') {
       document.getElementById('filtreler')?.scrollIntoView({ block: 'start' })
@@ -285,13 +286,14 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead stats={stats} isSampleData={isSampleData} />
+        <Masthead
+          stats={stats}
+          isSampleData={isSampleData}
+          onSelectInsurer={selectInsurer}
+        />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
-        <CoverageNetwork
-          campaigns={campaigns}
-          onSelectInsurer={selectInsurerFromNetwork}
-        />
+        <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
         <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}
