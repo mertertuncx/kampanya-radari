@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-06-17T22:27:09.981Z",
+  "generatedAt": "2026-06-17T23:06:59.791Z",
   "count": 36,
   "enriched": 36,
   "overview": "BES ve hayat sigortası kampanyalarında bu ay 9 firma aktif rol alırken, Türkiye Hayat ve Emeklilik 10 kampanya ile en çok kampanya sunan firma oldu. Kampanyalar arasında \"Ek katkı\" türü 11 adetle öne çıkarken, \"Sadakat\" ve \"İndirim\" türleri de dikkat çekiyor. En yüksek değerli ödül, Anadolu Hayat Emeklilik'in \"Anında BES ile Anında Tatil Şansı!\" çekilişi ile sunulan 100.000 TL değerindeki Pazarama tatil çeki fırsatıdır. Bu ay 10 yeni kampanya başlamış olup, önümüzdeki 1 hafta içinde sona erecek bir kampanya bulunmamaktadır.",
@@ -38,8 +38,8 @@
       "sadakat": 8,
       "indirim": 4
     },
-    "scannedCompanies": 15,
-    "totalSources": 15
+    "scannedCompanies": 19,
+    "totalSources": 19
   },
   "campaigns": [
     {

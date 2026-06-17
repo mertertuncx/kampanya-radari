@@ -24,6 +24,11 @@ export const PARTNERS = [
     kind: 'Banka',
     match: /türkiye finans|turkiye finans/i,
   },
+  // İzleme kanalı bankaları (şu an kampanyasız; metinde geçerse görünür)
+  { slug: 'yapi-kredi', name: 'Yapı Kredi', kind: 'Banka', match: /yapı kredi|yapikredi/i },
+  { slug: 'ing', name: 'ING', kind: 'Banka', match: /\bING\b/ },
+  { slug: 'kuveyt-turk', name: 'Kuveyt Türk', kind: 'Banka', match: /kuveyt türk|kuveytturk/i },
+  { slug: 'fibabanka', name: 'Fibabanka', kind: 'Banka', match: /fibabanka/i },
   {
     slug: 'pegasus',
     name: 'Pegasus BolBol',

@@ -10,6 +10,13 @@ describe('bankChannelOf — banka-kanalı tespiti (sourceName host)', () => {
     expect(bankChannelOf({ sourceName: 'isbank.com.tr' })).toBe('İş Bankası')
   })
 
+  it('izleme kanalı bankalarını da tanır (ileride kampanya çıkınca çip hazır)', () => {
+    expect(bankChannelOf({ sourceName: 'yapikredi.com.tr' })).toBe('Yapı Kredi')
+    expect(bankChannelOf({ sourceName: 'ing.com.tr' })).toBe('ING')
+    expect(bankChannelOf({ sourceName: 'kuveytturk.com.tr' })).toBe('Kuveyt Türk')
+    expect(bankChannelOf({ sourceName: 'fibabanka.com.tr' })).toBe('Fibabanka')
+  })
+
   it('www. öneki ve büyük/küçük harf farkını tolere eder', () => {
     expect(bankChannelOf({ sourceName: 'www.teb.com.tr' })).toBe('TEB')
     expect(bankChannelOf({ sourceName: 'TEB.COM.TR' })).toBe('TEB')

@@ -14,6 +14,11 @@ const BANK_CHANNELS = {
   'vakifbank.com.tr': 'VakıfBank',
   'teb.com.tr': 'TEB',
   'turkiyefinans.com.tr': 'Türkiye Finans',
+  // İzleme kanalları — şu an kampanya yok ama çıkınca çip hazır olsun
+  'yapikredi.com.tr': 'Yapı Kredi',
+  'ing.com.tr': 'ING',
+  'kuveytturk.com.tr': 'Kuveyt Türk',
+  'fibabanka.com.tr': 'Fibabanka',
 }
 
 /**

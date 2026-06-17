@@ -360,6 +360,84 @@ export const sources = [
         titleMatch: /\bbes\b|bireysel emeklilik|prim iade|hayat sigortas|emeklilik plan|bereket/i,
       }),
   },
+
+  // ————————————————————————————————————————————————————————————————
+  // İZLEME kanalları — SSR hub'ı parse EDİLEBİLİR (linkler ham HTML'de) ama ŞU AN
+  // BES/hayat kampanyası YOK. DAR titleMatch ile bugün temiz 0 dönerler (yanlış
+  // pozitif yok); ileride bu bankalarda BES/hayat kampanyası çıkınca otomatik
+  // yakalanırlar. (Bilerek EKLENMEYENLER: Ziraat & QNB — kampanyalar JS-API'den
+  // render sonrası yüklenir, HTML'de yok; Halkbank — kampanyalar cross-host
+  // paraf.com.tr'de; HSBC — kampanya hub'ı 404. Bunlar ileride kampanya olsa da
+  // bu parser'la 0 döner; sayfa yapısı değişirse eklenir.)
+  // ————————————————————————————————————————————————————————————————
+  {
+    // Yapı Kredi → Allianz. insurer adı mevcut Allianz kaynağıyla ('Allianz
+    // Türkiye') aynı tutulur ki insurersOf'ta tek firmaya birleşsin (slug zaten
+    // 'allianz' ile dedupe). Hub sayfalı; YENİ kampanyalar 1. sayfada çıkar → yakalanır.
+    insurer: 'Allianz Türkiye',
+    insurerSlug: 'allianz',
+    label: 'Allianz ← Yapı Kredi',
+    defaultCategory: 'bes',
+    url: 'https://www.yapikredi.com.tr/kampanyalar/kategori/bireysel/',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.yapikredi.com.tr',
+        match: /^\/kampanyalar\/detay\/.+/i,
+        indexPath: '/kampanyalar/kategori/bireysel',
+        def: 'bes',
+        // Dar: "emekli maaş promosyonu" gibi perakendeyi DIŞLAR (bare "emeklilik" yok).
+        titleMatch: /\bbes\b|bireysel emeklilik|allianz/i,
+      }),
+  },
+  {
+    insurer: 'Allianz Türkiye',
+    insurerSlug: 'allianz',
+    label: 'Allianz ← ING',
+    defaultCategory: 'bes',
+    url: 'https://www.ing.com.tr/tr/sizin-icin/kampanyalar',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.ing.com.tr',
+        match: /^\/tr\/sizin-icin\/kampanyalar\/.+/i,
+        indexPath: '/tr/sizin-icin/kampanyalar',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik/i,
+      }),
+  },
+  {
+    // Kuveyt Türk (katılım) → Katılım Emeklilik (kendi hub'ı olmayan sigortacı;
+    // ilk kaynağı bu banka kanalı olur).
+    insurer: 'Katılım Emeklilik ve Hayat',
+    insurerSlug: 'katilim',
+    label: 'Katılım ← Kuveyt Türk',
+    defaultCategory: 'bes',
+    url: 'https://www.kuveytturk.com.tr/kampanyalar',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.kuveytturk.com.tr',
+        match: /^\/kampanyalar\/.+/i,
+        indexPath: '/kampanyalar',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|katılım emeklilik|emeklilik plan/i,
+      }),
+  },
+  {
+    // Fibabanka → HDI Fibaemeklilik. Sigorta-özel hub (perakende az) → görece
+    // geniş titleMatch güvenli. Şu an süresi dolmuş; yeni sigorta kampanyası yakalanır.
+    insurer: 'HDI Fibaemeklilik',
+    insurerSlug: 'hdi-fibaemeklilik',
+    label: 'HDI Fiba ← Fibabanka',
+    defaultCategory: 'bes',
+    url: 'https://www.fibabanka.com.tr/kampanyalar/guncel-ozel-kampanyalar/sigorta',
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.fibabanka.com.tr',
+        match: /^\/kampanyalar\/guncel-ozel-kampanyalar\/sigorta\/.+/i,
+        indexPath: '/kampanyalar/guncel-ozel-kampanyalar/sigorta',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|hayat sigortas|ek katkı/i,
+      }),
+  },
 ]
 
 export default sources
