@@ -380,14 +380,27 @@ export async function analyzeCampaign({ insurer, title, category, text }) {
   }
 }
 
-// — 3) Genel özet (tüm kampanyaları tek paragrafta değerlendirir) —
-const OVERVIEW_SYSTEM = `Sen bir BES/hayat sigortası kampanya panosunun editörüsün.
-Sana güncel kampanyaların listesi ve bazı KESİN sayılar ("Veriler") verilecek. Türkçe, akıcı TEK paragraf yaz (3-5 cümle, en çok 620 karakter). Şunları MUTLAKA içer:
-- EN CÖMERT / en büyük ödülü veren kampanyayı ve şirketini (listeye dayan; ödülü kısaca belirt),
-- kampanya TÜRLERİNİN dağılımı (sadakat programı, çekiliş, ek katkı, indirim, bonus/chip-para, hediye),
-- öne çıkan şirketler ve "Veriler"deki sayılar: aktif kampanyalı firma sayısı, en çok kampanyalı firma, son 1 haftada başlayan ve önümüzdeki 1 haftada sonlanacak kampanya sayısı.
-"Veriler" bölümündeki sayıları AYNEN kullan; rakam uydurma, yatırım tavsiyesi verme.
-SADECE şu JSON: {"overview":"..."} — kod çiti veya ek açıklama yok.`
+// — 3) Genel özet (tüm kampanyaları tek paragrafta değerlendiren editör) —
+// Tasarım notu: "en cömert ödül" iddiası ARTIK serbest değil — yalnız
+// "Veriler"deki ₺ tabanlı `topReward` satırına dayanır. Eski prompt LLM'e
+// ödülleri ham metin verip en büyük GÖRÜNEN sayıyı seçtiriyordu; sonuç birim
+// karışıklığıydı ("500.000 mil en cömert" — oysa mil/puan/% ₺ ile kıyaslanamaz).
+const OVERVIEW_SYSTEM = `Sen bir BES/hayat sigortası kampanya panosunun veri editörüsün. Görevin güncel kampanyaları KESİN sayılara dayanarak profesyonel, isabetli ve akıcı tek paragrafta değerlendirmek.
+
+Girdi: (1) "Veriler" — JS'te hesaplanmış KESİN sayılar; bunları AYNEN kullan, rakam UYDURMA. (2) Kampanya listesi — her satır: kategori/tür, şirket, ödül, bitiş.
+
+ÖDÜL KIYASI (en kritik kural):
+- "En yüksek / en cömert / en değerli ödül" derken YALNIZCA "Veriler"deki "En yüksek değerli ödül" satırını kullan; tutarı, şirketi ve kampanyayı AYNEN ondan al.
+- FARKLI BİRİMLER KIYASLANMAZ: mil, puan, chip-para, yüzde (%) gibi ödüller ₺ ile karşılaştırılamaz; sayısı büyük diye (ör. "500.000 mil") daha cömert DEĞİLDİR. Bir mil/puan/yüzde ödülünü ASLA "en yüksek/en cömert ödül" diye sunma.
+- "En yüksek değerli ödül: yok" yazıyorsa üstün ödül iddiası KURMA; tabloyu baskın türler ve öne çıkan şirketlerle anlat.
+- Ödülün NİTELİĞİNİ doğru ver: ödül satırında tür "çekiliş" ise "… çekilişi" de, garanti bir nakit ödül gibi sunma; "ek katkı"/"bonus" ise olduğu gibi belirt.
+
+PARAGRAF (Türkçe, 3-5 cümle, en çok 640 karakter):
+- en yüksek değerli ödülü doğru birim ve nitelikle ver,
+- kampanya TÜRLERİNİN dağılımını yorumla; hangi tür baskın söyle (ek katkı, sadakat programı, çekiliş, indirim, bonus/chip-para, hediye),
+- öne çıkan şirketleri ve "Veriler"deki sayıları (aktif kampanyalı firma, en çok kampanyalı firma, son 1 haftada başlayan, önümüzdeki 1 haftada sonlanan) doğal biçimde işle.
+
+Yatırım tavsiyesi verme. SADECE şu JSON: {"overview":"..."} — kod çiti, başlık veya ek açıklama yok.`
 
 /**
  * Tüm (devam eden) kampanyalar için yapısal bilgiler içeren tek paragraflık
@@ -408,11 +421,18 @@ export async function summarizeOverview(campaigns, facts = {}) {
   const typeLine = Object.entries(facts.typeCounts || {})
     .map(([k, v]) => `${TYPE_LABEL[k] || k}: ${v}`)
     .join(', ')
+  // En yüksek değerli ödül — KESİN, yalnız ₺ (mil/puan/% değil). LLM bu satırı
+  // AYNEN kullanır; üstün ödül iddiasının tek dayanağıdır (bkz. OVERVIEW_SYSTEM).
+  const tr = facts.topReward
+  const rewardLine = tr
+    ? `- En yüksek değerli ödül: ₺${new Intl.NumberFormat('tr-TR').format(tr.amount)} — ${tr.insurer} ("${tr.name}", tür: ${TYPE_LABEL[tr.type] || 'Diğer'})`
+    : '- En yüksek değerli ödül: yok (₺ tutarlı ödül bulunmuyor)'
   const factBlock = [
     `- Aktif kampanyalı firma sayısı: ${facts.companies ?? '-'}`,
     facts.topInsurer
       ? `- En çok kampanyalı firma: ${facts.topInsurer.insurer} (${facts.topInsurer.count})`
       : '',
+    rewardLine,
     `- Bu ay başlayan kampanya: ${facts.startedThisMonth ?? 0}`,
     `- Önümüzdeki 1 haftada sonlanacak kampanya: ${facts.endingThisWeek ?? 0}`,
     typeLine ? `- Tür dağılımı: ${typeLine}` : '',

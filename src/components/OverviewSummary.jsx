@@ -1,5 +1,6 @@
 import { useCountUp } from '../hooks/useCountUp.js'
 import { useInView } from '../hooks/useInView.js'
+import { TYPE_LABELS } from '../lib/campaigns.js'
 import './OverviewSummary.css'
 
 const RE_SPECIAL = /[.*+?^${}()|[\]\\]/g
@@ -61,6 +62,40 @@ function CountFact({ value, label }) {
   )
 }
 
+// Tür dağılımı — bu panelin TEKNİK katmanı: kampanya türlerinin payını KESİN
+// sayılarla (facts.typeCounts) okunur kılan mini yatay bar listesi. 'diger'
+// gizli (kart çipi kuralıyla aynı). Masthead yalnız tek "öne çıkan tür"ü
+// gösterir; buradaki tam dağılım yinelenme değil, tamamlayıcı okuma katmanıdır.
+// Bar derinliği scaleX ile (compositor-dostu) reveal'da büyür; etiket+sayı
+// gerçek metindir (bar aria-hidden) → ekran okuyucu için tam erişilebilir.
+function TypeDistribution({ typeCounts }) {
+  const rows = Object.entries(typeCounts || {})
+    .filter(([id]) => id !== 'diger')
+    .map(([id, count]) => ({ id, label: TYPE_LABELS[id] || id, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'tr'))
+  if (rows.length < 2) return null // tek tür "dağılım" sayılmaz
+  const max = Math.max(...rows.map((r) => r.count))
+  return (
+    <div className="ai-overview__dist">
+      <p className="ai-overview__dist-title label">Tür dağılımı</p>
+      <ul className="ai-overview__dist-list">
+        {rows.map((r) => (
+          <li key={r.id} className="ai-overview__dist-row">
+            <span className="ai-overview__dist-label">{r.label}</span>
+            <span className="ai-overview__dist-track" aria-hidden="true">
+              <span
+                className="ai-overview__dist-bar"
+                style={{ '--w': r.count / max }}
+              />
+            </span>
+            <span className="ai-overview__dist-count tabular">{r.count}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /**
  * Genel bakış paneli — editöryel tabela düzeni.
  * AI paragrafı (varsa) lead'dir; sayıları + firma adları otomatik vurgulanır
@@ -107,7 +142,10 @@ export default function OverviewSummary({ text, count = 0, facts = null }) {
             </p>
           )}
 
-          {/* Haftalık hareket — bu panelin tek özgün sayı katmanı (count-up) */}
+          {/* Teknik katman — kampanya türlerinin tam dağılımı (deterministik) */}
+          {facts?.typeCounts && <TypeDistribution typeCounts={facts.typeCounts} />}
+
+          {/* Haftalık hareket — count-up künyeler */}
           {facts && (
             <ul className="ai-overview__facts">
               <CountFact value={facts.startedThisMonth ?? 0} label="bu ay başladı" />

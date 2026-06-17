@@ -2,7 +2,7 @@
   "generatedAt": "2026-06-15T17:29:36.820Z",
   "count": 34,
   "enriched": 34,
-  "overview": "BES ve hayat sigortası kampanyaları panosunda, en cömert teklif Garanti BBVA Emeklilik'ten geliyor; BES Shop&Fly Mil Kampanyası ile 500.000 mile kadar ek mil yüklemesi hediye ediliyor. Kampanya türleri arasında ek katkı (12), sadakat programları (8), hediye (3), indirim (3), bonus/chip-para (2) ve çekiliş (2) öne çıkarken, diğer kategoride 4 kampanya bulunuyor. Toplamda 7 aktif kampanyalı firma arasında Türkiye Hayat ve Emeklilik, 9 kampanya ile en çok kampanyaya sahip firma olarak dikkat çekiyor. Son 1 haftada 10 yeni kampanya başlarken, önümüzdeki 1 haftada sona erecek kampanya bulunmuyor.",
+  "overview": "BES ve hayat sigortası kampanyalarında bu ay 7 farklı firma aktif olarak yer alırken, Türkiye Hayat ve Emeklilik 9 kampanya ile en çok kampanya sunan firma konumundadır. Kampanyalar arasında en yüksek değerli ödül, Anadolu Hayat Emeklilik'in \"Anında BES ile Anında Tatil Şansı!\" çekilişi ile sunulan 100.000 TL değerindeki Pazarama tatil çekidir. Kampanyaların tür dağılımına bakıldığında, 12 kampanya ile ek katkı türü baskınlığını korurken, sadakat programları 8 kampanya ile onu takip etmektedir. Bu ay 10 yeni kampanya başlamış olup, önümüzdeki 1 hafta içinde sona erecek bir kampanya bulunmamaktadır.",
   "overviewFacts": {
     "companies": 7,
     "companyNames": [
@@ -17,6 +17,13 @@
     "topInsurer": {
       "insurer": "Türkiye Hayat ve Emeklilik",
       "count": 9
+    },
+    "topReward": {
+      "insurer": "Anadolu Hayat Emeklilik",
+      "amount": 100000,
+      "name": "Anında BES ile Anında Tatil Şansı!",
+      "type": "cekilis",
+      "reward": "100.000 TL değerinde Pazarama tatil çeki"
     },
     "startedThisMonth": 10,
     "endingThisWeek": 0,

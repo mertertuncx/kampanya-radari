@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
 import { classify, isLoyaltyProgram, refineBesHayat } from './classify.mjs'
 import { slugify, dedupeCampaigns, dedupeKey } from './dedupe.mjs'
+import { computeOverviewFacts } from './overview.mjs'
 import {
   loadEnv,
   disableLLM,
@@ -307,43 +308,8 @@ async function enrichDetail(c, source, onError = () => {}) {
   return c
 }
 
-// Genel özet için kesin (JS) sayıları hesaplar: firma/tür dağılımı, en çok
-// kampanyalı firma, bu (takvim) ayda başlayan ve önümüzdeki 1 haftada bitecek.
-function computeOverviewFacts(list) {
-  const today = new Date().toISOString().slice(0, 10)
-  const shift = (days) => {
-    const d = new Date(today + 'T00:00:00Z')
-    d.setUTCDate(d.getUTCDate() + days)
-    return d.toISOString().slice(0, 10)
-  }
-  const thisMonth = today.slice(0, 7)
-  const weekAhead = shift(7)
-  const counts = new Map()
-  const typeCounts = {}
-  for (const c of list) {
-    counts.set(c.insurer, (counts.get(c.insurer) || 0) + 1)
-    const t = c.type || 'diger'
-    typeCounts[t] = (typeCounts[t] || 0) + 1
-  }
-  let topInsurer = null
-  for (const [insurer, count] of counts) {
-    if (!topInsurer || count > topInsurer.count) topInsurer = { insurer, count }
-  }
-  const startedThisMonth = list.filter(
-    (c) => c.startDate && c.startDate.slice(0, 7) === thisMonth,
-  ).length
-  const endingThisWeek = list.filter(
-    (c) => c.endDate && c.endDate >= today && c.endDate <= weekAhead,
-  ).length
-  return {
-    companies: counts.size,
-    companyNames: [...counts.keys()],
-    topInsurer,
-    startedThisMonth,
-    endingThisWeek,
-    typeCounts,
-  }
-}
+// (computeOverviewFacts → scripts/overview.mjs'e taşındı: saf/yan-etkisiz +
+// topReward ekli, özet-yenileme aracıyla paylaşılır, tests/'te pinli.)
 
 // (Yinelenen kampanya birleştirme mantığı scripts/dedupe.mjs'e taşındı —
 // saf, main() yan etkisiz, birim-test edilebilir modül.)
