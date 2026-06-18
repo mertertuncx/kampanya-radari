@@ -15,6 +15,7 @@
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dedupeKey } from './dedupe.mjs'
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 const DEFAULT_MODEL = 'google/gemini-2.5-flash'
@@ -333,6 +334,86 @@ export async function classifyBatch(items) {
     if (wrote) saveCache()
   }
   return result
+}
+
+// — 1b) Yinelenen tespiti (FARKLI sözcüklü AYNI kampanya) —
+// dedupe.mjs blockCandidates aday kümeleri verir; burada her küme için TUTUCU bir
+// "aynı kampanya mı?" sorulur. Verdict önbelleğe (dup| önekli) yazılır → koşudan
+// koşuya deterministik. Anahtarsız/--no-llm → boş döner (birleştirme atlanır).
+const DEDUPE_SCHEMA = {
+  type: 'object',
+  required: ['groups'],
+  additionalProperties: false,
+  properties: {
+    groups: { type: 'array', items: { type: 'array', items: { type: 'integer' } } },
+  },
+}
+
+const DEDUPE_SYSTEM = `Sen Türkiye sigorta/emeklilik kampanyalarında YİNELENENLERİ ayıklayan bir uzmansın. Sana AYNI sigortacının, ÖRTÜŞEN dönemdeki birkaç kampanyası numaralı verilir. Görevin: hangilerinin ASLINDA AYNI kampanya olduğunu (farklı kaynak/sözcük/etiketle ifade edilmiş) gruplamak.
+
+AYNI sayılma ölçütü (HEPSİ gerekli): aynı sigorta ÜRÜNÜ + aynı FAYDA/ödülün ÖZÜ + aynı DÖNEM. Başlık, sözcükler ve "tür" etiketi farklı olabilir — ör. "Bir Taksit Bizden" ile "Bir Ay Bizden", ya da tür "indirim" ile "hediye", ikisi de "bir aylık prim/taksit sigortacı tarafından karşılanır" özünü anlatıyorsa AYNIDIR.
+
+TUTUCU OL: Ürün ya da fayda/ödülün özü AÇIKÇA farklıysa AYRI bırak. Emin değilsen AYRI. Yanlış birleştirmek bir kampanyayı GİZLER — kaçırmaktan daha kötüdür.
+
+SADECE şu JSON: {"groups":[[0,1],[2]]} — her iç dizi AYNI kampanyaların sıra numaraları; tek başına olan kendi tek-elemanlı grubundadır. Her numara TAM BİR KEZ yer almalı.`
+
+const dupRecordLine = (c, i) => {
+  const dr = c.startDate || c.endDate ? `${c.startDate || '?'}→${c.endDate || '?'}` : 'tarihsiz'
+  const host = (c.sourceName || '').replace(/^www\./, '')
+  const reward = (c.reward || c.metric || '').slice(0, 120)
+  const summary = (c.summary || '').slice(0, 120)
+  return `${i}. [tür:${c.type || '-'}] "${c.name || c.title}" · ürün:${c.product || '-'} · ödül:${reward} · özet:${summary} · ${dr} · kaynak:${host}`
+}
+
+// Çıktı geçerli bölünme mü: 0..n-1 her indeks TAM BİR KEZ. Değilse birleştirme yok.
+function isValidPartition(groups, n) {
+  const flat = groups.flat()
+  if (flat.length !== n) return false
+  const set = new Set(flat)
+  if (set.size !== n) return false
+  for (let i = 0; i < n; i++) if (!set.has(i)) return false
+  return true
+}
+
+/**
+ * Aday kümelerini (blockCandidates çıktısı) tahkim eder; AYNI olduğu onaylanan
+ * kayıt gruplarını (≥2) döndürür. Her küme bağımsız önbelleklenir (sıralı
+ * dedupeKey'ler + model). applySemanticMerge'e (dedupe.mjs) verilir.
+ * @param {Array<Array<object>>} clusters
+ * @returns {Promise<Array<Array<object>>>}
+ */
+export async function sameCampaignBatch(clusters) {
+  if (!llmEnabled() || !clusters?.length) return []
+  const cache = loadCache()
+  const today = new Date().toISOString().slice(0, 10)
+  const sameGroups = []
+  let wrote = false
+  for (const cluster of clusters) {
+    if (!cluster || cluster.length < 2) continue
+    const cacheKey = `dup|${llmModel()}|${cluster.map((c) => dedupeKey(c)).sort().join('+')}`
+    let groups = cache[cacheKey]?.g
+    if (!Array.isArray(groups)) {
+      const lines = cluster.map((c, i) => dupRecordLine(c, i)).join('\n')
+      const out = await chatJSON(
+        DEDUPE_SYSTEM,
+        `Kampanyalar (aynı sigortacı, örtüşen dönem):\n${lines}`,
+        { maxTokens: 120 + cluster.length * 24, schema: DEDUPE_SCHEMA, schemaName: 'yinelenenler' },
+      )
+      const g = out?.groups
+      if (Array.isArray(g) && isValidPartition(g, cluster.length)) {
+        groups = g
+        cache[cacheKey] = { g, t: today }
+        wrote = true
+      } else {
+        groups = [] // geçersiz çıktı → güvenli taraf: birleştirme yok
+      }
+    }
+    for (const grp of groups) {
+      if (grp.length >= 2) sameGroups.push(grp.map((idx) => cluster[idx]).filter(Boolean))
+    }
+  }
+  if (wrote) saveCache()
+  return sameGroups
 }
 
 // — 2) Tam analiz (ad/ürün/ödül/aksiyon/tarih/özet/metrik) —

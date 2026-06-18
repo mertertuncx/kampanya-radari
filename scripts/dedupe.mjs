@@ -84,6 +84,101 @@ export function mergeInto(keep, drop) {
  *  id/sourceUrl'in aksine LLM salınımından ve belge seçiminden etkilenmez). */
 export const dedupeKey = (c) => `${familyOf(c.insurerSlug)}|${normalizeTitleKey(c.title)}`
 
+// ============================================================
+// Anlamsal ikinci geçiş — AYNI kampanyanın FARKLI sözcüklerle ifade edilmiş
+// ikilileri (ör. VakıfBank "Bir Taksit Bizden" = Türkiye Hayat "Bir Ay Bizden").
+// Başlık-bazlı dedupeKey bunları yakalayamaz (farklı başlık). Burada deterministik
+// BLOKLAMA aday kümeleri üretir; LLM tahkimi (llm.mjs sameCampaignBatch) hangilerinin
+// gerçekten aynı olduğunu söyler; applySemanticMerge mevcut merge mantığıyla birleştirir.
+// ============================================================
+
+const MS_DAY = 86_400_000
+const dateMs = (d) => (d ? Date.parse(`${d}T00:00:00Z`) : NaN)
+
+/** İki kaydın [startDate,endDate] aralıkları `dayTol` gün toleransla örtüşüyor mu.
+ *  En az birinde hiç tarih yoksa false (zayıf eşleşmeye blok açmayız). */
+export function datesOverlap(a, b, dayTol = 5) {
+  const as = dateMs(a.startDate ?? a.endDate)
+  const ae = dateMs(a.endDate ?? a.startDate)
+  const bs = dateMs(b.startDate ?? b.endDate)
+  const be = dateMs(b.endDate ?? b.startDate)
+  if (Number.isNaN(as) || Number.isNaN(bs)) return false
+  const tol = dayTol * MS_DAY
+  return as <= be + tol && bs <= ae + tol
+}
+
+/** Aday kümeleri: aynı `familyOf(insurerSlug)` + aynı `category` grubunda,
+ *  tarih-örtüşen (bağlı bileşen) ≥2 kayıt. LLM yalnız bu küçük kümeleri tahkim eder
+ *  (yanlış-pozitif + maliyet sınırlı). Saf. */
+export function blockCandidates(list, { dayTol = 5 } = {}) {
+  const groups = new Map()
+  for (const c of list) {
+    const k = `${familyOf(c.insurerSlug)}|${c.category}`
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k).push(c)
+  }
+  const clusters = []
+  for (const g of groups.values()) {
+    if (g.length < 2) continue
+    const seen = new Set()
+    for (let i = 0; i < g.length; i++) {
+      if (seen.has(i)) continue
+      const comp = [i]
+      seen.add(i)
+      for (let qi = 0; qi < comp.length; qi++) {
+        for (let v = 0; v < g.length; v++) {
+          if (!seen.has(v) && datesOverlap(g[comp[qi]], g[v], dayTol)) {
+            seen.add(v)
+            comp.push(v)
+          }
+        }
+      }
+      if (comp.length >= 2) clusters.push(comp.map((idx) => g[idx]))
+    }
+  }
+  return clusters
+}
+
+// Banka-kanalı host'ları — birleşmede sigortacının KENDİ sayfası (banka değil)
+// baz alınır ki resmî ad/başlık kalsın. src/lib/channels.js BANK_CHANNELS ile hizalı.
+const BANK_HOSTS = new Set([
+  'akbank.com', 'isbank.com.tr', 'vakifbank.com.tr', 'teb.com.tr',
+  'turkiyefinans.com.tr', 'yapikredi.com.tr', 'ing.com.tr', 'kuveytturk.com.tr',
+  'fibabanka.com.tr', 'ziraatbank.com.tr', 'qnb.com.tr', 'paraf.com.tr',
+])
+const isBankChannel = (c) => BANK_HOSTS.has((c.sourceName || '').replace(/^www\./, ''))
+
+// Birleşmede baz kayıt sırası: kanonik şirket → sigortacının kendi sayfası → en dolu.
+function mergeRankCmp(a, b) {
+  const ac = isCanonicalInsurer(a.insurerSlug) ? 1 : 0
+  const bc = isCanonicalInsurer(b.insurerSlug) ? 1 : 0
+  if (ac !== bc) return bc - ac
+  const ao = isBankChannel(a) ? 0 : 1
+  const bo = isBankChannel(b) ? 0 : 1
+  if (ao !== bo) return bo - ao
+  return completenessScore(b) - completenessScore(a)
+}
+
+/** LLM'in AYNI olduğunu onayladığı kayıt gruplarını (`sameGroups`: kayıt dizileri)
+ *  birleştirir; baz kaydı mergeRankCmp seçer, gerisini mergeInto ile doldurur.
+ *  Listeden birleşenleri çıkarır. Saf (keep'i yerinde değiştirir, build bağlamı). */
+export function applySemanticMerge(list, sameGroups) {
+  const drop = new Set()
+  let removed = 0
+  for (const group of sameGroups || []) {
+    const uniq = [...new Set(group)].filter(Boolean)
+    if (uniq.length < 2) continue
+    const [keep, ...rest] = [...uniq].sort(mergeRankCmp)
+    for (const d of rest) {
+      mergeInto(keep, d)
+      drop.add(d)
+    }
+    removed += rest.length
+  }
+  if (!removed) return { list, removed: 0 }
+  return { list: list.filter((c) => !drop.has(c)), removed }
+}
+
 // Aynı şirket ailesi + normalleştirilmiş başlık anahtarına sahip kayıtları birleştirir.
 export function dedupeCampaigns(list) {
   const groups = new Map()

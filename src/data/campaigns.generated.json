@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-06-18T11:23:43.976Z",
+  "generatedAt": "2026-06-18T12:19:26.065Z",
   "count": 37,
-  "enriched": 37,
-  "overview": "BES ve hayat sigortası sektöründe 9 firma aktif kampanya sunarken, Türkiye Hayat ve Emeklilik 10 kampanya ile en çok kampanyaya sahip firma konumundadır. En yüksek değerli ödül, Garanti BBVA Emeklilik'in \"BES Shop&Fly Mil Kampanyası\" ile sunulan 1.000.000 TL değerindeki hediye mildir. Kampanyaların tür dağılımına bakıldığında, \"Ek katkı\" türündeki kampanyalar 10 adet ile öne çıkarken, \"Hediye\" ve \"Sadakat\" kampanyaları da sırasıyla 6 ve 7 adetle önemli yer tutmaktadır. Bu ay 12 yeni kampanya başlamış olup, önümüzdeki 1 haftada sona erecek kampanya bulunmamaktadır.",
+  "enriched": 35,
+  "overview": "Güncel kampanyalar arasında en yüksek değerli ödül, Garanti BBVA Emeklilik'in \"BES Shop&Fly Mil Kampanyası\" ile sunduğu 1.000.000 TL değerindeki mildir. Kampanyaların tür dağılımına bakıldığında, \"Diğer\" kategorisi 10 kampanya ile öne çıkarken, ek katkı ve sadakat programları da sırasıyla 8 ve 7 kampanya ile önemli yer tutmaktadır. Toplamda 9 aktif kampanyalı firma bulunmakta olup, Türkiye Hayat ve Emeklilik 9 kampanya ile en çok kampanya sunan firma konumundadır. Bu ay 11 yeni kampanya başlamış olup, önümüzdeki 1 hafta içinde sona erecek kampanya bulunmamaktadır.",
   "overviewFacts": {
     "companies": 9,
     "companyNames": [
@@ -18,7 +18,7 @@
     ],
     "topInsurer": {
       "insurer": "Türkiye Hayat ve Emeklilik",
-      "count": 10
+      "count": 9
     },
     "topReward": {
       "insurer": "Garanti BBVA Emeklilik",
@@ -27,16 +27,16 @@
       "type": "hediye",
       "reward": "Shop&Fly bireysel kredi kartına 200.000 TL-499.999 TL için 100.000 ek Mil, 500.000 TL-999.999 TL için 250.000 ek Mil, 1.000.000 TL ve üzeri için 500.000 ek Mil"
     },
-    "startedThisMonth": 12,
+    "startedThisMonth": 11,
     "endingThisWeek": 0,
     "typeCounts": {
-      "hediye": 6,
-      "ek-katki": 10,
+      "diger": 10,
       "cekilis": 2,
-      "bonus": 4,
-      "diger": 5,
+      "ek-katki": 8,
+      "bonus": 3,
+      "hediye": 5,
       "sadakat": 7,
-      "indirim": 3
+      "indirim": 2
     },
     "scannedCompanies": 22,
     "totalSources": 22
@@ -50,15 +50,10 @@
       "title": "Akbankli Kadin Platformuna Ozel Beste İade Firsati",
       "sourceUrl": "https://www.akbank.com/kampanyalar/akbankli-kadin-platformuna-ozel-beste-iade-firsati",
       "sourceName": "akbank.com",
-      "summary": "Akbank Mobil'den Akbanklı Kadınlar Platformuna gelip 1.500 TL ve üzeri BES başlatanlara yıllık 3.000 TL katkı payı iadesi fırsatı sunuluyor.",
+      "summary": "Mobilden Akbanklı Kadın Platformuna gelip 1.500 TL ve üzeri tutarda Bireysel Emeklilik Sözleşmesi başlatan müşterilere aylık 250 TL, yıllık toplamda 3.000 TL katkı payı iadesi fırsatı!",
       "startDate": "2026-03-15",
       "endDate": "2027-02-28",
       "metric": "1.500 TL",
-      "name": "Akbanklı Kadın Platformuna Özel BES'te İade Fırsatı",
-      "product": "BES",
-      "type": "hediye",
-      "reward": "Aylık 250 TL, yıllık toplamda 3.000 TL katkı payı iadesi",
-      "action": "Akbank Mobil'den Akbanklı Kadınlar Platformuna gelip 1.500 TL ve üzeri tutarda Bireysel Emeklilik Sözleşmesi başlatmak",
       "firstSeen": "2026-03-15"
     },
     {
@@ -71,14 +66,19 @@
       "sourceName": "agesa.com.tr",
       "startDate": "2026-06-01",
       "endDate": "2026-06-30",
-      "metric": "3.000 TL",
-      "name": "Çocuklarınıza Karne Hediyesi AgeSA’dan!",
-      "product": "Çocuğuma BES",
-      "type": "ek-katki",
-      "reward": "3.000 TL ek katkı payı",
-      "action": "AgeSA Mobil'den minimum 3.000 TL katkı payı ile Çocuğuma BES yatırmak",
-      "summary": "AgeSA Mobil'den 18 yaş altı çocuğunuz için minimum 3.000 TL katkı payı ile BES başlattığınızda 3.000 TL ek katkı payı kazanın.",
       "firstSeen": "2026-06-01"
+    },
+    {
+      "id": "agesa-tss-ve-bes-alan-akbanklilara-chip-para-kampanyasi",
+      "insurer": "AgeSA Hayat ve Emeklilik",
+      "insurerSlug": "agesa",
+      "category": "bes",
+      "title": "Tss Ve Bes Alan Akbanklilara Chip Para Kampanyasi",
+      "sourceUrl": "https://www.akbank.com/kampanyalar/tss-ve-bes-alan-akbanklilara-chip-para-kampanyasi",
+      "sourceName": "akbank.com",
+      "summary": "TSS ve 2.000 TL ve üzeri katkı payıyla BES başlatanlara 2.000 TL chip-para hediye.",
+      "metric": "2.000 TL",
+      "firstSeen": "2026-06-17"
     },
     {
       "id": "anadolu-hayat-aninda-bes-ile-aninda-tatil-sansi",
@@ -258,12 +258,12 @@
       "sourceUrl": "https://www.garantibbvaemeklilik.com.tr/content/dam/gewebsite/documents/2026/cocuklara-bes-bes-haziran-temmuz-kampanyasi.pdf",
       "sourceName": "garantibbvaemeklilik.com.tr",
       "metric": "3.000 TL",
-      "name": "BES ve Çocuklara BES Kampanyası (Haziran - Temmuz 2026)",
-      "product": "BES veya Çocuklara BES",
+      "name": "BES ve Çocuklara BES Kampanyası",
+      "product": "BES, Çocuklara BES",
       "type": "cekilis",
-      "reward": "3 kişiye Apple MacBook Pro ve 5 kişiye iPhone 17 Pro 256 GB",
-      "action": "Yeni BES veya Çocuklara BES başlatmak ya da mevcut sözleşmede katkı payı artışı yapmak",
-      "summary": "Haziran-Temmuz 2026 tarihleri arasında Garanti BBVA Mobil veya Emeklilik Mobil üzerinden BES başlatan veya katkı payı artıranlar çekilişle MacBook Pro veya iPhone 17 Pro kazanıyor.",
+      "reward": "3 kişiye Apple MacBook Pro, 5 kişiye iPhone 17 Pro 256 GB",
+      "action": "Yeni BES sözleşmesi başlatmak veya mevcut sözleşmeye katkı payı artışı yapmak",
+      "summary": "Aylık minimum 3.000 TL ve katları ile BES veya Çocuklara BES başlatanlar ya da mevcut sözleşmesinde katkı payı artışı yapanlar çekiliş hakkı kazanıyor.",
       "startDate": "2026-06-15",
       "endDate": "2026-07-31",
       "firstSeen": "2026-06-14"
@@ -419,14 +419,6 @@
       "sourceUrl": "https://www.metlife.com.tr/kampanya-kosullari/BES-EKP-Kampanyasi-2026/",
       "sourceName": "metlife.com.tr",
       "metric": "%10",
-      "name": "BES Sözleşmesine +%10 Ek Katkı Payı MetLife'tan",
-      "product": "BES",
-      "type": "ek-katki",
-      "reward": "Yeni BES hesabına %20 Devlet Katkısı üzerine ek %10 katkı payı",
-      "action": "Dijital kanallardan yeni Bireysel Emeklilik Sözleşmesi başlatmak",
-      "summary": "Yeni BES sözleşmesi başlatan müşterilere %20 devlet katkısına ek %10 katkı payı fırsatı sunulmaktadır.",
-      "startDate": "2026-02-14",
-      "endDate": "2026-06-30",
       "firstSeen": "2026-02-14"
     },
     {
@@ -524,13 +516,9 @@
       "title": "Tahta App",
       "sourceUrl": "https://www.qnbsigorta.com.tr/ayricaliklar-kulubu/tahta-app-kampanyasi-mayis-2026",
       "sourceName": "qnbsigorta.com.tr",
-      "summary": "QNB Sigorta müşterileri, Tahta App eğitim paketlerinde %20 indirim kazanarak çocuklarının eğitimine destek olabilir.",
+      "summary": "Tahta APP’te %20 İndirim ile Çocuğunuzun Eğitimine Destek QNB Sigorta’da.",
       "metric": "%20",
-      "name": "Tahta App'te %20 İndirim ile Çocuğunuzun Eğitimine Destek",
       "type": "sadakat",
-      "reward": "Tahta App eğitim paketlerinde %20 indirim",
-      "action": "Tahta yazıp 2322'ye SMS göndermek",
-      "endDate": "2026-12-31",
       "firstSeen": "2026-06-12"
     },
     {
@@ -579,15 +567,15 @@
       "title": "BES Müşterilerine Özel Kampanya",
       "sourceUrl": "https://www.turkiyehayatemeklilik.com.tr/aktif-kampanyalar/bes-musterilerine-ozel-kampanya",
       "sourceName": "turkiyehayatemeklilik.com.tr",
-      "summary": "Türkiye Hayat Emeklilik BES müşterileri, Türkiye Sigorta'dan Kasko, Konut, Tamamlayıcı Sağlık ve Özel Sağlık Sigortası ürünlerinde %10 indirim ve 12 taksit imkanından yararlanabilir.",
+      "summary": "BES yaptırın, birikimleriniz artarken Kasko, Konut ve Sağlıkta indirim fırsatından yararlanın.",
       "startDate": "2026-01-01",
       "endDate": "2026-06-30",
       "metric": "%10",
-      "name": "BES Müşterilerine Özel Kampanya",
+      "reward": "Kasko, Konut, Tamamlayıcı Sağlık ve Özel Sağlık Sigortası ürünlerinde %10 indirim",
       "product": "BES",
+      "action": "Türkiye Hayat Emeklilik'te BES sözleşmesi bulundurmak veya yeni BES sözleşmesi başlatmak",
+      "name": "BES Müşterilerine Özel Kampanya",
       "type": "indirim",
-      "reward": "Türkiye Sigorta'dan yaptırılacak Kasko, Konut, Tamamlayıcı Sağlık ve Özel Sağlık Sigortası ürünlerinde %10 indirim ve 12 taksit imkanı",
-      "action": "Türkiye Hayat Emeklilik'te yürürlükte BES sözleşmesi olmak veya yeni BES sözleşmesi başlatmak",
       "firstSeen": "2026-01-01"
     },
     {
@@ -605,28 +593,9 @@
       "name": "Bir Ay Bizden Kampanyası",
       "product": "Prim İadeli Hayat Sigortası veya Yaşam Sigortası",
       "type": "hediye",
-      "reward": "Bir aylık prim ödemesi hediye",
+      "reward": "Bir aylık prim tutarı Türkiye Hayat Emeklilik tarafından karşılanacaktır.",
       "action": "Prim İadeli Hayat Sigortası veya Yaşam Sigortası satın almak",
       "firstSeen": "2026-05-11"
-    },
-    {
-      "id": "turkiye-hayat-bir-taksit-bizden-prim-i-adeli-hayat-sigortasi-kampanyasi",
-      "insurer": "Türkiye Hayat ve Emeklilik",
-      "insurerSlug": "turkiye-hayat",
-      "category": "hayat",
-      "title": "Bir Taksit Bizden Prim İadeli Hayat Sigortası Kampanyası",
-      "sourceUrl": "https://www.vakifbank.com.tr/tr/kampanyalar/bir-taksit-bizden-prim-iadeli-hayat-sigortasi-kampanyasi",
-      "sourceName": "vakifbank.com.tr",
-      "summary": "Prim İadeli Hayat Sigortası yaptıran ve ilk taksitini ödeyen müşterilerin bir aylık taksiti Türkiye Hayat Emeklilik tarafından karşılanacaktır.",
-      "startDate": "2026-05-12",
-      "endDate": "2026-06-30",
-      "metric": "Bir Taksit Bizden",
-      "name": "Bir Taksit Bizden Prim İadeli Hayat Sigortası Kampanyası",
-      "product": "Prim İadeli Hayat Sigortası",
-      "type": "indirim",
-      "reward": "Bir aylık prim tutarı Türkiye Hayat Emeklilik tarafından karşılanacaktır.",
-      "action": "Prim İadeli Hayat Sigortası yaptırıp ilk taksiti ödemek",
-      "firstSeen": "2026-06-17"
     },
     {
       "id": "turkiye-hayat-emeklilik-gelir-plani-kampanyasi",
@@ -643,7 +612,7 @@
       "name": "Emeklilik Gelir Planı Kampanyası",
       "product": "BES Emeklilik Gelir Planı",
       "type": "hediye",
-      "reward": "Kasko sigortasında %25 indirim, Konut sigortasında %50 indirim ve fon büyüklüğüne göre 10.000 TL veya 15.000 TL BES ek katkı payı hediyesi",
+      "reward": "Fon büyüklüğüne göre %25 Kasko indirimi, %50 Konut indirimi ve 10.000 TL veya 15.000 TL BES ek katkı payı hediyesi",
       "action": "Emeklilik Gelir Planlarından birine geçiş yapmak",
       "firstSeen": "2026-03-05"
     },
@@ -694,14 +663,6 @@
       "sourceUrl": "https://www.paraf.com.tr/tr/kampanyalar/diger-firsatlar/halkbank-dialogtan-turkiye-hayat-emeklilik-bireysel-emeklilik-sozlesmesi-baslatanlara-1500tlye-varan-parafpara.html",
       "sourceName": "paraf.com.tr",
       "metric": "1.500 TL",
-      "name": "Halkbank Dialog’tan Türkiye Hayat Emeklilik Bireysel Emeklilik sözleşmesi başlatanlara…",
-      "product": "BES",
-      "type": "bonus",
-      "reward": "Aylık katkı payı tutarına göre 1.000 TL, 1.250 TL veya 1.500 TL ParafPara",
-      "action": "Halkbank Çağrı Merkezi üzerinden Dialog BES veya 18 Yaş Altı BES planı başlatıp ilk katkı payı ödemesini yapmak",
-      "summary": "Halkbank Dialog'tan Türkiye Hayat Emeklilik BES sözleşmesi başlatanlara, aylık katkı payı tutarına göre 1.500 TL'ye varan ParafPara hediye ediliyor.",
-      "startDate": "2026-06-01",
-      "endDate": "2026-06-30",
       "firstSeen": "2026-06-18"
     },
     {
@@ -712,15 +673,15 @@
       "title": "Yarınlara Özel Karne Hediyesi Kampanyası",
       "sourceUrl": "https://www.turkiyehayatemeklilik.com.tr/aktif-kampanyalar/yarinlara-ozel-karne-hediyesi-kampanyasi",
       "sourceName": "turkiyehayatemeklilik.com.tr",
-      "summary": "18 Yaş Altı BES planı başlatanlara 3.500 TL ek katkı payı ve Ferdi Kaza Sigortası hediye ediliyor.",
+      "summary": "18 Yaş Altı BES Karne Kampanyası ile çocuğunuzun geleceğine yatırım yapın, 3.500 TL ek katkı payı ve özel avantajlardan yararlanın.",
       "startDate": "2026-06-01",
       "endDate": "2026-09-30",
       "metric": "3.500 TL",
-      "name": "Yarınlara Özel Karne Hediyesi Kampanyası",
-      "product": "18 Yaş Altı BES",
-      "type": "ek-katki",
       "reward": "3.500 TL ek katkı payı ve 200.000 TL teminatlı Ferdi Kaza Sigortası hediyesi",
+      "product": "18 Yaş Altı BES",
       "action": "Mobil uygulama veya internet sitesi üzerinden 18 Yaş Altı BES planı başlatmak",
+      "name": "Yarınlara Özel Karne Hediyesi Kampanyası",
+      "type": "ek-katki",
       "firstSeen": "2026-06-01"
     }
   ],

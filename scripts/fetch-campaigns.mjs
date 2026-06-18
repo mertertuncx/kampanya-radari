@@ -25,7 +25,13 @@ import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parseDateRange, pickSummary, pickMetric, bodyText } from './extract.mjs'
 import { classify, isLoyaltyProgram, refineBesHayat } from './classify.mjs'
-import { slugify, dedupeCampaigns, dedupeKey } from './dedupe.mjs'
+import {
+  slugify,
+  dedupeCampaigns,
+  dedupeKey,
+  blockCandidates,
+  applySemanticMerge,
+} from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
 import {
   loadEnv,
@@ -35,6 +41,7 @@ import {
   llmModel,
   classifyBatch,
   analyzeCampaign,
+  sameCampaignBatch,
   summarizeOverview,
 } from './llm.mjs'
 
@@ -597,8 +604,24 @@ async function main() {
     console.log(`(${postDropped} kampanya zenginleştirme sonrası hayat-dışı/perakende elendi)`)
 
   // Aynı kampanyanın birden çok belgesini (koşullar/legal/ek-fayda) birleştir.
-  const { list: unique, removed: dupes } = dedupeCampaigns(refined)
+  const { list: titleDeduped, removed: dupes } = dedupeCampaigns(refined)
   if (dupes) console.log(`(${dupes} yinelenen kampanya birleştirildi)`)
+
+  // Anlamsal ikinci geçiş — FARKLI sözcüklü AYNI kampanya (ör. VakıfBank "Bir
+  // Taksit Bizden" = Türkiye Hayat "Bir Ay Bizden"); başlık-dedupe yakalayamaz.
+  // Deterministik bloklama (aynı sigortacı+kategori+örtüşen tarih) → LLM tutucu
+  // tahkim → mevcut merge mantığı. LLM yoksa atlanır (regresyon yok).
+  let unique = titleDeduped
+  if (llmEnabled()) {
+    const clusters = blockCandidates(titleDeduped)
+    if (clusters.length) {
+      const sameGroups = await sameCampaignBatch(clusters)
+      const sem = applySemanticMerge(titleDeduped, sameGroups)
+      unique = sem.list
+      if (sem.removed)
+        console.log(`(${sem.removed} farklı-sözcüklü yinelenen kampanya LLM ile birleştirildi)`)
+    }
+  }
 
   // Bitiş tarihi GEÇMİŞ olanlar yayından çıkar ama ATILMAZ — arşive taşınır
   // (tarihsizler "devam ediyor" sayılır).

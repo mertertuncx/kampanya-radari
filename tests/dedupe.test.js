@@ -8,6 +8,9 @@ import {
   mergeInto,
   dedupeCampaigns,
   dedupeKey,
+  datesOverlap,
+  blockCandidates,
+  applySemanticMerge,
 } from '../scripts/dedupe.mjs'
 
 const camp = (over = {}) => ({
@@ -133,5 +136,81 @@ describe('dedupeKey — kararlılık', () => {
       camp({ insurerSlug: 'turkiye-sigorta', title: 'DijiBES Bonus Kampanyası Koşulları' }),
     )
     expect(k1).toBe(k2)
+  })
+})
+
+describe('datesOverlap — anlamsal bloklama için tarih örtüşmesi', () => {
+  it('örtüşen aralıklar true, ayrık false', () => {
+    const a = camp({ startDate: '2026-05-12', endDate: '2026-06-30' })
+    const b = camp({ startDate: '2026-05-11', endDate: '2026-06-30' })
+    expect(datesOverlap(a, b)).toBe(true)
+    const c = camp({ startDate: '2026-08-01', endDate: '2026-09-01' })
+    expect(datesOverlap(a, c)).toBe(false)
+  })
+  it('tolerans dahilinde komşu aralıklar örtüşür', () => {
+    const a = camp({ startDate: '2026-05-01', endDate: '2026-05-31' })
+    const b = camp({ startDate: '2026-06-03', endDate: '2026-06-30' }) // 3 gün boşluk, tol=5
+    expect(datesOverlap(a, b, 5)).toBe(true)
+    expect(datesOverlap(a, b, 1)).toBe(false)
+  })
+  it('en az birinde tarih yoksa false (zayıf eşleşmeye blok açılmaz)', () => {
+    const a = camp({ startDate: '2026-05-12', endDate: '2026-06-30' })
+    const b = camp({ startDate: undefined, endDate: undefined })
+    expect(datesOverlap(a, b)).toBe(false)
+  })
+})
+
+describe('blockCandidates — aday kümeler (sigortacı-aile + kategori + tarih)', () => {
+  it('aynı aile+kategori+örtüşen tarih → tek aday küme', () => {
+    const a = camp({ id: 'a', title: 'Bir Taksit Bizden', category: 'hayat', startDate: '2026-05-12', endDate: '2026-06-30' })
+    const b = camp({ id: 'b', title: 'Bir Ay Bizden', category: 'hayat', startDate: '2026-05-11', endDate: '2026-06-30' })
+    const clusters = blockCandidates([a, b])
+    expect(clusters).toHaveLength(1)
+    expect(clusters[0]).toHaveLength(2)
+  })
+  it('farklı kategori → aday değil', () => {
+    const a = camp({ id: 'a', category: 'bes', startDate: '2026-05-12', endDate: '2026-06-30' })
+    const b = camp({ id: 'b', category: 'hayat', startDate: '2026-05-11', endDate: '2026-06-30' })
+    expect(blockCandidates([a, b])).toHaveLength(0)
+  })
+  it('ayrık tarih → aday değil', () => {
+    const a = camp({ id: 'a', category: 'hayat', startDate: '2026-01-01', endDate: '2026-02-01' })
+    const b = camp({ id: 'b', category: 'hayat', startDate: '2026-08-01', endDate: '2026-09-01' })
+    expect(blockCandidates([a, b])).toHaveLength(0)
+  })
+  it('Türkiye Sigorta + Türkiye Hayat aynı aile → birlikte bloklanır', () => {
+    const a = camp({ id: 'a', insurerSlug: 'turkiye-sigorta', category: 'hayat', startDate: '2026-05-12', endDate: '2026-06-30' })
+    const b = camp({ id: 'b', insurerSlug: 'turkiye-hayat', category: 'hayat', startDate: '2026-05-11', endDate: '2026-06-30' })
+    expect(blockCandidates([a, b])).toHaveLength(1)
+  })
+})
+
+describe('applySemanticMerge — onaylanan aynı-grupları birleştir', () => {
+  const bankRec = camp({
+    id: 'vb', title: 'Bir Taksit Bizden Prim İadeli Hayat Sigortası Kampanyası',
+    category: 'hayat', type: 'indirim', sourceName: 'vakifbank.com.tr',
+    startDate: '2026-05-12', endDate: '2026-06-30', product: 'Prim İadeli Hayat Sigortası',
+    reward: 'Bir aylık prim tutarı Türkiye Hayat Emeklilik tarafından karşılanacaktır',
+  })
+  const ownRec = camp({
+    id: 'th', title: 'Bir Ay Bizden Kampanyası', category: 'hayat', type: 'hediye',
+    sourceName: 'turkiyehayatemeklilik.com.tr', startDate: '2026-05-11', endDate: '2026-06-30',
+    reward: 'Bir aylık prim ödemesi hediye',
+  })
+
+  it('iki kayıt tek karta birleşir; KENDİ-SAYFA (banka değil) kayıt baz alınır', () => {
+    const { list, removed } = applySemanticMerge([bankRec, ownRec], [[bankRec, ownRec]])
+    expect(removed).toBe(1)
+    expect(list).toHaveLength(1)
+    // resmî ad (kendi sayfası) hayatta kalır
+    expect(list[0].title).toBe('Bir Ay Bizden Kampanyası')
+    expect(list[0].sourceName).toBe('turkiyehayatemeklilik.com.tr')
+    // boş alan banka kaydından doldurulur (gap-fill, ezilmeden)
+    expect(list[0].product).toBe('Prim İadeli Hayat Sigortası')
+  })
+  it('grup yoksa/tek elemanlıysa liste değişmez', () => {
+    const r = applySemanticMerge([bankRec, ownRec], [[ownRec]])
+    expect(r.removed).toBe(0)
+    expect(r.list).toHaveLength(2)
   })
 })
