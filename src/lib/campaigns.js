@@ -271,19 +271,25 @@ export function durationProgress(campaign, now = new Date()) {
 }
 
 /**
- * Kampanya yeni mi? Öncelik build-time `firstSeen` damgasıdır (radarın
- * kampanyayı İLK gördüğü gün — tarihsiz "Güncel" kampanyalar da böylece
- * rozet alabilir); yoksa startDate'e düşer (örnek veri / eski payload).
- * Gelecek tarihli referans "yeni" sayılmaz.
- * @param {{firstSeen?: string, startDate?: string}} campaign
+ * Kampanya yeni mi? Ölçüt: kampanyanın `startDate`'i SON `days` gün içinde mi
+ * (yani son 1 hafta içinde BAŞLADI mı). Radarın kampanyayı ne zaman gördüğü
+ * (`firstSeen`) ARTIK rozeti etkilemez — yalnız RSS sıralamasında kullanılır.
+ * startDate yoksa "yeni" değildir; henüz başlamamış (gelecek tarihli) kampanya
+ * da "yeni" değildir (`diffDays >= 0`).
+ * @param {{startDate?: string}} campaign
  * @param {number} [days]
  * @param {Date} [now]
  * @returns {boolean}
  */
 export function isNew(campaign, days = 7, now = new Date()) {
-  const ref = campaign.firstSeen ?? campaign.startDate
+  const ref = campaign.startDate
   if (!ref) return false
-  const diffDays = (now.getTime() - new Date(ref).getTime()) / (1000 * 60 * 60 * 24)
+  const startMs = Date.parse(`${ref}T00:00:00Z`)
+  if (Number.isNaN(startMs)) return false
+  // Takvim-günü farkı (UTC gün başına indirilir) → saat-diliminden/öğlen kaymasından
+  // bağımsız, kararlı pencere: tam `days` gün önce başlayan da "yeni" sayılır.
+  const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const diffDays = (todayMs - startMs) / 86_400_000
   return diffDays >= 0 && diffDays <= days
 }
 

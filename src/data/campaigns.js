@@ -24,7 +24,8 @@
  * @property {string}            [startDate] ISO 8601 (varsa)
  * @property {string}            [endDate]   ISO 8601 (varsa)
  * @property {string}            [firstSeen] Radarın kampanyayı ilk gördüğü gün
- *   (build'de first-seen.json kaydından damgalanır; "Yeni" rozeti bundan türer)
+ *   (build'de first-seen.json kaydından damgalanır; RSS sıralamasını besler.
+ *   NOT: "Yeni" rozeti ARTIK bundan türemez — rozet startDate-son-7-gün ölçütüdür)
  * @property {string}            sourceUrl   Kampanyanın yayınlandığı sayfa (http/https)
  * @property {string}            sourceName  Kaynak sayfanın okunabilir adı
  * @property {string}            [fetchedAt] Yalnız ÖRNEK veride: derlenme anı.

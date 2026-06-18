@@ -160,25 +160,27 @@ describe('durationProgress', () => {
   })
 })
 
-describe('isNew — firstSeen önceliklidir', () => {
+describe('isNew — startDate son 7 günde mi (firstSeen ARTIK etkilemez)', () => {
   const now = NOON('2026-06-15')
   it('3 gün önce başlayan yeni', () => {
     expect(isNew(camp({ startDate: '2026-06-12' }), 7, now)).toBe(true)
   })
+  it('tam 7 gün önce başlayan hâlâ yeni (sınır dahil)', () => {
+    expect(isNew(camp({ startDate: '2026-06-08' }), 7, now)).toBe(true)
+  })
   it('10 gün önce başlayan yeni değil (varsayılan 7 gün)', () => {
     expect(isNew(camp({ startDate: '2026-06-05' }), 7, now)).toBe(false)
   })
-  it('gelecekte başlayacak yeni değil', () => {
+  it('gelecekte başlayacak yeni değil (henüz başlamadı)', () => {
     expect(isNew(camp({ startDate: '2026-06-20' }), 7, now)).toBe(false)
   })
-  it('TARİHSİZ kampanya firstSeen ile rozet alabilir (eski bug: asla alamazdı)', () => {
-    expect(isNew(camp({ firstSeen: '2026-06-13' }), 7, now)).toBe(true)
-  })
-  it('firstSeen startDate\'i ezer (eski kampanya radara yeni eklendiyse "Yeni")', () => {
-    expect(isNew(camp({ startDate: '2026-01-01', firstSeen: '2026-06-13' }), 7, now)).toBe(true)
-  })
-  it('eski firstSeen → yeni değil; ikisi de yoksa false', () => {
-    expect(isNew(camp({ firstSeen: '2026-05-01' }), 7, now)).toBe(false)
+  it('startDate YOKSA yeni değil (tarihsiz "Güncel" rozet almaz)', () => {
     expect(isNew(camp(), 7, now)).toBe(false)
+  })
+  it('firstSeen ARTIK rozeti etkilemez — yalnız startDate sayılır', () => {
+    // eski kampanya radara yeni eklendi (firstSeen yeni) ama startDate eski → YENİ DEĞİL
+    expect(isNew(camp({ startDate: '2026-01-01', firstSeen: '2026-06-13' }), 7, now)).toBe(false)
+    // tarihsiz ama firstSeen yeni → YENİ DEĞİL (eski davranışta true idi)
+    expect(isNew(camp({ firstSeen: '2026-06-13' }), 7, now)).toBe(false)
   })
 })
