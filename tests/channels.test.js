@@ -15,6 +15,13 @@ describe('bankChannelOf — banka-kanalı tespiti (sourceName host)', () => {
     expect(bankChannelOf({ sourceName: 'ing.com.tr' })).toBe('ING')
     expect(bankChannelOf({ sourceName: 'kuveytturk.com.tr' })).toBe('Kuveyt Türk')
     expect(bankChannelOf({ sourceName: 'fibabanka.com.tr' })).toBe('Fibabanka')
+    expect(bankChannelOf({ sourceName: 'ziraatbank.com.tr' })).toBe('Ziraat')
+    expect(bankChannelOf({ sourceName: 'qnb.com.tr' })).toBe('QNB')
+  })
+
+  it('Paraf, Halkbank kanalı olarak gösterilir (kart markası)', () => {
+    expect(bankChannelOf({ sourceName: 'paraf.com.tr' })).toBe('Halkbank')
+    expect(bankChannelOf({ sourceName: 'www.paraf.com.tr' })).toBe('Halkbank')
   })
 
   it('www. öneki ve büyük/küçük harf farkını tolere eder', () => {

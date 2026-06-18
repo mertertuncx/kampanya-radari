@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-06-17T23:06:59.791Z",
-  "count": 36,
-  "enriched": 36,
-  "overview": "BES ve hayat sigortası kampanyalarında bu ay 9 firma aktif rol alırken, Türkiye Hayat ve Emeklilik 10 kampanya ile en çok kampanya sunan firma oldu. Kampanyalar arasında \"Ek katkı\" türü 11 adetle öne çıkarken, \"Sadakat\" ve \"İndirim\" türleri de dikkat çekiyor. En yüksek değerli ödül, Anadolu Hayat Emeklilik'in \"Anında BES ile Anında Tatil Şansı!\" çekilişi ile sunulan 100.000 TL değerindeki Pazarama tatil çeki fırsatıdır. Bu ay 10 yeni kampanya başlamış olup, önümüzdeki 1 hafta içinde sona erecek bir kampanya bulunmamaktadır.",
+  "generatedAt": "2026-06-18T06:00:01.083Z",
+  "count": 38,
+  "enriched": 38,
+  "overview": "BES ve hayat sigortası sektöründe 9 firma aktif kampanya sunarken, Türkiye Hayat ve Emeklilik 11 kampanya ile en çok seçeneği sunan firma konumundadır. Kampanyaların tür dağılımına bakıldığında, \"Ek katkı\" türündeki kampanyalar 12 adetle öne çıkarken, \"Sadakat\" ve \"Bonus/Chip\" türleri de dikkat çekmektedir. En yüksek değerli ödül, Anadolu Hayat Emeklilik'in \"Anında BES ile Anında Tatil Şansı!\" kampanyasıyla sunulan 100.000 TL değerindeki Pazarama tatil çeki çekilişidir. Bu ay 12 yeni kampanya başlamış olup, önümüzdeki 1 hafta içinde sona erecek kampanya bulunmamaktadır.",
   "overviewFacts": {
     "companies": 9,
     "companyNames": [
@@ -18,7 +18,7 @@
     ],
     "topInsurer": {
       "insurer": "Türkiye Hayat ve Emeklilik",
-      "count": 10
+      "count": 11
     },
     "topReward": {
       "insurer": "Anadolu Hayat Emeklilik",
@@ -27,19 +27,19 @@
       "type": "cekilis",
       "reward": "100.000 TL değerinde Pazarama tatil çeki kazanma fırsatı"
     },
-    "startedThisMonth": 10,
+    "startedThisMonth": 12,
     "endingThisWeek": 0,
     "typeCounts": {
-      "ek-katki": 11,
+      "ek-katki": 12,
       "cekilis": 2,
-      "bonus": 3,
+      "bonus": 4,
       "diger": 5,
       "hediye": 3,
       "sadakat": 8,
       "indirim": 4
     },
-    "scannedCompanies": 19,
-    "totalSources": 19
+    "scannedCompanies": 22,
+    "totalSources": 22
   },
   "campaigns": [
     {
@@ -60,6 +60,25 @@
       "reward": "Aylık 250 TL, yıllık toplamda 3.000 TL katkı payı iadesi",
       "action": "Akbank Mobil'den Akbanklı Kadınlar Platformuna gelip 1.500 TL ve üzeri BES sözleşmesi başlatmak",
       "firstSeen": "2026-03-15"
+    },
+    {
+      "id": "agesa-cocuklariniza-karne-hediyesi-agesa-dan-1-haziran-30-haziran-",
+      "insurer": "AgeSA Hayat ve Emeklilik",
+      "insurerSlug": "agesa",
+      "category": "bes",
+      "title": "Çocuklarınıza Karne Hediyesi AgeSA’dan! (1 Haziran – 30 Haziran 2026)",
+      "sourceUrl": "https://www.agesa.com.tr/cocuklariniza-karne-hediyesi-agesa-dan",
+      "sourceName": "agesa.com.tr",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-30",
+      "metric": "3.000 TL",
+      "name": "Çocuklarınıza Karne Hediyesi AgeSA’dan!",
+      "product": "Çocuğa BES",
+      "type": "ek-katki",
+      "reward": "3.000 TL ek katkı payı",
+      "action": "AgeSA Mobil'den yeni BES sözleşmesi başlatıp minimum 3.000 TL katkı payı yatırmak",
+      "summary": "AgeSA Mobil'den çocuğuna BES başlatanlara 3.000 TL ek katkı payı hediye ediliyor.",
+      "firstSeen": "2026-06-01"
     },
     {
       "id": "anadolu-hayat-aninda-bes-ile-aninda-tatil-sansi",
@@ -665,6 +684,25 @@
       "startDate": "2026-04-27",
       "endDate": "2026-09-30",
       "firstSeen": "2026-04-27"
+    },
+    {
+      "id": "turkiye-hayat-halkbank-dialog-tan-turkiye-hayat-emeklilik-bireysel-emeklil",
+      "insurer": "Türkiye Hayat ve Emeklilik",
+      "insurerSlug": "turkiye-hayat",
+      "category": "bes",
+      "title": "Halkbank Dialog’tan Türkiye Hayat Emeklilik Bireysel Emeklilik sözleşmesi başlatanlara, 1.500 TL’ye varan ParafPara",
+      "sourceUrl": "https://www.paraf.com.tr/tr/kampanyalar/diger-firsatlar/halkbank-dialogtan-turkiye-hayat-emeklilik-bireysel-emeklilik-sozlesmesi-baslatanlara-1500tlye-varan-parafpara.html",
+      "sourceName": "paraf.com.tr",
+      "metric": "1.500 TL",
+      "name": "Halkbank Dialog’tan Türkiye Hayat Emeklilik Bireysel Emeklilik sözleşmesi başlatanlara…",
+      "product": "BES",
+      "type": "bonus",
+      "reward": "Aylık katkı payı tutarına göre 1.000 TL, 1.250 TL veya 1.500 TL ParafPara",
+      "action": "Halkbank Çağrı Merkezi üzerinden Dialog BES veya 18 Yaş Altı BES planı başlatmak",
+      "summary": "Halkbank Dialog'tan BES sözleşmesi başlatanlara, aylık katkı payı tutarına göre 1.500 TL'ye varan ParafPara hediye ediliyor.",
+      "startDate": "2026-06-01",
+      "endDate": "2026-06-30",
+      "firstSeen": "2026-06-18"
     },
     {
       "id": "turkiye-hayat-pesin-fiyatina-taksit-kampanyasi",

@@ -19,6 +19,10 @@ const BANK_CHANNELS = {
   'ing.com.tr': 'ING',
   'kuveytturk.com.tr': 'Kuveyt Türk',
   'fibabanka.com.tr': 'Fibabanka',
+  'ziraatbank.com.tr': 'Ziraat',
+  'qnb.com.tr': 'QNB',
+  // Paraf = Halkbank'ın kart markası → kampanya Halkbank kanalıdır
+  'paraf.com.tr': 'Halkbank',
 }
 
 /**

@@ -438,6 +438,104 @@ export const sources = [
         titleMatch: /\bbes\b|bireysel emeklilik|hayat sigortas|ek katkı/i,
       }),
   },
+
+  // ————————————————————————————————————————————————————————————————
+  // JSON-API / headless kanalları — hub'ın HTML'inde kampanya YOK; veri ya bir
+  // JSON endpoint'inden ya da JS-render sonrası gelir (ağ trafiği keşfiyle
+  // bulundu). API kaynaklarında `accept:'application/json'` + parse JSON parser'dır.
+  // ————————————————————————————————————————————————————————————————
+  {
+    // Halkbank → Türkiye Hayat (Paraf kart kanalı, cross-host). Kampanyalar
+    // bankanın kendi sitesinde değil paraf.com.tr'de; listeleme JS-render ama AEM
+    // filter API'si TÜM kampanyaları JSON döndürür → doğrudan çekilir. Filtre
+    // yalnız bireysel-emeklilik/Türkiye Hayat (bare "bes" YOK — "beş taksit"
+    // slug'larıyla çakışır). GERÇEK kampanya: "Halkbank Dialog'tan Türkiye Hayat
+    // Emeklilik BES → 1500 TL ParafPara".
+    insurer: 'Türkiye Hayat ve Emeklilik',
+    insurerSlug: 'turkiye-hayat',
+    label: 'Türkiye Hayat ← Halkbank (Paraf)',
+    defaultCategory: 'bes',
+    accept: 'application/json',
+    url: 'https://www.paraf.com.tr/content/parafcard/tr/kampanyalar/_jcr_content/root/responsivegrid/filter.filtercampaigns.all.json',
+    parse: (json) => {
+      let items
+      try {
+        items = JSON.parse(json)
+      } catch {
+        return []
+      }
+      if (!Array.isArray(items)) return []
+      const INS = /bireysel emeklilik|türkiye hayat|hayat sigortas|emeklilik sözleşme|prim iade/i
+      const out = []
+      const seen = new Set()
+      for (const it of items) {
+        const title = clean(it.title || it.teaserTitle || '')
+        const path = (it.url || '').replace(/^\/content\/parafcard/, '')
+        if (!title || !/^\/tr\/kampanyalar\//.test(path)) continue
+        if (!INS.test(`${title} ${path}`)) continue
+        const url = 'https://www.paraf.com.tr' + path
+        if (seen.has(url)) continue
+        seen.add(url)
+        out.push({ title, sourceUrl: url, category: classify(title, lastSeg(url), 'bes') })
+      }
+      return out
+    },
+  },
+  {
+    // Ziraat → Türkiye Hayat (devlet sigortacı konsolidasyonu). Kampanya listesi
+    // JS-render (birkaç kampanya) → needsBrowser. Şu an 0 BES; ileride yakalar.
+    insurer: 'Türkiye Hayat ve Emeklilik',
+    insurerSlug: 'turkiye-hayat',
+    label: 'Türkiye Hayat ← Ziraat',
+    defaultCategory: 'bes',
+    url: 'https://www.ziraatbank.com.tr/tr/kampanyalar',
+    needsBrowser: true,
+    parse: (html) =>
+      parseAnchorList(html, {
+        base: 'https://www.ziraatbank.com.tr',
+        match: /^\/tr\/kampanyalar\/.+/i,
+        indexPath: '/tr/kampanyalar',
+        def: 'bes',
+        titleMatch: /\bbes\b|bireysel emeklilik|hayat sigortas|emeklilik plan|türkiye hayat/i,
+      }),
+  },
+  {
+    // QNB (Finansbank) → QNB Sağlık Hayat ve Emeklilik. Bank hub kampanyaları
+    // /api/Campaigns JSON endpoint'inden gelir (Web API → accept:application/json,
+    // text/html'e 406 dönebilir). Şu an 0 BES (hepsi perakende ParaPuan); ileride
+    // QNB BES/emeklilik kampanyası yakalar.
+    insurer: 'QNB Sağlık Hayat ve Emeklilik',
+    insurerSlug: 'qnb-emeklilik',
+    label: 'QNB Emeklilik ← QNB',
+    defaultCategory: 'bes',
+    accept: 'application/json',
+    url: 'https://www.qnb.com.tr/api/Campaigns?isArchived=false',
+    parse: (json) => {
+      let data
+      try {
+        data = JSON.parse(json)
+      } catch {
+        return []
+      }
+      const items = data.Items || data.items || []
+      const INS = /\bbes\b|bireysel emeklilik|emeklilik plan|hayat sigortas|otomatik katılım/i
+      const out = []
+      const seen = new Set()
+      for (const it of items) {
+        const title = clean(it.Title || '')
+        const path = it.CampaignUrl || ''
+        if (!title || !path) continue
+        if (!INS.test(`${title} ${it.ShortDescription || ''} ${path}`)) continue
+        const url = /^https?:/i.test(path)
+          ? path
+          : 'https://www.qnb.com.tr' + (path.startsWith('/') ? '' : '/') + path
+        if (seen.has(url)) continue
+        seen.add(url)
+        out.push({ title, sourceUrl: url, category: classify(title, lastSeg(url), 'bes') })
+      }
+      return out
+    },
+  },
 ]
 
 export default sources

@@ -21,6 +21,7 @@ export const TRACKED_INSURERS = [
   { slug: 'katilim', name: 'Katılım Emeklilik ve Hayat', short: 'Katılım' },
   { slug: 'metlife', name: 'MetLife Emeklilik ve Hayat', short: 'MetLife' },
   { slug: 'qnb-sigorta', name: 'QNB Sigorta', short: 'QNB' },
+  { slug: 'qnb-emeklilik', name: 'QNB Sağlık Hayat ve Emeklilik', short: 'QNB Emeklilik' },
   { slug: 'turkiye-hayat', name: 'Türkiye Hayat ve Emeklilik', short: 'Türkiye Hayat' },
   { slug: 'viennalife', name: 'Vienna Life Emeklilik ve Hayat', short: 'Vienna Life' },
   { slug: 'zurich', name: 'Zurich Emeklilik ve Hayat', short: 'Zurich' },

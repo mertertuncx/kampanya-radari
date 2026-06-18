@@ -29,6 +29,8 @@ export const PARTNERS = [
   { slug: 'ing', name: 'ING', kind: 'Banka', match: /\bING\b/ },
   { slug: 'kuveyt-turk', name: 'Kuveyt Türk', kind: 'Banka', match: /kuveyt türk|kuveytturk/i },
   { slug: 'fibabanka', name: 'Fibabanka', kind: 'Banka', match: /fibabanka/i },
+  { slug: 'halkbank', name: 'Halkbank', kind: 'Banka', match: /halkbank|paraf|dialog/i },
+  { slug: 'ziraat', name: 'Ziraat Bankası', kind: 'Banka', match: /ziraat/i },
   {
     slug: 'pegasus',
     name: 'Pegasus BolBol',

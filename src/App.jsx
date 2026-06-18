@@ -165,6 +165,7 @@ export default function App() {
       companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,
       hayat: filterByCategory(campaigns, 'hayat').length,
+      sadakat: filterByCategory(campaigns, 'sadakat').length,
       topInsurer: tIns,
       topType: topType(campaigns),
       // İzlenen/taranan şirket sayısı (kampanyası olmayan/elenen dahil). Kararlı

@@ -41,10 +41,13 @@ export default function Masthead({ stats, isSampleData, onSelectInsurer }) {
     companies,
     bes,
     hayat,
+    sadakat,
     topInsurer,
     topType,
     topReward,
   } = stats
+  // Sadakat 3. üst kategori — yalnız veride varsa şeride eklenir (örnek veride 0).
+  const hasSadakat = sadakat > 0
 
   return (
     <section className="masthead" aria-labelledby="masthead-title">
@@ -92,9 +95,15 @@ export default function Masthead({ stats, isSampleData, onSelectInsurer }) {
                 <span className="readout__bes">{bes}</span>
                 <span className="readout__split-sep"> / </span>
                 <span className="readout__hayat">{hayat}</span>
+                {hasSadakat && (
+                  <>
+                    <span className="readout__split-sep"> / </span>
+                    <span className="readout__sadakat">{sadakat}</span>
+                  </>
+                )}
               </>
             }
-            label="BES / Hayat"
+            label={hasSadakat ? 'BES / Hayat / Sadakat' : 'BES / Hayat'}
             tone="split"
           />
           {topInsurer && (

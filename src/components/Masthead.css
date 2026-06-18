@@ -142,6 +142,9 @@
 .readout__hayat {
   color: var(--coral-bright);
 }
+.readout__sadakat {
+  color: var(--sadakat-bright);
+}
 .readout__split-sep {
   color: var(--text-faint);
   font-weight: 400;

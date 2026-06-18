@@ -94,14 +94,16 @@ async function renderHtml(url) {
   }
 }
 
-async function fetchHtml(url) {
+// `accept` opsiyonel: JSON-API kaynakları (ör. Paraf/QNB kampanya endpoint'leri)
+// için `application/json` geçilir; bazı .NET Web API'leri text/html'e 406 döner.
+async function fetchHtml(url, accept = 'text/html,application/xhtml+xml') {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
     const res = await fetch(url, {
       headers: {
         'user-agent': UA,
-        accept: 'text/html,application/xhtml+xml',
+        accept,
         'accept-language': 'tr-TR,tr;q=0.9',
       },
       signal: controller.signal,
@@ -500,7 +502,7 @@ async function main() {
     try {
       html = source.needsBrowser
         ? await renderHtml(source.url)
-        : await fetchHtml(source.url)
+        : await fetchHtml(source.url, source.accept)
     } catch (err) {
       console.log(`liste alınamadı: ${err.message}`)
       continue
