@@ -3,10 +3,32 @@ import {
   validIso,
   validType,
   validCategory,
+  validAction,
   cleanStr,
   shortenReward,
   stripDates,
 } from '../scripts/llm.mjs'
+
+describe('validAction — emir-kipi kısa eylem güvenlik ağı', () => {
+  it('kısa eylemi olduğu gibi bırakır', () => {
+    expect(validAction('Yeni BES sözleşmesi açıp ödeme talimatı ver')).toBe(
+      'Yeni BES sözleşmesi açıp ödeme talimatı ver',
+    )
+  })
+  it('boş/çok kısa → undefined (stub yazılmaz)', () => {
+    expect(validAction('')).toBeUndefined()
+    expect(validAction('   ')).toBeUndefined()
+    expect(validAction(undefined)).toBeUndefined()
+    expect(validAction(null)).toBeUndefined()
+  })
+  it('16 kelimeyi aşan eylemi 14 kelimede keser ("…" yok)', () => {
+    const long =
+      'Pazarama Sigorta aracılığıyla yeni bireysel emeklilik hesabı açıp aylık düzenli katkı payını minimum üç bin lira belirlemek ve harcama yapmak'
+    const out = validAction(long)
+    expect(out.split(/\s+/).length).toBe(14)
+    expect(out.endsWith('…')).toBe(false)
+  })
+})
 
 describe('validCategory — analyzeCampaign detay kategorisi (bes/hayat/diger)', () => {
   it('geçerli kategorileri kabul, normalize eder', () => {

@@ -35,10 +35,22 @@ describe('parseDateRange', () => {
   it("arşiv aralığı (bitiş < 2025) yok sayılır", () => {
     expect(parseDateRange('01.01.2024 - 31.12.2024')).toEqual({})
   })
-  it('tek tarih yetmez', () => {
-    expect(parseDateRange('Son katılım: 30.06.2026')).toEqual({})
+  it('paylaşılan-ay aralığı: "5-30 Haziran 2026"', () => {
+    expect(parseDateRange('Kampanya 5-30 Haziran 2026 tarihleri arasında geçerli')).toEqual({
+      startDate: '2026-06-05',
+      endDate: '2026-06-30',
+    })
   })
-  it('tarihler arası 18 karakterden uzun boşlukta eşleşmez', () => {
+  it('bağlam ipuçlu TEK bitiş tarihi (son katılım/…tarihine kadar) çıkar', () => {
+    expect(parseDateRange('Son katılım 30 Haziran 2026.')).toEqual({ endDate: '2026-06-30' })
+    expect(parseDateRange('Kampanya 31.12.2026 tarihine kadar geçerlidir.')).toEqual({
+      endDate: '2026-12-31',
+    })
+  })
+  it('bağlam ipucu YOKSA tek tarih çıkarılmaz (yanlış tarih riski)', () => {
+    expect(parseDateRange('Detayda geçen 15 Mart 2026 tarihli duyuru')).toEqual({})
+  })
+  it('tarihler arası 18 karakterden uzun boşlukta aralık eşleşmez', () => {
     expect(
       parseDateRange('01.06.2026 ile başlayan, çok uzun bir açıklama metni sonra 30.06.2026'),
     ).toEqual({})

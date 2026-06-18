@@ -159,14 +159,6 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
         </dl>
       )}
 
-      {campaign.highlights?.length > 0 && (
-        <ul className="card__highlights mono">
-          {campaign.highlights.map((h) => (
-            <li key={h}>{h}</li>
-          ))}
-        </ul>
-      )}
-
       {dur && isActive(campaign) ? (
         <div
           className="card__progress"

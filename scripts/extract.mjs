@@ -28,30 +28,51 @@ function isoFromText(s) {
   return mo ? `${m[3]}-${pad(mo)}-${pad(+m[1])}` : null
 }
 
+// Paylaşılan-ay aralığı: "5-30 Haziran 2026" → 2 tarih (ilk günün ayı/yılı yok).
+const SHARED = `(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})\\s+(${MONTH_ALT})\\s+(20\\d{2})`
+// Tek tarih bağlam ipuçları: bitiş (deadline) için güçlü, güvenli sinyal.
+const END_CUE = /son (?:kat[ıi]l[ıi]m|ba[şs]vuru|g[üu]n)|tarihine kadar|kadar ge[çc]erli|biti[şs]|sona er/i
+
 /**
- * Metinden ilk geçerli tarih aralığını çıkarır (iki tarih, aralarında rakam yok).
- * Bitiş yılı < 2025 ise (eski/arşiv) yok sayar.
+ * Metinden tarih(ler)i çıkarır. Öncelik tam aralık (iki tarih); yoksa paylaşılan-ay
+ * aralığı; yoksa yalnızca BAĞLAM-İPUÇLU tek bitiş tarihi ("son katılım/…tarihine
+ * kadar"). Eksik kalan tarihi LLM analyzeCampaign doldurur (güvenlik ağı). Bitiş
+ * yılı < 2025 (arşiv) → yok sayar. Saf, birim-testlenebilir.
  * @returns {{startDate?: string, endDate?: string}}
  */
 export function parseDateRange(text) {
   if (!text) return {}
   let start, end
-  // Önce sayısal (gg.aa.yyyy) çift, yoksa metin (gg Ay yyyy) çift.
+  // 1) Sayısal (gg.aa.yyyy) çift, yoksa metin (gg Ay yyyy) çift.
   let m = new RegExp(`(${NUM})[^\\d]{0,18}?(${NUM})`).exec(text)
   if (m) {
     start = isoFromNum(m[1])
     end = isoFromNum(m[2])
+  } else if ((m = new RegExp(`(${TXT})[^\\d]{0,18}?(${TXT})`, 'i').exec(text))) {
+    start = isoFromText(m[1])
+    end = isoFromText(m[2])
+  } else if ((m = new RegExp(SHARED, 'i').exec(text))) {
+    // 2) "5-30 Haziran 2026" — ay/yıl paylaşılır.
+    const mo = MONTHS[m[3].toLocaleLowerCase('tr')]
+    if (mo) {
+      start = `${m[4]}-${pad(mo)}-${pad(+m[1])}`
+      end = `${m[4]}-${pad(mo)}-${pad(+m[2])}`
+    }
   } else {
-    m = new RegExp(`(${TXT})[^\\d]{0,18}?(${TXT})`, 'i').exec(text)
-    if (m) {
-      start = isoFromText(m[1])
-      end = isoFromText(m[2])
+    // 3) Tek tarih — yalnız bitiş ipucu varsa (deadline). Belirsizse bırakma.
+    const one = new RegExp(`(${TXT}|${NUM})`, 'i').exec(text)
+    if (one) {
+      const d = /[./]/.test(one[1]) ? isoFromNum(one[1]) : isoFromText(one[1])
+      const ctx = text.slice(Math.max(0, one.index - 36), one.index + one[1].length + 18)
+      if (d && END_CUE.test(ctx)) end = d
     }
   }
-  if (!start || !end) return {}
-  if (start > end) [start, end] = [end, start]
-  if (end.slice(0, 4) < '2025') return {} // arşiv tarih
-  return { startDate: start, endDate: end }
+  if (start && end && start > end) [start, end] = [end, start]
+  if (end && end.slice(0, 4) < '2025') return {} // arşiv tarih
+  const out = {}
+  if (start) out.startDate = start
+  if (end) out.endDate = end
+  return out
 }
 
 /** Sayfanın og/meta açıklamasını özet olarak alır. */
