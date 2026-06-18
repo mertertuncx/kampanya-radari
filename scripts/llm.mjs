@@ -252,13 +252,14 @@ const CLASSIFY_SCHEMA = {
 const ANALYZE_SCHEMA = {
   type: 'object',
   required: [
-    'name', 'product', 'type', 'reward', 'action',
+    'name', 'product', 'category', 'type', 'reward', 'action',
     'summary', 'metric', 'startDate', 'endDate',
   ],
   additionalProperties: false,
   properties: {
     name: { type: ['string', 'null'] },
     product: { type: ['string', 'null'] },
+    category: { type: ['string', 'null'] },
     type: { type: ['string', 'null'] },
     reward: { type: ['string', 'null'] },
     action: { type: ['string', 'null'] },
@@ -340,7 +341,8 @@ SADECE verilen metinde AÇIKÇA geçen bilgileri kullan; hiçbir şey UYDURMA, v
 Şu JSON'u döndür (tüm değerler Türkçe):
 {"name":"...",        // kampanyanın temiz, okunur adı (en çok 80 karakter). Dosya-adı/teknik başlıkları düzelt.
  "product":"...",     // kampanyanın konu aldığı ürün: BES (Bireysel Emeklilik) mi yoksa Hayat Sigortası mı; varsa alt ürün (ör. "Çocuğa BES", "Birikimli Hayat")
- "type":"...",        // kampanya TÜRÜ — TAM olarak şu anahtarlardan birini seç: "sadakat" (SADAKAT PROGRAMI: müşteri yararlanmak için sigorta ürünüyle ilgili YENİ bir finansal işlem yapmak ZORUNDA DEĞİL — yeni ürün satın alma / yeni sözleşme başlatma / prim artırma GEREKMEZ; mevcut müşteri olmak yeterli, ör. mevcut BES/poliçeyi sürdürene yinelenen sadakat ödülü/ayrıcalığı), "cekilis" (çekiliş/kura/şans), "ek-katki" (ek katkı payı/katkı/devlet katkısı üstü), "indirim" (prim ya da ürün indirimi), "bonus" (Bonus/BonusFlaş/chip-para/puan), "hediye" (hediye/hediye çeki/tatil çeki/ürün hediyesi), "diger" (hiçbiri uymuyorsa). ÖNEMLİ: Yararlanmak için yeni satın alma/sözleşme/ödeme/prim ŞARTI varsa "sadakat" SEÇME — başka uygun türü seç.
+ "category":"...",    // kampanyanın ÜRÜN kategorisi — TAM olarak: "bes" (Bireysel Emeklilik ürünü), "hayat" (hayat/yaşam sigortası ürünü) ya da "diger" (ürün-bağımsız perakende ayrıcalık/sadakat perk'i ya da hayat-dışı branş). Kararı DETAYIN TAMAMINA göre ver — başlık belirsiz olsa bile (ör. "Arkadaşını Getir") metinde geçen GERÇEK ürünü esas al ("Akıllı Hayat Sigortası" → "hayat"). Yalnızca metinde sigorta ürünü hiç geçmiyor ve teklif tümüyle ürün-bağımsız bir perakende ayrıcalığıysa "diger".
+ "type":"...",        // kampanya TÜRÜ — TAM olarak şu anahtarlardan birini seç: "sadakat" (SADAKAT PROGRAMI: müşteri yararlanmak için sigorta ürünüyle ilgili YENİ bir finansal işlem yapmak ZORUNDA DEĞİL — yeni ürün satın alma / yeni sözleşme başlatma / prim artırma GEREKMEZ; mevcut müşteri olmak yeterli, ör. mevcut BES/poliçeyi sürdürene yinelenen sadakat ödülü/ayrıcalığı), "cekilis" (çekiliş/kura/şans), "ek-katki" (ek katkı payı/katkı/devlet katkısı üstü), "indirim" (prim ya da ürün indirimi), "bonus" (Bonus/BonusFlaş/chip-para/puan), "hediye" (hediye/hediye çeki/tatil çeki/ürün hediyesi), "diger" (hiçbiri uymuyorsa). ÖNEMLİ: Yararlanmak için yeni satın alma/sözleşme/ödeme/prim ŞARTI varsa "sadakat" SEÇME — başka uygun türü seç. AYRICA "Arkadaşını getir / referans / üye ol-üye getir" gibi kampanyalar sadakat DEĞİLDİR: referans VEREN kişi satın almasa bile ödül için GELEN kişinin YENİ bir poliçe/ürün alması (yeni satış) GEREKİR — bunları gerçek türüyle etiketle (ödül hediye çeki/ürünse "hediye", indirimse "indirim" vb.).
  "reward":"...",      // müşteriye sunulan ödül(ler) — NET, YALIN ve TAM bir cümle. EN ÇOK ~180 karakter; ASLA yarıda kalmasın / "..." ile bitmesin. KURAL: 4'ten fazla ödül kalemini TEK TEK SAYMA — en değerli 2-3 ödülü isimle ver, kalanını "ve toplam N ödül" / "ve N hediye daha" diye TOPLA (ör. "MacBook Air, iPhone 12 ve toplam 7 teknoloji ödülünden biri"). Kademeli ödülde aralığı + kademe sayısını yaz (ör. "Aylık katkıya göre 2.000-10.000 TL Bonus, 3 kademe"). Adet/model gibi ayrıntıları ATLA (sadece ödül adı). "4 farklı paketten biri" gibi içeriği belirsiz ifade YASAK. Tek ödülse kısa tut (ör. "2.500 TL hediye"). Yalnızca metinde AÇIKÇA geçenleri yaz; uydurma.
  "action":"...",      // KATILMAK için yapılması gereken TEK ana eylem. EMİR kipiyle, çok KISA (en çok 12 kelime). Yasal/koşul metnini ASLA aynen kopyalama; öz bir eyleme indir. İçinde TARİH, tutar veya oran gibi sayısal koşul YAZMA — yalnızca yapılacak eylemi yaz. Ör: "Yeni BES sözleşmesi açıp düzenli ödeme talimatı vermek"
  "summary":"...",     // kampanyayı 1 cümlede özetle (en çok 160 karakter)
@@ -368,6 +370,10 @@ export async function analyzeCampaign({ insurer, title, category, text }) {
   return {
     name: cleanStr(out.name, 90),
     product: cleanStr(out.product, 80),
+    // Kategori DETAYDAN — başlık-düzeyi classifyBatch yalnız çıplak başlığı görür;
+    // belirsiz başlığı (ör. "Arkadaşını Getir") detay düzeltir. Geçersizse undefined
+    // (çağıran üzerine yazmaz, mevcut sınıflandırma kalır).
+    category: validCategory(out.category),
     type: validType(out.type),
     reward: shortenReward(out.reward),
     // action: prompt kısa tutuyor; "…" ile ASLA kesilmesin diye sınır yüksek,
@@ -539,4 +545,17 @@ export function validType(v) {
     .toLowerCase()
     .trim()
   return TYPES.has(t) ? t : 'diger'
+}
+
+/**
+ * analyzeCampaign'ın DETAYDAN verdiği ürün kategorisini doğrular (bes/hayat/diger).
+ * Geçersiz/boşsa undefined → çağıran mevcut (başlık-düzeyi) sınıflandırmayı korur.
+ * @param {unknown} v
+ * @returns {'bes'|'hayat'|'diger'|undefined}
+ */
+export function validCategory(v) {
+  const c = String(v || '')
+    .toLowerCase()
+    .trim()
+  return CATS.has(c) ? c : undefined
 }

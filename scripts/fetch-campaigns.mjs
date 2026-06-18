@@ -227,7 +227,9 @@ async function llmAnalyze(c, source, text) {
     const ai = await analyzeCampaign({
       insurer: source.insurer,
       title: c.title,
-      category: c.category,
+      // Sadakat-kanalı kurtarmasında c.category='sadakat'tır; bunu ipucu olarak
+      // GEÇME (LLM'i sadakata yanıltır) — perk'i detaydan TAZE sınıflasın.
+      category: c.__perk ? '' : c.category,
       text,
     })
     if (ai.name) c.name = ai.name
@@ -239,21 +241,22 @@ async function llmAnalyze(c, source, text) {
     if (!c.metric && ai.metric) c.metric = ai.metric
     if (!c.startDate && ai.startDate) c.startDate = ai.startDate
     if (!c.endDate && ai.endDate) c.endDate = ai.endDate
+    // Kategori DETAYDAN otoriterdir: analyzeCampaign tüm metni gördüğünden
+    // başlık-düzeyi classifyBatch'i EZER (belirsiz başlık → detaydaki gerçek ürün,
+    // ör. "Arkadaşını Getir" başlığı altında "Akıllı Hayat Sigortası" → hayat).
+    if (ai.category) c.category = ai.category
   }
-  // Kategori düzeltmesi (bes↔hayat) — liste düzeyi LLM yalnız BAŞLIĞI gördüğü
-  // için belirsiz başlıkları yanlış sınıflar ("Bir Ay Bizden" → bes ama ürün
-  // Hayat Sigortası). Kaynak başlık+özetteki güçlü sinyalle düzeltilir (AI
-  // product DEĞİL). LLM kapalı/açık her iki modda da çalışır.
+  // bes↔hayat ince düzeltme (başlık+özetteki güçlü sinyal; detay kategorisini teyit eder)
   c.category = refineBesHayat(c.category, c.title, c.summary)
-  // Sadakat override — LLM'den BAĞIMSIZ (anahtar olmasa da çalışır): koşulu
-  // sağlayan (açık "sadakat" sinyali) kampanyanın türü 'sadakat'a sabitlenir.
+  // Açık "sadakat" anahtarı → sadakat (LLM'den BAĞIMSIZ, anahtar olmasa da çalışır).
   if (isLoyaltyProgram(c)) c.type = 'sadakat'
-  // Sadakat kanalından kurtarılan perk → tür her hâlükârda 'sadakat'
-  // (perakende perk'inde "sadakat" kelimesi geçmese de doğru etiketlenir).
-  if (c.__perk) c.type = 'sadakat'
-  // Değişmez kural: sadakat programı ürün-bağımsızdır → kategori de 'sadakat'
-  // olur (bes/hayat'a sızmaz). HDI BolPuan gibi anahtar-tabanlı sadakatları da
-  // doğru kovaya taşır.
+  // Sadakat-kanalı kurtarması (QNB Ayrıcalıklar Kulübü): YALNIZ detay da bunu
+  // ürün-bağımsız perk olarak görüyorsa (kategori bes/hayat DEĞİL) sadakat'a
+  // sabitle. Detay gerçek bir ÜRÜN kampanyası dediyse (ör. "Akıllı Hayat ...
+  // arkadaşını getir" → hayat; referral'da GELEN kişi yeni satış yapar → sadakat
+  // değil) sadakata ZORLAMA — gerçek kategori/türünde kalır.
+  if (c.__perk && c.category !== 'bes' && c.category !== 'hayat') c.type = 'sadakat'
+  // Değişmez kural: sadakat ürün-bağımsızdır → kategori de 'sadakat' olur.
   if (c.type === 'sadakat') c.category = 'sadakat'
 }
 

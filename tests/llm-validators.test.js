@@ -1,5 +1,27 @@
 import { describe, it, expect } from 'vitest'
-import { validIso, validType, cleanStr, shortenReward, stripDates } from '../scripts/llm.mjs'
+import {
+  validIso,
+  validType,
+  validCategory,
+  cleanStr,
+  shortenReward,
+  stripDates,
+} from '../scripts/llm.mjs'
+
+describe('validCategory — analyzeCampaign detay kategorisi (bes/hayat/diger)', () => {
+  it('geçerli kategorileri kabul, normalize eder', () => {
+    expect(validCategory('bes')).toBe('bes')
+    expect(validCategory('HAYAT')).toBe('hayat')
+    expect(validCategory(' diger ')).toBe('diger')
+  })
+  it('geçersiz/boş → undefined (çağıran mevcut sınıflandırmayı korur)', () => {
+    expect(validCategory('sadakat')).toBeUndefined() // sadakat tür'den türetilir, kategori değil
+    expect(validCategory('foo')).toBeUndefined()
+    expect(validCategory('')).toBeUndefined()
+    expect(validCategory(null)).toBeUndefined()
+    expect(validCategory(undefined)).toBeUndefined()
+  })
+})
 
 describe('validIso — tarih bandı 2024-2031', () => {
   it('geçerli ISO kabul', () => {
