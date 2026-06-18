@@ -259,6 +259,7 @@ export default function App() {
       companies: insurersOf(visible).length,
       bes: filterByCategory(visible, 'bes').length,
       hayat: filterByCategory(visible, 'hayat').length,
+      sadakat: filterByCategory(visible, 'sadakat').length,
     }),
     [visible],
   )
@@ -283,6 +284,7 @@ export default function App() {
           companies={printStats.companies}
           bes={printStats.bes}
           hayat={printStats.hayat}
+          sadakat={printStats.sadakat}
           filterNote={filterNote}
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}

@@ -1,12 +1,17 @@
 /* ============================================================
-   Yazdırma / PDF — koyu radar arayüzü temiz BEYAZ belgeye dönüşür.
-   Ekran kromu (header, radar, intel, toolbar, arşiv) gizlenir; o an
-   listelenen kampanyalar taranabilir bir dökümana iner. Yalnız @media
+   Yazdırma / PDF — koyu radar arayüzü temiz, profesyonel BEYAZ bir
+   rapora dönüşür. Ekran kromu (header, radar, intel, KAPSAM AĞI,
+   PARTNER şeridi, toolbar, arşiv) gizlenir; geriye belge başlığı +
+   AI değerlendirmesi + o an listelenen kampanyalar (kategori renk
+   kodlu, taranabilir kartlar) + yasal uyarı kalır. Yalnız @media
    print — ekrana sıfır etki.
+
+   Renk paleti (yazdırılabilir): teal #0a6b63 (BES/aksan),
+   bordo #b23a48 (Hayat), mor #6b4ea0 (Sadakat), nötr griler.
    ============================================================ */
 @media print {
   @page {
-    margin: 14mm 12mm 15mm;
+    margin: 14mm 13mm 16mm;
   }
 
   /* Tüm hareket + koyu efektler söner (tek battaniye kural) */
@@ -26,19 +31,24 @@
   }
   body {
     background: #fff !important;
-    color: #111 !important;
-    font-size: 10.5pt;
-    line-height: 1.45;
+    color: #1a1a1a !important;
+    font-size: 9.6pt;
+    line-height: 1.4;
+    /* renkli aksanlar (sol şeritler, barlar, rozetler) yazdırılsın */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   body::before,
   body::after {
     display: none !important;
   }
 
-  /* — Ekran kromunu gizle — */
+  /* — Ekran kromu: yazdırmada TAMAMEN gizle — */
   .site-header,
   .masthead,
   .intel,
+  .coverage,
+  .partners,
   .toolbar,
   .archive {
     display: none !important;
@@ -49,137 +59,303 @@
     padding-inline: 0;
   }
 
-  /* — İstihbarat brief'i — düzleştir — */
+  /* reveal-gated içeriği yazdırmada zorla görünür kıl (ekranda görünür alana
+     girmemiş kart/panel data-reveal='false' kalır → aksi halde boş basılır) */
+  .ai-overview__panel,
+  .card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* ============================================================
+     AI değerlendirmesi — temiz callout (teal anahtar şeridi)
+     ============================================================ */
   .ai-overview {
     padding: 0;
+    margin-bottom: 11pt;
+    break-inside: avoid;
   }
   .ai-overview__panel {
-    padding: 10pt 12pt;
+    padding: 9pt 12pt;
     background: #fff !important;
-    border: 1px solid #ccc;
+    border: 1px solid #d2d2d2;
+    border-left: 3px solid #0a6b63;
     border-radius: 4px;
     break-inside: avoid;
   }
   .ai-overview__panel::before {
     display: none;
   }
+  .ai-overview__head {
+    margin-bottom: 7pt;
+    padding-bottom: 5pt;
+    border-bottom: 1px solid #e6e6e6;
+  }
+  .ai-overview__eyebrow {
+    color: #0a6b63 !important;
+  }
   .ai-overview__badge {
     background: #0a6b63 !important;
     color: #fff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
-  .ai-overview__text,
-  .ai-overview__eyebrow,
-  .ai-overview__note,
-  .ai-overview__entity {
+  .ai-overview__text {
     color: #222 !important;
+    font-size: 9.8pt;
+    max-inline-size: none;
   }
   .ai-overview__num {
     color: #0a6b63 !important;
+    font-weight: 600;
+  }
+  .ai-overview__entity {
+    color: #111 !important;
+    font-weight: 600;
+  }
+  .ai-overview__note {
+    color: #777 !important;
+    font-size: 7.6pt;
+    max-inline-size: none;
+  }
+
+  /* Tür dağılımı barı — açık track + dolu teal bar (renk basılır) */
+  .ai-overview__dist {
+    margin-top: 8pt;
+    padding-top: 7pt;
+    border-top: 1px solid #e6e6e6;
+  }
+  .ai-overview__dist-title {
+    color: #777 !important;
+    margin-bottom: 5pt;
+  }
+  .ai-overview__dist-row {
+    gap: 7pt;
+  }
+  .ai-overview__dist-label {
+    color: #333 !important;
+  }
+  .ai-overview__dist-track {
+    height: 6px;
+    background: #e9e9e9 !important;
+  }
+  .ai-overview__dist-bar {
+    background: #0a6b63 !important;
+    /* reveal animasyonu yok → tam genişlikte sabit */
+    transform: scaleX(var(--w, 1)) !important;
+  }
+  .ai-overview__dist-count {
+    color: #0a6b63 !important;
+  }
+  .ai-overview__facts {
+    margin-top: 8pt;
+    padding-top: 6pt;
+    border-top: 1px solid #e6e6e6;
   }
   .ai-overview__fact strong {
     color: #0a6b63 !important;
   }
+  .ai-overview__fact:last-child strong {
+    color: #b23a48 !important;
+  }
   .ai-overview__fact-label {
-    color: #555 !important;
+    color: #777 !important;
   }
 
-  /* — Sinyal ızgarası → tek sütun, kompakt kartlar — */
+  /* ============================================================
+     Kampanya listesi — kategori renk kodlu temiz kartlar
+     ============================================================ */
   .campaign-grid {
     display: block;
     padding: 0;
-    margin-top: 12pt;
+    margin-top: 2pt;
   }
   .card {
     display: block;
-    margin-bottom: 8pt;
-    padding: 9pt 12pt;
+    margin-bottom: 7pt;
+    padding: 8pt 11pt 8pt 11pt;
     background: #fff !important;
-    border: 1px solid #d6d6d6;
-    border-radius: 6px;
-    opacity: 1 !important;
-    transform: none !important;
+    border: 1px solid #dcdcdc;
+    border-left: 3px solid #999;
+    border-radius: 5px;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  /* sol şerit = kategori (BES teal · Hayat bordo · Sadakat mor) */
+  .card[data-category='bes'] {
+    border-left-color: #0a6b63;
+  }
+  .card[data-category='hayat'] {
+    border-left-color: #b23a48;
+  }
+  .card[data-category='sadakat'] {
+    border-left-color: #6b4ea0;
   }
   .card::before {
     display: none;
   }
-  .card[data-featured='true'] {
-    grid-column: auto;
-  }
   .card__id {
     display: none;
   }
+
+  .card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8pt;
+    margin-bottom: 2pt;
+  }
+  .card__credit {
+    display: flex;
+    align-items: center;
+    gap: 5pt;
+  }
   .insurer-badge {
-    color: #111 !important;
+    width: 15pt !important;
+    height: 15pt !important;
+    flex: 0 0 auto;
+    color: #222 !important;
     background: #eee !important;
-    border-color: #ccc !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    border: 1px solid #ccc !important;
+    border-radius: 4px;
+    font-size: 6.5pt;
   }
-  .card__insurer,
-  .card__title {
+  .insurer-badge__img {
+    border-radius: 3px;
+  }
+  .card__credit-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2pt 6pt;
+  }
+  .card__insurer {
     color: #111 !important;
+    font-weight: 600;
+    font-size: 10pt;
   }
-  .card__tag,
-  .card__type,
-  .card__status,
-  .card__src {
+  .card__tags {
+    gap: 4pt;
+  }
+  .card__tag {
+    color: #0a6b63 !important;
+    font-size: 7.4pt;
+  }
+  .card[data-category='hayat'] .card__tag {
+    color: #b23a48 !important;
+  }
+  .card[data-category='sadakat'] .card__tag {
+    color: #6b4ea0 !important;
+  }
+  .card__channel {
     color: #555 !important;
+    border-color: #bbb !important;
+    font-size: 7pt;
   }
   .card__new {
     background: none !important;
-    color: #0a6b63 !important;
+    color: #b23a48 !important;
+    border: 1px solid #d9a3a3;
+    border-radius: 3px;
+    padding: 0.1em 0.4em;
+  }
+  .card__status {
+    color: #666 !important;
+    font-size: 8pt;
+    white-space: nowrap;
+  }
+  .card__status-dot {
+    display: none !important;
+  }
+
+  .card__title {
+    color: #111 !important;
+    font-size: 11.5pt;
+    line-height: 1.18;
+    margin: 2pt 0 3pt;
   }
   .card__reward {
     color: #0a6b63 !important;
-    font-size: 13pt;
+    font-size: 11.5pt;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 3pt;
   }
-  .card[data-featured='true'] .card__reward {
-    font-size: 15pt;
-  }
-  .card__summary,
-  .card__meta dd,
-  .card__highlights {
+  .card__summary {
     color: #333 !important;
+    font-size: 9pt;
+    margin: 0 0 4pt;
+  }
+
+  /* Etiket | değer listesi — tek 2-sütun grid; satırlar display:contents ile
+     bu grid'e akar (her değer tam genişlik → uzun "katılım" metni okunur). */
+  .card__meta {
+    margin: 4pt 0 0;
+    display: grid;
+    grid-template-columns: 46pt 1fr;
+    gap: 2pt 7pt;
+  }
+  .card__meta-row {
+    display: contents;
   }
   .card__meta dt {
-    color: #777 !important;
+    color: #999 !important;
+    font-size: 7.4pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .card__meta dd {
+    color: #333 !important;
+    font-size: 9pt;
+    text-align: left;
+  }
+  .card__highlights {
+    margin: 5pt 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3pt 5pt;
+    list-style: none;
   }
   .card__highlights li {
     background: none !important;
     border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 0.1em 0.45em;
+    font-size: 7.6pt;
+    color: #444 !important;
   }
   .card__progress,
   .card__undated {
     display: none !important;
   }
 
-  /* Kart altı: kaynak URL'sini açıkça yaz */
+  /* Kart altı: kaynak URL'sini açıkça yaz (basılı raporda ziyaret edilebilir) */
   .card__foot {
     display: block;
-    margin-top: 8pt;
-    padding-top: 6pt;
-    border-top: 1px solid #ddd;
+    margin-top: 5pt;
+    padding-top: 4pt;
+    border-top: 1px solid #ececec;
+  }
+  .card__src {
+    display: none;
   }
   .card__source {
     font-size: 0 !important;
   }
   .card__source::after {
     content: 'Kaynak: ' attr(href);
-    font-size: 8pt;
-    color: #555;
+    font-size: 7.4pt;
+    color: #777;
     word-break: break-all;
   }
 
-  /* — Altbilgi → yalnız yasal uyarı — */
+  /* ============================================================
+     Altbilgi — yalnız yasal uyarı
+     ============================================================ */
   .site-footer {
     margin-top: 10pt;
-    padding-block: 9pt 0;
+    padding-block: 8pt 0;
     background: #fff !important;
-    border-top: 1px solid #ccc;
+    border-top: 1.5px solid #0a6b63;
     break-inside: avoid;
   }
   .site-footer::before {
@@ -191,8 +367,8 @@
   }
   .site-footer__disclaimer {
     max-width: none;
-    font-size: 8pt;
-    color: #555 !important;
+    font-size: 7.8pt;
+    color: #666 !important;
   }
 
   a {
