@@ -61,7 +61,10 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const undated = !campaign.startDate && !campaign.endDate
   const reward = campaign.reward || campaign.metric
   const channel = bankChannelOf(campaign)
-  const [ref, inView] = useInView()
+  // Reveal'ı kart görünüme GİRMEDEN ~%20 önce tetikle (pozitif alt rootMargin)
+  // → scroll'da kart, ulaşılmadan dolmuş olur (eski -%12 görünüme girdikten SONRA
+  // tetikliyordu, geç hissettiriyordu).
+  const [ref, inView] = useInView('0px 0px 20% 0px')
   const indexLabel = String(index + 1).padStart(2, '0')
 
   return (
@@ -72,9 +75,11 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
       data-featured={featured}
       data-tone={status.tone}
       data-reveal={inView}
-      /* Stagger 12 karta uzar (fold altı zaten aynı gecikme); viewTransitionName
-         filtre koreografisinde kart yeni konumuna morph olur. */
-      style={{ '--i': Math.min(index, 11), viewTransitionName: `c-${campaign.id}` }}
+      /* Stagger SATIR-bazlı (index%3) — fold-altı kartlar tetiklendikten sonra
+         en çok 2×stagger (~140ms) bekler, eski min(index,11)=770ms gecikme yerine;
+         scroll'da kart geç dolmaz. 3 sütunda satır cascade'i birebir hizalı.
+         viewTransitionName: filtre koreografisinde kart yeni konumuna morph olur. */
+      style={{ '--i': index % 3, viewTransitionName: `c-${campaign.id}` }}
     >
       <span className="card__id mono" aria-hidden="true">
         {indexLabel}
