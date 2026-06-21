@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
+import { formatDate } from '../../lib/campaigns.js'
 import { useInView } from '../../hooks/useInView.js'
 import {
   insurerMapFrom,
   flattenPosts,
+  filterByWindow,
   rankPosts,
   themeFrequency,
   uniqueThemeCount,
@@ -11,6 +13,7 @@ import {
   filterPosts,
   synthesisFacts,
   synthesisSentence,
+  WINDOW_DAYS,
 } from '../../lib/social.js'
 import PulseBrief from './PulseBrief.jsx'
 import PulseFilters from './PulseFilters.jsx'
@@ -20,6 +23,8 @@ import './sosyal-nabiz.css'
 // Reveal/skor için "şimdi" modül yükünde bir kez sabitlenir → render kararlılığı
 // (tazelik skoru ve sayaçlar tek bir referans zamanına göre hesaplanır).
 const NOW = Date.now()
+// Daraltılmış akışta gösterilen kart sayısı (≈ masaüstü 4 sütun × 2 satır).
+const FEED_COLLAPSED = 8
 
 /**
  * Sosyal Nabız — firmalar-arası, önem-sıralı Instagram akışı + üstte AI piyasa
@@ -31,9 +36,25 @@ export default function SosyalNabiz({ accounts = [], meta }) {
   const [onlyCampaign, setOnlyCampaign] = useState(false)
   const [tone, setTone] = useState('all')
   const [theme, setTheme] = useState('all')
+  const [feedExpanded, setFeedExpanded] = useState(false)
 
   const insurerMap = useMemo(() => insurerMapFrom(TRACKED_INSURERS), [])
-  const allPosts = useMemo(() => flattenPosts(accounts, insurerMap), [accounts, insurerMap])
+  // SADECE son WINDOW_DAYS günün gönderileri — akış VE tüm istatistikler bu
+  // pencereyi yansıtır (45 gün yalnız sosyala uygulanır).
+  const allPosts = useMemo(
+    () => filterByWindow(flattenPosts(accounts, insurerMap), WINDOW_DAYS, NOW),
+    [accounts, insurerMap],
+  )
+  // Pencerede gösterilen en eski gönderi tarihi ("xx tarihinden bu yana").
+  const sinceDate = useMemo(() => {
+    if (allPosts.length === 0) return null
+    let min = Infinity
+    for (const p of allPosts) {
+      const t = Date.parse(p.timestamp || '')
+      if (!Number.isNaN(t) && t < min) min = t
+    }
+    return Number.isFinite(min) ? formatDate(new Date(min).toISOString()) : null
+  }, [allPosts])
   const ranked = useMemo(() => rankPosts(allPosts, NOW), [allPosts])
   const themes = useMemo(() => themeFrequency(allPosts, 6), [allPosts])
   const totalUnique = useMemo(() => uniqueThemeCount(allPosts), [allPosts])
@@ -93,6 +114,8 @@ export default function SosyalNabiz({ accounts = [], meta }) {
           themes={themes}
           totalUnique={totalUnique}
           sentence={sentence}
+          sinceDate={sinceDate}
+          windowDays={WINDOW_DAYS}
         />
 
         <PulseFilters
@@ -119,19 +142,38 @@ export default function SosyalNabiz({ accounts = [], meta }) {
             </button>
           </div>
         ) : (
-          <div className="pulse__feed">
-            {visible.map((post, i) => (
-              <PulseCard
-                key={`${post.slug}-${post.shortcode}`}
-                post={post}
-                index={i}
-                eager={i < 3}
-                featured={featuredOk && i === 0}
-                onTheme={setTheme}
-                activeTheme={theme}
-              />
-            ))}
-          </div>
+          <>
+            <div className="pulse__feed">
+              {(feedExpanded ? visible : visible.slice(0, FEED_COLLAPSED)).map((post, i) => (
+                <PulseCard
+                  key={`${post.slug}-${post.shortcode}`}
+                  post={post}
+                  index={i}
+                  eager={i < 3}
+                  featured={featuredOk && i === 0}
+                  onTheme={setTheme}
+                  activeTheme={theme}
+                />
+              ))}
+            </div>
+            {visible.length > FEED_COLLAPSED && (
+              <div className="pulse__more">
+                <button
+                  type="button"
+                  className="pulse__more-btn"
+                  onClick={() => setFeedExpanded((v) => !v)}
+                  aria-expanded={feedExpanded}
+                >
+                  {feedExpanded
+                    ? 'Daha az göster'
+                    : `Daha fazla göster (+${visible.length - FEED_COLLAPSED})`}
+                  <span className="pulse__more-arrow" aria-hidden="true">
+                    {feedExpanded ? '↑' : '↓'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         <p className="pulse__foot mono">

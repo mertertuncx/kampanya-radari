@@ -9,6 +9,7 @@ import {
   toneDistribution,
   allCampaignPosts,
   filterPosts,
+  filterByWindow,
   synthesisFacts,
   synthesisSentence,
   formatFollowers,
@@ -198,6 +199,31 @@ describe('filterPosts + allCampaignPosts', () => {
   })
   it('varsayılan (filtre yok) hepsini döndürür', () => {
     expect(filterPosts(flat)).toHaveLength(2)
+  })
+})
+
+describe('filterByWindow — son N gün penceresi', () => {
+  const flat = flattenPosts(
+    [acc({ posts: [
+      post({ shortcode: 'taze', timestamp: iso(10) }),
+      post({ shortcode: 'sinirda', timestamp: iso(44) }),
+      post({ shortcode: 'eski', timestamp: iso(60) }),
+      post({ shortcode: 'tarihsiz', timestamp: null }),
+    ] })],
+    imap,
+  )
+  it('45 günden eski gönderiyi eler, sınırdakini ve tarihsizi tutar', () => {
+    const win = filterByWindow(flat, 45, NOW)
+    const codes = win.map((p) => p.shortcode)
+    expect(codes).toContain('taze')
+    expect(codes).toContain('sinirda')
+    expect(codes).toContain('tarihsiz')
+    expect(codes).not.toContain('eski')
+  })
+  it('varsayılan pencere ile çağrılabilir; girdiyi değiştirmez', () => {
+    const snap = JSON.stringify(flat)
+    filterByWindow(flat, 45, NOW)
+    expect(JSON.stringify(flat)).toBe(snap)
   })
 })
 

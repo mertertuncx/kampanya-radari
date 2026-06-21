@@ -658,6 +658,53 @@
   border-radius: var(--radius-lg);
 }
 
+/* — Pencere etiketi (xx tarihinden bu yana · son N gün) — */
+.pulse__window {
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-faint);
+}
+.pulse__window-dot {
+  color: var(--teal);
+}
+
+/* — Daha fazla göster / daha az göster — */
+.pulse__more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+.pulse__more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--track-label-sm);
+  color: var(--teal);
+  background: var(--panel);
+  border: 1px solid var(--line-bright);
+  border-radius: 999px;
+  padding: 0.6rem 1.4rem;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-spring);
+}
+.pulse__more-btn:hover {
+  background: var(--teal-wash);
+  border-color: var(--teal);
+  color: var(--teal-bright);
+}
+.pulse__more-btn:active {
+  transform: scale(0.97);
+}
+.pulse__more-arrow {
+  font-size: 0.9em;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
 /* ===== Reveal & imza hareketi ===== */
 .pulse[data-reveal='false'] .pulse-card {
   opacity: 0;

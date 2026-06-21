@@ -47,6 +47,27 @@ export const GENERIC_THEMES = new Set(['sigorta'])
 const WEEK_MS = 7 * 86_400_000
 const DAY_MS = 86_400_000
 
+/** İncelenecek/gösterilecek gönderi penceresi (gün). Yalnız son bu kadar günün
+ *  gönderileri sayıma ve akışa girer. */
+export const WINDOW_DAYS = 45
+
+/**
+ * Gönderileri son `days` güne kırpar (eski gönderiler elenir). Tarihsiz gönderi
+ * korunur (savunmacı). Saf — girdiyi değiştirmez.
+ * @param {Array} posts
+ * @param {number} [days]
+ * @param {number} [nowMs]
+ * @returns {Array}
+ */
+export function filterByWindow(posts, days = WINDOW_DAYS, nowMs = Date.now()) {
+  const cutoff = nowMs - days * DAY_MS
+  return posts.filter((p) => {
+    if (!p.timestamp) return true
+    const t = Date.parse(p.timestamp)
+    return Number.isNaN(t) || t >= cutoff
+  })
+}
+
 /** insurers.js TRACKED_INSURERS → Map(slug → {name, short}). */
 export function insurerMapFrom(insurers) {
   return new Map((insurers || []).map((i) => [i.slug, { name: i.name, short: i.short }]))

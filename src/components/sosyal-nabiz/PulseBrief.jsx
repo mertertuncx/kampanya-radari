@@ -7,7 +7,14 @@ import SynthesisLine from './SynthesisLine.jsx'
  * SOL: başlık + lede + ThemeBars · SAĞ: AI insight rail + sentez cümlesi.
  * @param {{facts:object, themes:Array, totalUnique:number, sentence:string}} props
  */
-export default function PulseBrief({ facts, themes, totalUnique, sentence }) {
+export default function PulseBrief({
+  facts,
+  themes,
+  totalUnique,
+  sentence,
+  sinceDate,
+  windowDays,
+}) {
   return (
     <div className="pulse__brief">
       <div className="pulse__brief-left">
@@ -17,6 +24,12 @@ export default function PulseBrief({ facts, themes, totalUnique, sentence }) {
           <strong>{facts.accountCount}</strong> firma ·{' '}
           <strong>{facts.campaignCount}</strong> kampanya sinyali
         </p>
+        {sinceDate && (
+          <p className="pulse__window mono">
+            <span className="pulse__window-dot" aria-hidden="true">◷</span>{' '}
+            {sinceDate}’dan bu yana · son {windowDays} gün
+          </p>
+        )}
         <ThemeBars themes={themes} totalUnique={totalUnique} />
       </div>
       <div className="pulse__brief-right">
