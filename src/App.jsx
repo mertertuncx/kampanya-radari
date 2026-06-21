@@ -24,12 +24,14 @@ import {
   typesOf,
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
+import { socialAccounts, socialMeta } from './data/social.js'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import IntelDeck from './components/IntelDeck.jsx'
 import CoverageNetwork from './components/CoverageNetwork.jsx'
+import SosyalNabiz from './components/sosyal-nabiz/SosyalNabiz.jsx'
 import PartnerStrip from './components/PartnerStrip.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
@@ -297,6 +299,7 @@ export default function App() {
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
         <IntelDeck campaigns={campaigns} />
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
+        <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
         <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}

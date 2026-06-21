@@ -33,6 +33,11 @@ public/rss.xml
 test-results/
 playwright-report/
 
+# Sosyal Nabız debug Chrome profili (yerel; IG oturum çerezleri burada — ASLA commit'lenmez)
+.social-chrome-profile/
+# Tek-seferlik login storageState alternatifi (kullanılırsa)
+social-auth.json
+
 # Env
 .env
 .env.local

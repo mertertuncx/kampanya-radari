@@ -7,6 +7,7 @@ import {
   cleanStr,
   shortenReward,
   stripDates,
+  normalizeSocialAnalysis,
 } from '../scripts/llm.mjs'
 
 describe('validAction — emir-kipi kısa eylem güvenlik ağı', () => {
@@ -123,5 +124,54 @@ describe('stripDates — action içinden tarih ayıklama', () => {
   })
   it('temizleme sonrası anlamsız kalan metin undefined', () => {
     expect(stripDates('30.06.2026')).toBeUndefined()
+  })
+})
+
+describe('normalizeSocialAnalysis — sosyal gönderi analizi kanonikleştirme', () => {
+  it('tam çıktıyı normalize eder (boolean zorlar, temaları kırpar)', () => {
+    const out = normalizeSocialAnalysis({
+      topic: 'Babalar Günü kutlaması',
+      isCampaign: false,
+      campaignSummary: null,
+      tone: 'kutlama',
+      themes: ['babalar günü', 'aile', 'duygusal', 'sevgi', 'baba', 'fazlalık'],
+      hasOffer: 0,
+      offerDetail: null,
+      cta: null,
+    })
+    expect(out.isCampaign).toBe(false)
+    expect(out.hasOffer).toBe(false) // 0 → false
+    expect(out.themes).toHaveLength(5) // en çok 5
+    expect(out.tone).toBe('kutlama')
+    expect(out.campaignSummary).toBe(null)
+  })
+
+  it('kampanya gönderisini alan dolu işler', () => {
+    const out = normalizeSocialAnalysis({
+      topic: 'Yeni BES çekilişi',
+      isCampaign: 1,
+      campaignSummary: 'Yeni BES açanlar tatil çekilişine katılır.',
+      tone: 'satış/kampanya',
+      themes: ['emeklilik', 'çekiliş'],
+      hasOffer: true,
+      offerDetail: '₺100.000 tatil çeki çekilişi',
+      cta: 'Profildeki bağlantıdan başvur',
+    })
+    expect(out.isCampaign).toBe(true)
+    expect(out.hasOffer).toBe(true)
+    expect(out.offerDetail).toContain('₺')
+    expect(out.themes).toEqual(['emeklilik', 'çekiliş'])
+  })
+
+  it('boş/geçersiz girdi → {}', () => {
+    expect(normalizeSocialAnalysis(null)).toEqual({})
+    expect(normalizeSocialAnalysis(undefined)).toEqual({})
+    expect(normalizeSocialAnalysis('x')).toEqual({})
+  })
+
+  it('themes dizi değilse boş diziye düşer; kısa string alanlar null olur', () => {
+    const out = normalizeSocialAnalysis({ themes: 'emeklilik', topic: 'ab' })
+    expect(out.themes).toEqual([])
+    expect(out.topic).toBe(null) // cleanStr 3 krk altını eler → null
   })
 })

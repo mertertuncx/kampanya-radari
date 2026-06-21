@@ -34,6 +34,13 @@
   --violet: oklch(72% 0.15 292); /* SADAKAT kategorisi + 4. veri serisi (grafik) */
   --violet-bright: oklch(80% 0.16 292);
 
+  /* Sinyal yıkamaları (düşük-alfa dolgu) — aktif çip/hero zemini. --teal-wash
+     zaten yukarıda; amber/coral/violet kardeşleri Sosyal Nabız OFFER HERO ve
+     ton-aksanlı yüzeyler için (ve gelecekte yeniden kullanım). */
+  --amber-wash: oklch(83% 0.155 78 / 0.1);
+  --coral-wash: oklch(72% 0.19 18 / 0.1);
+  --violet-wash: oklch(72% 0.15 292 / 0.1);
+
   /* Hâle (neon glow) — derinlik + canlılık */
   --glow-teal: 0 0 20px -4px oklch(80% 0.15 188 / 0.55);
   --glow-amber: 0 0 20px -4px oklch(83% 0.155 78 / 0.55);
