@@ -4,6 +4,7 @@ import {
   flattenPosts,
   scorePost,
   rankPosts,
+  sortByRecency,
   themeFrequency,
   uniqueThemeCount,
   toneDistribution,
@@ -28,7 +29,8 @@ const post = (over = {}) => {
     caption: over.caption ?? 'Bir açıklama. İkinci cümle.',
     mediaUrl: 'https://cdn/x.jpg',
     thumbnailUrl: 'https://cdn/x_t.jpg',
-    timestamp: over.timestamp ?? iso(1),
+    // 'in' ile: post({timestamp:null}) GERÇEKTEN null verir (?? null'u yutardı).
+    timestamp: 'timestamp' in over ? over.timestamp : iso(1),
     type: over.type || 'image',
     isVideo: false,
     likeCount: over.likeCount ?? 10,
@@ -130,6 +132,33 @@ describe('rankPosts — kampanya üste, eşitlikte yeni üste', () => {
     )
     const ranked = rankPosts(flat, NOW)
     expect(ranked[0].shortcode).toBe('camp')
+  })
+})
+
+describe('sortByRecency — akış varsayılanı (en yeni önce, kampanya öne toplamaz)', () => {
+  it('timestamp DESC sıralar; kampanya-olmayan yeni post kampanya-eskinin üstünde', () => {
+    const flat = flattenPosts(
+      [acc({ posts: [
+        post({ shortcode: 'eski-kampanya', analysis: { isCampaign: true }, timestamp: iso(20) }),
+        post({ shortcode: 'yeni-normal', analysis: { isCampaign: false }, timestamp: iso(1) }),
+        post({ shortcode: 'orta', analysis: { isCampaign: false }, timestamp: iso(10) }),
+      ] })],
+      imap,
+    )
+    expect(sortByRecency(flat).map((p) => p.shortcode)).toEqual([
+      'yeni-normal',
+      'orta',
+      'eski-kampanya',
+    ])
+  })
+  it('tarihsiz gönderi sona düşer; girdiyi değiştirmez', () => {
+    const flat = flattenPosts(
+      [acc({ posts: [post({ shortcode: 'ts', timestamp: null }), post({ shortcode: 'd', timestamp: iso(2) })] })],
+      imap,
+    )
+    const snap = JSON.stringify(flat)
+    expect(sortByRecency(flat).map((p) => p.shortcode)).toEqual(['d', 'ts'])
+    expect(JSON.stringify(flat)).toBe(snap)
   })
 })
 

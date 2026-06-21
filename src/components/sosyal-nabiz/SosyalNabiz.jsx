@@ -6,7 +6,7 @@ import {
   insurerMapFrom,
   flattenPosts,
   filterByWindow,
-  rankPosts,
+  sortByRecency,
   themeFrequency,
   uniqueThemeCount,
   toneDistribution,
@@ -55,7 +55,9 @@ export default function SosyalNabiz({ accounts = [], meta }) {
     }
     return Number.isFinite(min) ? formatDate(new Date(min).toISOString()) : null
   }, [allPosts])
-  const ranked = useMemo(() => rankPosts(allPosts, NOW), [allPosts])
+  // Akış varsayılanı: en yeniden eskiye (gerçek "akış"). Kampanya önceliği
+  // skorla en üste toplanırsa "Tümü" sadece kampanya gibi görünüyordu.
+  const ranked = useMemo(() => sortByRecency(allPosts), [allPosts])
   const themes = useMemo(() => themeFrequency(allPosts, 6), [allPosts])
   const totalUnique = useMemo(() => uniqueThemeCount(allPosts), [allPosts])
   const tones = useMemo(() => toneDistribution(allPosts), [allPosts])

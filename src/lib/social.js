@@ -167,6 +167,25 @@ export function rankPosts(posts, nowMs = Date.now()) {
 }
 
 /**
+ * Yeniden eskiye (timestamp DESC) sıralı yeni dizi; tarihsizler sona. Kararlı.
+ * Akışın VARSAYILAN sırası budur — "Tümü" gerçek bir karışım göstersin (kampanya
+ * önceliği skorla en üste toplayıp diğerlerini gizlemesin). Kampanya yine rozetli
+ * + "Kampanya" filtresiyle erişilebilir.
+ * @param {Array} posts
+ * @returns {Array}
+ */
+export function sortByRecency(posts) {
+  return [...posts]
+    .map((p, i) => ({ p, i, t: Date.parse(p.timestamp || '') }))
+    .sort((a, b) => {
+      const at = Number.isNaN(a.t) ? -Infinity : a.t
+      const bt = Number.isNaN(b.t) ? -Infinity : b.t
+      return bt - at || a.i - b.i
+    })
+    .map((x) => x.p)
+}
+
+/**
  * Tema frekansı: tüm analysis.themes[] sayılır, jenerikler ayıklanır.
  * Sıralama: count DESC, sonra theme.localeCompare(other,'tr') (deterministik tiebreak).
  * @returns {Array<{theme:string,count:number,pct:number}>}
