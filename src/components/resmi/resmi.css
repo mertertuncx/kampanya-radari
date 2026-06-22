@@ -389,6 +389,220 @@
   color: var(--bes-bright);
 }
 
+/* ===== Gönüllü BES — OKS karşılaştırması ===== */
+.oks-split {
+  display: grid;
+  gap: 0.85rem;
+}
+.oks-split__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.oks-split__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(0.75rem, 0.4rem + 1.4vw, 1.4rem);
+}
+@media (max-width: 560px) {
+  .oks-split__grid {
+    grid-template-columns: 1fr;
+  }
+}
+.oks-col {
+  padding: clamp(0.9rem, 0.6rem + 1vw, 1.3rem);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  border-top: 2px solid var(--hairline-bright);
+}
+.oks-col[data-tone='accent'] {
+  border-top-color: var(--accent);
+}
+.oks-col[data-tone='bes'] {
+  border-top-color: var(--bes);
+}
+.oks-col__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+.oks-col__label {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.oks-col__hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+}
+.oks-col__metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+}
+.oks-col__metric {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.oks-col__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 0.95rem + 0.9vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: var(--track-tight);
+  color: var(--text);
+  white-space: nowrap;
+}
+.oks-col[data-tone='accent'] .oks-col__value {
+  color: var(--accent-bright);
+}
+.oks-col[data-tone='bes'] .oks-col__value {
+  color: var(--bes-bright);
+}
+.oks-col__sub {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* ===== Şirket başına kırılım (TEFAS) ===== */
+.co-breakdown {
+  display: grid;
+  gap: 1rem;
+  padding-top: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+  border-top: 1px solid var(--hairline);
+}
+.co-breakdown__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.co-breakdown__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.co-breakdown__metrics {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+.co-breakdown__metric {
+  padding: 0.3rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.co-breakdown__metric:hover {
+  color: var(--text);
+}
+.co-breakdown__metric[aria-pressed='true'] {
+  color: var(--bg-deep);
+  background: var(--accent-bright);
+  font-weight: 600;
+}
+.co-breakdown__metric:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.co-breakdown__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.co-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9rem) 1fr 5rem 3.6rem;
+  align-items: center;
+  gap: 0.7rem 0.9rem;
+}
+@media (max-width: 560px) {
+  .co-row {
+    grid-template-columns: minmax(5.5rem, 8rem) 1fr 4.6rem;
+  }
+  .co-row__meta {
+    display: none;
+  }
+}
+.co-row__name {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.2rem 0.1rem;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.co-row__name:hover {
+  color: var(--accent-bright);
+  border-bottom-color: var(--accent);
+}
+.co-row__name:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.co-row__track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hairline), transparent 20%);
+  overflow: hidden;
+}
+.co-row__bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--w, 0));
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: var(--glow-accent);
+}
+.co-row__val {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+}
+.co-row__meta {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: right;
+}
+.co-breakdown__note {
+  margin: 0;
+  max-inline-size: 80ch;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
 .resmi__foot {
   margin: 0;
   max-inline-size: 80ch;
@@ -415,11 +629,13 @@
     transform: none;
   }
 }
-/* Fon barları soldan büyür (compositor-dostu); RM/desteksizde son genişlikte oturur. */
-.resmi[data-reveal='false'] .fund-row__bar {
+/* Barlar soldan büyür (compositor-dostu); RM/desteksizde son genişlikte oturur. */
+.resmi[data-reveal='false'] .fund-row__bar,
+.resmi[data-reveal='false'] .co-row__bar {
   transform: scaleX(0);
 }
-.resmi[data-reveal='true'] .fund-row__bar {
+.resmi[data-reveal='true'] .fund-row__bar,
+.resmi[data-reveal='true'] .co-row__bar {
   transition: transform var(--dur-count) var(--ease-out-expo);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -429,6 +645,7 @@
   }
   .cov-gauge__fill,
   .fund-row__bar,
+  .co-row__bar,
   .company-chip.is-tracked {
     transition: none;
   }

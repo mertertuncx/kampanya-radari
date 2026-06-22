@@ -1,16 +1,20 @@
 #!/usr/bin/env node
 /**
- * TEFAS emeklilik (EMK) fonu getirileri derleme betiği (build-time). Faz 2.
+ * TEFAS emeklilik (EMK) fonu verisi derleme betiği (build-time). Faz 2.
  *
- * Tek POST çağrısı tüm EMK fonlarını (kod + unvan + 1y/3y/5y getiri) döndürür:
- *   POST https://www.tefas.gov.tr/api/funds/fonGetiriBazliBilgiGetir
- * `fonUnvan` kurucu/sigortacı adını içerir (ör. "AGESA EMEKLİLİK VE HAYAT A.Ş. …")
- * → matchCompanyToSlug ile TRACKED_INSURERS slug'ına eşlenir (eşleşmeyen slug:null,
- * şeffaf). Getiriler hazır yüzde — hesap yok.
- *   → src/data/funds.generated.json (data-as-code, repoda versiyonlanır)
+ * 1) fonGetiriBazliBilgiGetir (TOPLU): tüm EMK fonları + 1y/3y/5y getiri.
+ * 2) fonBilgiGetir (FON-BAŞINA, concurrency havuzu): her fonun büyüklüğü
+ *    (portBuyukluk), yatırımcı sayısı (yatirimciSayi), pazar payı (pazarPayi),
+ *    kategori (fonKategori).
+ * 3) `fonUnvan`'dan sigortacı eşleme (matchCompanyToSlug) → ŞİRKET-BAŞINA
+ *    fon büyüklüğü + yatırımcı + pazar payı + getiri agregatı (byInsurer).
+ *    → src/data/funds.generated.json (data-as-code).
  *
- * Bayraklar: --force (tazelik atlamasını yok say)  --strict (sağlık kapısında exit 1)
- * Sağlık kapısı: boş/şüpheli yanıt mevcut iyi veriyi ezmez (varsayılan exit 0).
+ * Not: fon büyüklüğü toplamı şirket-bazında DOĞRUDUR; yatırımcı sayısı fon-bazlı
+ * toplamdır (bir kişi birden çok fonda olabilir → benzersiz katılımcının ÜSTÜnde).
+ * Benzersiz katılımcı için EGM otoriterdir [[official-data-sources]].
+ *
+ * Bayraklar: --force  --strict (sağlık kapısında exit 1)
  * Resmî/kamusal veri; bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.
  */
 import { writeFile } from 'node:fs/promises'
@@ -28,16 +32,20 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const OUT = resolve(ROOT, 'src/data/funds.generated.json')
 
-const TEFAS_URL = 'https://www.tefas.gov.tr/api/funds/fonGetiriBazliBilgiGetir'
+const API = 'https://www.tefas.gov.tr/api/funds'
+const RETURNS_URL = `${API}/fonGetiriBazliBilgiGetir`
+const DETAIL_URL = `${API}/fonBilgiGetir`
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/124.0 Safari/537.36 KampanyaRadari/0.1'
 const MAX_AGE_MS = 12 * 60 * 60 * 1000
-const MIN_FUNDS = 50 // sağlık kapısı: EMK fonu sayısı en az bu kadar olmalı
+const MIN_FUNDS = 50
 const TIMEOUT_MS = 30_000
+const DETAIL_TIMEOUT_MS = 15_000
+const CONCURRENCY = 8 // fonBilgiGetir paralel çağrı havuzu (kibar)
 
-// donemGetiriXX bayrakları ZORUNLU — eksikse API "Sistem Hatası!!" + boş liste döner.
-const REQUEST_BODY = {
+// donemGetiriXX bayrakları ZORUNLU — eksikse API "Sistem Hatası!!" + boş liste.
+const RETURNS_BODY = {
   fonTipi: 'EMK',
   dil: 'TR',
   calismaTipi: 2,
@@ -54,15 +62,16 @@ const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
 const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
 
-/** Getiri yüzdesini 2 ondalığa yuvarlar; sayı değilse null. */
 const pct = (v) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null
+const numOr = (v) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null
 
-async function fetchTefas() {
+async function postJson(url, body, timeoutMs) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(TEFAS_URL, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -70,7 +79,7 @@ async function fetchTefas() {
         'user-agent': UA,
         referer: 'https://www.tefas.gov.tr/',
       },
-      body: JSON.stringify(REQUEST_BODY),
+      body: JSON.stringify(body),
       signal: controller.signal,
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -78,6 +87,36 @@ async function fetchTefas() {
     return Array.isArray(json?.resultList) ? json.resultList : []
   } finally {
     clearTimeout(timer)
+  }
+}
+
+/** Sınırlı eşzamanlı havuz: items üzerinde fn'i en çok `limit` paralel çalıştırır. */
+async function mapPool(items, limit, fn) {
+  const out = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i], i)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return out
+}
+
+/** Tek fonun büyüklük/yatırımcı/pazar-payı/kategori bilgisi (hata → null alanlar). */
+async function fetchDetail(code) {
+  try {
+    const list = await postJson(DETAIL_URL, { fonKodu: code, dil: 'TR' }, DETAIL_TIMEOUT_MS)
+    const r = list[0]
+    if (!r) return null
+    return {
+      fundSize: numOr(r.portBuyukluk),
+      investors: numOr(r.yatirimciSayi),
+      category: r.fonKategori || null,
+    }
+  } catch {
+    return null
   }
 }
 
@@ -92,25 +131,26 @@ async function main() {
     }
   }
 
-  process.stdout.write('→ TEFAS emeklilik fonu getirileri ... ')
+  // 1) Toplu getiri listesi
+  process.stdout.write('→ TEFAS EMK fon listesi + getiriler ... ')
   let list
   try {
-    list = await fetchTefas()
+    list = await postJson(RETURNS_URL, RETURNS_BODY, TIMEOUT_MS)
   } catch (err) {
     console.log(`alınamadı: ${err?.message || err}`)
     console.warn('\n⚠ Sağlık kapısı: TEFAS yanıtı yok — dosya yazılmadı, önceki veri korunuyor.\n')
     if (STRICT) process.exitCode = 1
     return
   }
-
   if (list.length < MIN_FUNDS) {
     console.log(`yalnız ${list.length} fon döndü (eşik ${MIN_FUNDS})`)
     console.warn('\n⚠ Sağlık kapısı: şüpheli yanıt — dosya yazılmadı, önceki veri korunuyor.\n')
     if (STRICT) process.exitCode = 1
     return
   }
+  console.log(`${list.length} fon`)
 
-  const funds = list
+  const base = list
     .filter((f) => f?.fonKodu)
     .map((f) => ({
       code: f.fonKodu,
@@ -122,16 +162,37 @@ async function main() {
       r3y: pct(f.getiri3y),
       r5y: pct(f.getiri5y),
     }))
-    // Kararlı çıktı sırası (koşudan koşuya aynı diff).
-    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
 
-  // byInsurer agregatı TÜM fonlardan (399) hesaplanır — tam ve doğru.
+  // 2) Fon-başına büyüklük/yatırımcı (concurrency havuzu)
+  process.stdout.write(`→ Fon büyüklüğü + yatırımcı (${base.length} fon) ... `)
+  let done = 0
+  const details = await mapPool(base, CONCURRENCY, async (f) => {
+    const d = await fetchDetail(f.code)
+    done++
+    if (done % 80 === 0) process.stdout.write('·')
+    return d
+  })
+  const funds = base.map((f, i) => ({
+    ...f,
+    category: details[i]?.category || f.category,
+    fundSize: details[i]?.fundSize ?? null,
+    investors: details[i]?.investors ?? null,
+  }))
+  const withSize = funds.filter((f) => typeof f.fundSize === 'number').length
+  console.log(` ${withSize}/${funds.length} büyüklük alındı`)
+
+  // Kararlı sıralama (deterministik diff)
+  funds.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+
+  // 3) Şirket-başına agregat (fon büyüklüğü/yatırımcı/pazar payı/getiri)
   const byInsurer = groupFundsByInsurer(funds)
   const matched = funds.filter((f) => f.slug).length
+  // Sektör çapraz-kontrol toplamları (TEFAS) — EGM ile kıyas için.
+  const totalFundSize = funds.reduce((s, f) => s + (f.fundSize || 0), 0)
+  const totalInvestors = funds.reduce((s, f) => s + (f.investors || 0), 0)
 
   // İstemciye yalnız gösterilebilir üst dilim paketlenir: FundPerformance her
-  // dönem için top-8 gösterir → her dönemin (1y/3y/5y) ilk SHIP_TOP'unun birleşimi
-  // yeterli. 399 fonun tamamını bundle'a gömmek israf (perf bütçesi).
+  // dönem için top-8; CompanyBreakdown byInsurer'dan beslenir (tam, küçük).
   const SHIP_TOP = 18
   const keep = new Set()
   for (const p of ['r1y', 'r3y', 'r5y']) {
@@ -145,14 +206,15 @@ async function main() {
     count: funds.length,
     shippedCount: shipped.length,
     matched,
+    totals: { fundSize: totalFundSize, investors: totalInvestors },
     funds: shipped,
     byInsurer,
     source: { url: 'https://www.tefas.gov.tr', name: 'TEFAS — Takasbank' },
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
   console.log(
-    `${funds.length} fon (${matched} sigortacıya eşleşti, ${Object.keys(byInsurer).length} firma) ` +
-      '→ src/data/funds.generated.json',
+    `\n✓ ${funds.length} fon · ${Object.keys(byInsurer).length} firma · ` +
+      `toplam büyüklük ₺${(totalFundSize / 1e12).toFixed(2)}T → src/data/funds.generated.json\n`,
   )
 }
 

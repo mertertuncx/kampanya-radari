@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-06-22T13:15:28.592Z",
+  "generatedAt": "2026-06-22T13:49:40.886Z",
   "sector": {
     "asOf": "2026-06-17",
     "voluntaryParticipants": 10300000,
@@ -76,6 +76,118 @@
       "slug": "zurich"
     }
   ],
+  "companyStats": [
+    {
+      "slug": "metlife",
+      "participants": 333426,
+      "retirees": 7593,
+      "stateContribution": 3965846101,
+      "oksParticipants": 400849,
+      "oksFund": 2053644969.816399
+    },
+    {
+      "slug": "hdi-fibaemeklilik",
+      "participants": 132655,
+      "retirees": 8681,
+      "stateContribution": 3659283589,
+      "oksParticipants": 350194,
+      "oksFund": 2541699740.3164325
+    },
+    {
+      "slug": "bereket",
+      "participants": 100460,
+      "retirees": 2695,
+      "stateContribution": 824239796,
+      "oksParticipants": 31403,
+      "oksFund": 828983824.8875341
+    },
+    {
+      "slug": "katilim",
+      "participants": 660853,
+      "retirees": 6572,
+      "stateContribution": 9607966593,
+      "oksParticipants": 408626,
+      "oksFund": 3115641494.8549366
+    },
+    {
+      "slug": "viennalife",
+      "participants": 32682,
+      "retirees": 1866,
+      "stateContribution": 54635574
+    },
+    {
+      "slug": "zurich",
+      "participants": 239362,
+      "retirees": 17783,
+      "stateContribution": 6031365478,
+      "oksParticipants": 0,
+      "oksFund": 0
+    },
+    {
+      "slug": "agesa",
+      "participants": 1113823,
+      "retirees": 79077,
+      "stateContribution": 51714354985,
+      "oksParticipants": 1153921,
+      "oksFund": 12703691426.891506
+    },
+    {
+      "slug": "turkiye-hayat",
+      "participants": 2476706,
+      "retirees": 118979,
+      "stateContribution": 62180050609,
+      "oksParticipants": 2531125,
+      "oksFund": 64238047479.319115
+    },
+    {
+      "slug": "qnb-emeklilik",
+      "participants": 44523,
+      "retirees": 4738,
+      "stateContribution": 831669055,
+      "oksParticipants": 150158,
+      "oksFund": 785092051.3593415
+    },
+    {
+      "slug": "anadolu-hayat",
+      "participants": 1780289,
+      "retirees": 102812,
+      "stateContribution": 50603839713,
+      "oksParticipants": 1653908,
+      "oksFund": 20646628359.669228
+    },
+    {
+      "slug": "axa",
+      "participants": 97543,
+      "retirees": 4525,
+      "stateContribution": 1532451562,
+      "oksParticipants": 167608,
+      "oksFund": 1165660730.9436998
+    },
+    {
+      "slug": "allianz",
+      "participants": 1440754,
+      "retirees": 53726,
+      "stateContribution": 37246399751,
+      "oksParticipants": 1144339,
+      "oksFund": 11882276480.27962
+    },
+    {
+      "slug": "garanti-emeklilik",
+      "participants": 1636852,
+      "retirees": 62968,
+      "stateContribution": 40655472658,
+      "oksParticipants": 2006848,
+      "oksFund": 20347227273.33174
+    },
+    {
+      "slug": "bnp-paribas-cardif",
+      "participants": 204643,
+      "retirees": 9873,
+      "stateContribution": 4378931420,
+      "oksParticipants": 306094,
+      "oksFund": 1874957620.084894
+    }
+  ],
   "companySourceUrl": "https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri",
   "companySourceName": "SEDDK",
   "sources": [
@@ -87,6 +199,11 @@
     {
       "kind": "seddk-companies",
       "url": "https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri",
+      "ok": true
+    },
+    {
+      "kind": "egm-company-rpc",
+      "url": "https://emakinpublic.egm.org.tr/rpc",
       "ok": true
     }
   ]

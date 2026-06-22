@@ -25,8 +25,13 @@ import {
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
 import { socialAccounts, socialMeta } from './data/social.js'
-import { officialSector, licensedCompanies, companySource } from './data/official.js'
-import { funds as officialFunds } from './data/funds.js'
+import {
+  officialSector,
+  licensedCompanies,
+  companyStats,
+  companySource,
+} from './data/official.js'
+import { funds as officialFunds, fundsByInsurer, fundsTotals } from './data/funds.js'
 import { useMotion } from './motion/motion-context.js'
 import ScrollCinema from './motion/ScrollCinema.jsx'
 import CursorGlow from './motion/CursorGlow.jsx'
@@ -306,7 +311,10 @@ export default function App() {
         <ResmiVeri
           sector={officialSector}
           companies={licensedCompanies}
+          companyStats={companyStats}
           funds={officialFunds}
+          byInsurer={fundsByInsurer}
+          fundsTotals={fundsTotals}
           companySource={companySource}
           onSelectInsurer={selectInsurer}
         />

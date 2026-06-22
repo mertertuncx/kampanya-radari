@@ -23,7 +23,12 @@ import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { parseEgmStats, parseSeddkCompanies } from './official-parse.mjs'
+import {
+  parseEgmStats,
+  parseSeddkCompanies,
+  parseEgmCompanyReport,
+  parseEgmOksReport,
+} from './official-parse.mjs'
 import { matchCompanyToSlug } from '../src/lib/official.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 
@@ -41,6 +46,14 @@ const MIN_COMPANIES = 10 // sağlık kapısı: şirket listesi en az bu kadar ol
 const EGM_URL = 'https://www.egm.org.tr/'
 const SEDDK_URL =
   'https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri'
+
+// EGM Emakin BPM RPC — şirket-bazlı BES/OKS raporları (iframe'in çağırdığı JSON
+// API; apiKey + processVersionId iframe'de GÖMÜLÜ, public read).
+const EGM_RPC = 'https://emakinpublic.egm.org.tr/rpc'
+const EGM_API_KEY = 'b5db1af9-f0c2-426a-86b2-9b78d0d733cd'
+const EGM_PROCESS_VERSION = '7936746e-e96d-4ac0-afb5-79c1e18b01d3'
+const EGM_BES_REPORT = '3313c65d-b235-476d-b57a-cb20d1714124' // EGM-01-002 BES şirket bazlı
+const EGM_OKS_REPORT = '489fd21d-d5df-4927-bb28-0f7d805f0fce' // EGM-02-002 OKS şirket bazlı
 
 const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
@@ -68,6 +81,77 @@ function sectorHasData(s) {
     s &&
       (typeof s.participants === 'number' || typeof s.totalAssets === 'number'),
   )
+}
+
+/** EGM Emakin RPC çağrısı (JSON POST, timeout). */
+async function egmRpc(path, body, headers = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 30_000)
+  try {
+    const res = await fetch(`${EGM_RPC}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': UA, ...headers },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * EGM şirket-bazlı BES + OKS raporlarını çeker, slug'a göre toplar.
+ * Otoriter benzersiz veriler: gönüllü katılımcı (01_katilimci), emekli (05_emekli),
+ * devlet katkısı (03_dk_fon), OKS fonu (TOPLAMFONTUTARI), OKS çalışan (CALISANSAYISI).
+ * Fon büyüklüğü EGM'de per-company yok → TEFAS'tan gelir (funds.byInsurer).
+ * @returns {Array<{slug,participants,retirees,stateContribution,oksParticipants,oksFund}>}
+ */
+async function fetchEgmCompanies() {
+  const tk = await egmRpc('/login/getTokenFromApiKey', { apiKey: EGM_API_KEY })
+  const token = tk?.token
+  if (!token) throw new Error('token alınamadı')
+  const auth = { authorization: `Bearer ${token}`, 'ak-culture': 'tr-TR' }
+  const getReport = (id) =>
+    egmRpc(
+      '/modules/invoke',
+      {
+        module: 'EGMFunctions',
+        function: 'getReportData',
+        arguments: [{ id }],
+        callContext: { processVersionId: EGM_PROCESS_VERSION },
+      },
+      auth,
+    )
+
+  const bes = parseEgmCompanyReport(await getReport(EGM_BES_REPORT))
+  const oks = parseEgmOksReport(await getReport(EGM_OKS_REPORT))
+
+  // slug'a göre topla (EGM aynı grubu iki tüzel kişi olarak listeleyebilir).
+  const bySlug = new Map()
+  const add = (slug, patch) => {
+    if (!slug) return
+    const cur = bySlug.get(slug) || {}
+    for (const [k, v] of Object.entries(patch)) {
+      if (typeof v === 'number' && Number.isFinite(v)) cur[k] = (cur[k] || 0) + v
+    }
+    bySlug.set(slug, cur)
+  }
+  for (const [name, v] of bes) {
+    add(matchCompanyToSlug(name, TRACKED_INSURERS), {
+      participants: v['01_katilimci'],
+      retirees: v['05_emekli'],
+      stateContribution: v['03_dk_fon'],
+    })
+  }
+  for (const [name, v] of oks) {
+    add(matchCompanyToSlug(name, TRACKED_INSURERS), {
+      oksParticipants: v.oksParticipants,
+      oksFund: v.oksFund,
+    })
+  }
+  return [...bySlug.entries()].map(([slug, v]) => ({ slug, ...v }))
 }
 
 async function main() {
@@ -130,6 +214,25 @@ async function main() {
     console.log(`alınamadı: ${err?.message || err}`)
   }
 
+  // — EGM şirket-bazlı (Emakin RPC): otoriter gönüllü katılımcı + OKS + emekli —
+  let companyStats = []
+  let egmCoOk = false
+  process.stdout.write('→ EGM şirket-bazlı katılımcı/OKS (Emakin RPC) ... ')
+  try {
+    const rows = await fetchEgmCompanies()
+    const matched = rows.filter((r) => r.slug)
+    if (matched.length >= MIN_COMPANIES) {
+      companyStats = matched
+      egmCoOk = true
+      const partT = matched.reduce((s, r) => s + (r.participants || 0), 0)
+      console.log(`${matched.length} firma · ${(partT / 1e6).toFixed(1)}M gönüllü katılımcı`)
+    } else {
+      console.log(`yalnız ${matched.length} firma eşleşti (eşik ${MIN_COMPANIES})`)
+    }
+  } catch (err) {
+    console.log(`alınamadı: ${err?.message || err}`)
+  }
+
   // — Sağlık kapısı: ikisi de başarısızsa önceki iyi veri korunur —
   if (!egmOk && !seddkOk) {
     console.warn(
@@ -152,16 +255,22 @@ async function main() {
     licensedCompanies = prev.licensedCompanies
     console.log('  (SEDDK bu koşuda alınamadı — önceki şirket listesi korundu)')
   }
+  if (!egmCoOk && prev?.companyStats?.length) {
+    companyStats = prev.companyStats
+    console.log('  (EGM şirket-bazlı bu koşuda alınamadı — önceki veri korundu)')
+  }
 
   const payload = {
     generatedAt: new Date().toISOString(),
     sector,
     licensedCompanies,
+    companyStats,
     companySourceUrl: SEDDK_URL,
     companySourceName: 'SEDDK',
     sources: [
       { kind: 'egm-stats', url: EGM_URL, ok: egmOk },
       { kind: 'seddk-companies', url: SEDDK_URL, ok: seddkOk },
+      { kind: 'egm-company-rpc', url: EGM_RPC, ok: egmCoOk },
     ],
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')

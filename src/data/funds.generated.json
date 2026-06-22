@@ -1,9 +1,13 @@
 {
-  "generatedAt": "2026-06-22T13:17:45.952Z",
+  "generatedAt": "2026-06-22T13:37:21.057Z",
   "asOf": "2026-06-22",
   "count": 399,
   "shippedCount": 43,
   "matched": 399,
+  "totals": {
+    "fundSize": 2455165089924.5415,
+    "investors": 55590769
+  },
   "funds": [
     {
       "code": "AEB",
@@ -13,7 +17,9 @@
       "slug": "agesa",
       "r1y": 55.21,
       "r3y": 332.78,
-      "r5y": 1870.59
+      "r5y": 1870.59,
+      "fundSize": 2706279138.41,
+      "investors": 32870
     },
     {
       "code": "AGA",
@@ -23,7 +29,9 @@
       "slug": "bereket",
       "r1y": 45.63,
       "r3y": 395.65,
-      "r5y": 1379.62
+      "r5y": 1379.62,
+      "fundSize": 9334775988,
+      "investors": 78117
     },
     {
       "code": "AH5",
@@ -33,7 +41,9 @@
       "slug": "anadolu-hayat",
       "r1y": 44.28,
       "r3y": 278.46,
-      "r5y": 1645.54
+      "r5y": 1645.54,
+      "fundSize": 25199225950.03,
+      "investors": 369707
     },
     {
       "code": "AHL",
@@ -43,7 +53,9 @@
       "slug": "anadolu-hayat",
       "r1y": 46.42,
       "r3y": 301.31,
-      "r5y": 1693.45
+      "r5y": 1693.45,
+      "fundSize": 10125854990.04,
+      "investors": 133077
     },
     {
       "code": "AJA",
@@ -53,7 +65,9 @@
       "slug": "anadolu-hayat",
       "r1y": 50.43,
       "r3y": 320.78,
-      "r5y": 1765.71
+      "r5y": 1765.71,
+      "fundSize": 1575431664.95,
+      "investors": 15763
     },
     {
       "code": "AJB",
@@ -63,7 +77,9 @@
       "slug": "anadolu-hayat",
       "r1y": 48.61,
       "r3y": 330.13,
-      "r5y": 1589.75
+      "r5y": 1589.75,
+      "fundSize": 852878268.35,
+      "investors": 10146
     },
     {
       "code": "AJR",
@@ -73,7 +89,9 @@
       "slug": "axa",
       "r1y": 49.57,
       "r3y": 362.45,
-      "r5y": 2183.49
+      "r5y": 2183.49,
+      "fundSize": 329306171.68,
+      "investors": 605
     },
     {
       "code": "AVR",
@@ -83,7 +101,9 @@
       "slug": "agesa",
       "r1y": 83.27,
       "r3y": 338.33,
-      "r5y": 945.06
+      "r5y": 945.06,
+      "fundSize": 19879881819.26,
+      "investors": 300044
     },
     {
       "code": "BBH",
@@ -93,7 +113,9 @@
       "slug": "hdi-fibaemeklilik",
       "r1y": 82.5,
       "r3y": 287.07,
-      "r5y": 1666.99
+      "r5y": 1666.99,
+      "fundSize": 332742797.68,
+      "investors": 4280
     },
     {
       "code": "BGE",
@@ -103,7 +125,9 @@
       "slug": "hdi-fibaemeklilik",
       "r1y": 77.01,
       "r3y": 351.13,
-      "r5y": 1134.24
+      "r5y": 1134.24,
+      "fundSize": 87845214.46,
+      "investors": 1416
     },
     {
       "code": "BHT",
@@ -113,7 +137,9 @@
       "slug": "anadolu-hayat",
       "r1y": 84.34,
       "r3y": 362.61,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 5204256611.57,
+      "investors": 80610
     },
     {
       "code": "BPI",
@@ -123,7 +149,9 @@
       "slug": "bnp-paribas-cardif",
       "r1y": 54.09,
       "r3y": 348.13,
-      "r5y": 1928.15
+      "r5y": 1928.15,
+      "fundSize": 186697562.29,
+      "investors": 959
     },
     {
       "code": "BPO",
@@ -133,7 +161,9 @@
       "slug": "bnp-paribas-cardif",
       "r1y": 72.17,
       "r3y": 325.62,
-      "r5y": 1205.55
+      "r5y": 1205.55,
+      "fundSize": 108568400.77,
+      "investors": 947
     },
     {
       "code": "BPS",
@@ -143,7 +173,9 @@
       "slug": "bnp-paribas-cardif",
       "r1y": 72.74,
       "r3y": 315.75,
-      "r5y": 1427.18
+      "r5y": 1427.18,
+      "fundSize": 258773406.8,
+      "investors": 1308
     },
     {
       "code": "BZY",
@@ -153,7 +185,9 @@
       "slug": "bnp-paribas-cardif",
       "r1y": 96.51,
       "r3y": 392.54,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 2624306676.87,
+      "investors": 25082
     },
     {
       "code": "CFA",
@@ -163,7 +197,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 52.89,
       "r3y": 399.05,
-      "r5y": 1434.74
+      "r5y": 1434.74,
+      "fundSize": 5739246580.93,
+      "investors": 4690
     },
     {
       "code": "CHD",
@@ -173,7 +209,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 62.34,
       "r3y": 308,
-      "r5y": 1678.92
+      "r5y": 1678.92,
+      "fundSize": 529849159.72,
+      "investors": 126
     },
     {
       "code": "CHG",
@@ -183,7 +221,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 48.74,
       "r3y": 280.46,
-      "r5y": 2120.77
+      "r5y": 2120.77,
+      "fundSize": 293644379.5,
+      "investors": 374
     },
     {
       "code": "CHH",
@@ -193,7 +233,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 55.85,
       "r3y": 249.78,
-      "r5y": 1642.48
+      "r5y": 1642.48,
+      "fundSize": 1574583142.88,
+      "investors": 10151
     },
     {
       "code": "CHM",
@@ -203,7 +245,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 62.14,
       "r3y": 321.38,
-      "r5y": 1654.41
+      "r5y": 1654.41,
+      "fundSize": 533634316.69,
+      "investors": 5147
     },
     {
       "code": "CHO",
@@ -213,7 +257,9 @@
       "slug": "qnb-emeklilik",
       "r1y": 43.88,
       "r3y": 303.63,
-      "r5y": 1785.02
+      "r5y": 1785.02,
+      "fundSize": 63103308.05,
+      "investors": 247
     },
     {
       "code": "FFC",
@@ -223,7 +269,9 @@
       "slug": "hdi-fibaemeklilik",
       "r1y": 88.78,
       "r3y": 460.36,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 3625089132.62,
+      "investors": 31576
     },
     {
       "code": "FFZ",
@@ -233,7 +281,9 @@
       "slug": "hdi-fibaemeklilik",
       "r1y": 45.05,
       "r3y": 410.09,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 573550063.57,
+      "investors": 4896
     },
     {
       "code": "GCN",
@@ -243,7 +293,9 @@
       "slug": "garanti-emeklilik",
       "r1y": 79.38,
       "r3y": 369.68,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 5356927446.31,
+      "investors": 66903
     },
     {
       "code": "GEG",
@@ -253,7 +305,9 @@
       "slug": "garanti-emeklilik",
       "r1y": 53.87,
       "r3y": 273.66,
-      "r5y": 1703.11
+      "r5y": 1703.11,
+      "fundSize": 4396479503.24,
+      "investors": 10939
     },
     {
       "code": "GEH",
@@ -263,7 +317,9 @@
       "slug": "garanti-emeklilik",
       "r1y": 51.99,
       "r3y": 257.1,
-      "r5y": 1587.65
+      "r5y": 1587.65,
+      "fundSize": 17917119610.31,
+      "investors": 272396
     },
     {
       "code": "GEV",
@@ -273,7 +329,9 @@
       "slug": "agesa",
       "r1y": 44.21,
       "r3y": 395.75,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 171719724308.31,
+      "investors": 1235032
     },
     {
       "code": "GHJ",
@@ -283,7 +341,9 @@
       "slug": "garanti-emeklilik",
       "r1y": 59.88,
       "r3y": 287.95,
-      "r5y": 1752.66
+      "r5y": 1752.66,
+      "fundSize": 898525529.41,
+      "investors": 10588
     },
     {
       "code": "GHU",
@@ -293,7 +353,9 @@
       "slug": "garanti-emeklilik",
       "r1y": 75.62,
       "r3y": 309.01,
-      "r5y": 1438.16
+      "r5y": 1438.16,
+      "fundSize": 1430100637.72,
+      "investors": 19292
     },
     {
       "code": "GMF",
@@ -303,7 +365,9 @@
       "slug": "anadolu-hayat",
       "r1y": 98.37,
       "r3y": null,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 21043905278.95,
+      "investors": 185828
     },
     {
       "code": "HES",
@@ -313,7 +377,9 @@
       "slug": "axa",
       "r1y": 49.16,
       "r3y": 336.01,
-      "r5y": 2120.46
+      "r5y": 2120.46,
+      "fundSize": 6715336712.22,
+      "investors": 26528
     },
     {
       "code": "KEH",
@@ -323,7 +389,9 @@
       "slug": "katilim",
       "r1y": 78.13,
       "r3y": 257.14,
-      "r5y": 1070
+      "r5y": 1070,
+      "fundSize": 7080077861.85,
+      "investors": 142612
     },
     {
       "code": "KEZ",
@@ -333,7 +401,9 @@
       "slug": "katilim",
       "r1y": 77.62,
       "r3y": 381.03,
-      "r5y": 1522.26
+      "r5y": 1522.26,
+      "fundSize": 852082086.12,
+      "investors": 4266
     },
     {
       "code": "KJM",
@@ -343,7 +413,9 @@
       "slug": "katilim",
       "r1y": 71.96,
       "r3y": 363.63,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 6289861371.9,
+      "investors": 109618
     },
     {
       "code": "KSH",
@@ -353,7 +425,9 @@
       "slug": "katilim",
       "r1y": 76.35,
       "r3y": null,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 595138528.54,
+      "investors": 14554
     },
     {
       "code": "MEA",
@@ -363,7 +437,9 @@
       "slug": "katilim",
       "r1y": 47.01,
       "r3y": 345.55,
-      "r5y": 1225.87
+      "r5y": 1225.87,
+      "fundSize": 10625486798.28,
+      "investors": 178071
     },
     {
       "code": "MEV",
@@ -373,7 +449,9 @@
       "slug": "metlife",
       "r1y": 80.4,
       "r3y": null,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 559022602.21,
+      "investors": 19539
     },
     {
       "code": "MHM",
@@ -383,7 +461,9 @@
       "slug": "metlife",
       "r1y": 49.13,
       "r3y": 435.5,
-      "r5y": 741.86
+      "r5y": 741.86,
+      "fundSize": 72405319.03,
+      "investors": 669
     },
     {
       "code": "MHO",
@@ -393,7 +473,9 @@
       "slug": "metlife",
       "r1y": 52.04,
       "r3y": 350.96,
-      "r5y": 1187.43
+      "r5y": 1187.43,
+      "fundSize": 52319508.54,
+      "investors": 525
     },
     {
       "code": "NHN",
@@ -403,7 +485,9 @@
       "slug": "zurich",
       "r1y": 57.2,
       "r3y": 414.65,
-      "r5y": 2092.49
+      "r5y": 2092.49,
+      "fundSize": 5650081928.44,
+      "investors": 28299
     },
     {
       "code": "TVH",
@@ -413,7 +497,9 @@
       "slug": "agesa",
       "r1y": 71.52,
       "r3y": null,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 1004031839.89,
+      "investors": 14935
     },
     {
       "code": "VGD",
@@ -423,7 +509,9 @@
       "slug": "katilim",
       "r1y": 55.63,
       "r3y": 355.55,
-      "r5y": 760.07
+      "r5y": 760.07,
+      "fundSize": 20497185124.15,
+      "investors": 282434
     },
     {
       "code": "YZD",
@@ -433,77 +521,107 @@
       "slug": "allianz",
       "r1y": 75.56,
       "r3y": 329.82,
-      "r5y": null
+      "r5y": null,
+      "fundSize": 4835910270.89,
+      "investors": 48228
     }
   ],
   "byInsurer": {
     "agesa": {
       "fundCount": 38,
+      "fundSize": 452964571964.65985,
+      "investors": 8401504,
       "bestR1y": 83.27,
       "medianR1y": 49.365
     },
     "anadolu-hayat": {
       "fundCount": 44,
+      "fundSize": 418544482206.0499,
+      "investors": 9050375,
       "bestR1y": 98.37,
       "medianR1y": 44.28
     },
     "allianz": {
       "fundCount": 43,
+      "fundSize": 397628715697.62,
+      "investors": 6478785,
       "bestR1y": 75.56,
       "medianR1y": 45.875
     },
     "viennalife": {
       "fundCount": 5,
+      "fundSize": 543273580.5699999,
+      "investors": 94435,
       "bestR1y": 49.99,
       "medianR1y": 46.56
     },
     "bereket": {
       "fundCount": 12,
+      "fundSize": 15028537400.6,
+      "investors": 420980,
       "bestR1y": 56.92,
       "medianR1y": 46.425
     },
     "axa": {
       "fundCount": 21,
+      "fundSize": 17742261525.71,
+      "investors": 551520,
       "bestR1y": 61.11,
       "medianR1y": 48.01
     },
     "bnp-paribas-cardif": {
       "fundCount": 25,
+      "fundSize": 41166633201.47,
+      "investors": 1399374,
       "bestR1y": 96.51,
       "medianR1y": 47.05
     },
     "hdi-fibaemeklilik": {
       "fundCount": 45,
+      "fundSize": 39756105040.31001,
+      "investors": 1245176,
       "bestR1y": 88.78,
       "medianR1y": 46.16
     },
     "qnb-emeklilik": {
       "fundCount": 23,
+      "fundSize": 12828459123.87,
+      "investors": 376602,
       "bestR1y": 62.34,
       "medianR1y": 48.47
     },
     "garanti-emeklilik": {
       "fundCount": 39,
+      "fundSize": 376282028698.4299,
+      "investors": 7972353,
       "bestR1y": 79.38,
       "medianR1y": 49.04
     },
     "turkiye-hayat": {
       "fundCount": 40,
+      "fundSize": 258825018275.89993,
+      "investors": 10959295,
       "bestR1y": 60.66,
       "medianR1y": 46.685
     },
     "katilim": {
       "fundCount": 30,
+      "fundSize": 355987697966.59,
+      "investors": 6417333,
       "bestR1y": 78.13,
       "medianR1y": 48.87
     },
     "zurich": {
       "fundCount": 12,
+      "fundSize": 50064995578.62,
+      "investors": 1002161,
       "bestR1y": 57.2,
       "medianR1y": 44.245
     },
     "metlife": {
       "fundCount": 22,
+      "fundSize": 17802309664.140003,
+      "investors": 1220876,
       "bestR1y": 80.4,
       "medianR1y": 48.98
     }

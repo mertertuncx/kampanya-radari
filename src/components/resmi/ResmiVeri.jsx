@@ -3,7 +3,9 @@ import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { computeCoverage } from '../../lib/official.js'
 import CoverageGauge from './CoverageGauge.jsx'
 import SectorReadouts from './SectorReadouts.jsx'
+import OksSplit from './OksSplit.jsx'
 import CompanyUniverse from './CompanyUniverse.jsx'
+import CompanyBreakdown from './CompanyBreakdown.jsx'
 import FundPerformance from './FundPerformance.jsx'
 import './resmi.css'
 
@@ -23,13 +25,17 @@ import './resmi.css'
 export default function ResmiVeri({
   sector = null,
   companies = [],
+  companyStats = [],
   funds = [],
+  byInsurer = {},
+  fundsTotals = null,
   companySource,
   onSelectInsurer,
 }) {
   const [ref, inView] = useInView()
   const hasOfficial = Boolean(sector) || companies.length > 0
   const hasFunds = funds.length > 0
+  const hasCompanyData = companyStats.length > 0 || Object.keys(byInsurer).length > 0
   // EGM sektör/şirket VE TEFAS fonu yoksa bölüm hiç çizilmez.
   if (!hasOfficial && !hasFunds) return null
 
@@ -70,8 +76,19 @@ export default function ResmiVeri({
           </div>
         )}
 
+        <OksSplit sector={sector} />
+
         {companies.length > 0 && (
           <CompanyUniverse companies={companies} onSelectInsurer={onSelectInsurer} />
+        )}
+
+        {hasCompanyData && (
+          <CompanyBreakdown
+            companyStats={companyStats}
+            byInsurer={byInsurer}
+            totalFundSize={fundsTotals?.fundSize ?? null}
+            onSelectInsurer={onSelectInsurer}
+          />
         )}
 
         {hasFunds && <FundPerformance funds={funds} />}

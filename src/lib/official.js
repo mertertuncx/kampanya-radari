@@ -193,11 +193,93 @@ export function groupFundsByInsurer(funds) {
   for (const [slug, list] of bySlug) {
     out[slug] = {
       fundCount: list.length,
+      fundSize: sumField(list, 'fundSize'),
+      investors: sumField(list, 'investors'),
       bestR1y: bestFundReturn(list, 'r1y'),
       medianR1y: medianReturn(list, 'r1y'),
     }
   }
   return out
+}
+
+/** Bir alanın toplamı (sayısal olmayanlar atlanır). Hiç sayısal yoksa null. */
+function sumField(funds, field) {
+  let sum = null
+  for (const f of funds || []) {
+    const v = f?.[field]
+    if (typeof v === 'number' && Number.isFinite(v)) sum = (sum ?? 0) + v
+  }
+  return sum
+}
+
+
+/**
+ * byInsurer agregatını UI için satır dizisine çevirir (fon büyüklüğüne göre azalan).
+ * `share` = şirket fon büyüklüğü / toplam (additif, anlamlı — pazarPayi DEĞİL).
+ * @param {Record<string,object>} byInsurer
+ * @param {ReadonlyArray<{slug:string,name:string,short:string}>} trackedInsurers
+ * @param {number|null} totalFundSize
+ * @returns {Array<{slug,short,name,fundSize,share,fundCount,investors,bestR1y,medianR1y}>}
+ */
+export function companyRows(byInsurer, trackedInsurers, totalFundSize) {
+  const shortBySlug = new Map((trackedInsurers || []).map((i) => [i.slug, i.short]))
+  const nameBySlug = new Map((trackedInsurers || []).map((i) => [i.slug, i.name]))
+  const total = typeof totalFundSize === 'number' && totalFundSize > 0 ? totalFundSize : null
+  return Object.entries(byInsurer || {})
+    .map(([slug, v]) => ({
+      slug,
+      short: shortBySlug.get(slug) || slug,
+      name: nameBySlug.get(slug) || slug,
+      fundSize: typeof v.fundSize === 'number' ? v.fundSize : null,
+      share: total && typeof v.fundSize === 'number' ? (v.fundSize / total) * 100 : null,
+      fundCount: v.fundCount ?? 0,
+      investors: typeof v.investors === 'number' ? v.investors : null,
+      bestR1y: v.bestR1y ?? null,
+      medianR1y: v.medianR1y ?? null,
+    }))
+    .sort((a, b) => (b.fundSize ?? -1) - (a.fundSize ?? -1))
+}
+
+/**
+ * EGM şirket-bazlı veri (companyStats — otoriter katılımcı/OKS/emekli) ile TEFAS
+ * agregatını (byInsurer — fon büyüklüğü/getiri) slug üzerinden BİRLEŞTİRİR.
+ * "şirket başına katılımcı (EGM) + fon büyüklüğü (TEFAS)" tek satırda.
+ * @param {Array<{slug,participants?,oksParticipants?,retirees?}>} companyStats
+ * @param {Record<string,object>} byInsurer
+ * @param {ReadonlyArray<{slug,name,short}>} trackedInsurers
+ * @param {number|null} totalFundSize
+ * @returns {Array<object>} fon büyüklüğüne göre azalan satırlar
+ */
+export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, totalFundSize) {
+  const shortBySlug = new Map((trackedInsurers || []).map((i) => [i.slug, i.short]))
+  const nameBySlug = new Map((trackedInsurers || []).map((i) => [i.slug, i.name]))
+  const total = typeof totalFundSize === 'number' && totalFundSize > 0 ? totalFundSize : null
+  const bySlug = new Map()
+  for (const c of companyStats || []) {
+    if (c?.slug) bySlug.set(c.slug, { ...c })
+  }
+  for (const [slug, v] of Object.entries(byInsurer || {})) {
+    const cur = bySlug.get(slug) || { slug }
+    cur.fundSize = typeof v.fundSize === 'number' ? v.fundSize : null
+    cur.fundCount = v.fundCount ?? 0
+    cur.bestR1y = v.bestR1y ?? null
+    bySlug.set(slug, cur)
+  }
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return [...bySlug.values()]
+    .map((c) => ({
+      slug: c.slug,
+      short: shortBySlug.get(c.slug) || c.slug,
+      name: nameBySlug.get(c.slug) || c.slug,
+      participants: num(c.participants),
+      oksParticipants: num(c.oksParticipants),
+      retirees: num(c.retirees),
+      fundSize: num(c.fundSize),
+      share: total && typeof c.fundSize === 'number' ? (c.fundSize / total) * 100 : null,
+      fundCount: c.fundCount ?? 0,
+      bestR1y: num(c.bestR1y),
+    }))
+    .sort((a, b) => (b.fundSize ?? -1) - (a.fundSize ?? -1))
 }
 
 /** Bir dönem için en yüksek getiri (null değerler atlanır). Boşsa null. */

@@ -11,8 +11,15 @@ import {
   bestFundReturn,
   medianReturn,
   sortFundsByReturn,
+  companyRows,
+  mergeCompanyRows,
 } from '../src/lib/official.js'
-import { parseEgmStats, parseSeddkCompanies } from '../scripts/official-parse.mjs'
+import {
+  parseEgmStats,
+  parseSeddkCompanies,
+  parseEgmCompanyReport,
+  parseEgmOksReport,
+} from '../scripts/official-parse.mjs'
 
 const TRACKED = [
   { slug: 'agesa', name: 'AgeSA Hayat ve Emeklilik', short: 'AgeSA' },
@@ -162,9 +169,113 @@ describe('TEFAS fon yardımcıları', () => {
     expect(g['anadolu-hayat'].fundCount).toBe(2)
     expect(g['anadolu-hayat'].bestR1y).toBe(50)
   })
+  it('groupFundsByInsurer — fon büyüklüğü/yatırımcı toplanır', () => {
+    const sized = [
+      { slug: 'agesa', r1y: 1, fundSize: 100, investors: 10 },
+      { slug: 'agesa', r1y: 2, fundSize: 200, investors: 30 },
+    ]
+    const g = groupFundsByInsurer(sized)
+    expect(g['agesa'].fundSize).toBe(300)
+    expect(g['agesa'].investors).toBe(40)
+  })
   it('sortFundsByReturn — azalan, null sona, kararlı', () => {
     const sorted = sortFundsByReturn(funds, 'r1y')
     expect(sorted.map((f) => f.code)).toEqual(['D', 'B', 'A', 'C'])
+  })
+})
+
+describe('companyRows — byInsurer → UI satırları', () => {
+  const TRK = [
+    { slug: 'a', name: 'A AŞ', short: 'A' },
+    { slug: 'b', name: 'B AŞ', short: 'B' },
+  ]
+  const byInsurer = {
+    a: { fundCount: 3, fundSize: 300, investors: 1000, bestR1y: 50 },
+    b: { fundCount: 1, fundSize: 100, investors: 200, bestR1y: 80 },
+  }
+  it('fon büyüklüğüne göre azalan; share = size/total', () => {
+    const rows = companyRows(byInsurer, TRK, 400)
+    expect(rows.map((r) => r.slug)).toEqual(['a', 'b'])
+    expect(rows[0].share).toBe(75)
+    expect(rows[1].share).toBe(25)
+    expect(rows[0].short).toBe('A')
+  })
+  it('total yoksa/0 ise share null (bölme yok)', () => {
+    expect(companyRows(byInsurer, TRK, null)[0].share).toBeNull()
+    expect(companyRows(byInsurer, TRK, 0)[0].share).toBeNull()
+  })
+  it('boş byInsurer → []', () => {
+    expect(companyRows({}, TRK, 100)).toEqual([])
+  })
+})
+
+describe('mergeCompanyRows — EGM katılımcı + TEFAS fon büyüklüğü', () => {
+  const TRK = [
+    { slug: 'a', name: 'A AŞ', short: 'A' },
+    { slug: 'b', name: 'B AŞ', short: 'B' },
+  ]
+  const companyStats = [
+    { slug: 'a', participants: 1000, oksParticipants: 500, retirees: 50 },
+    { slug: 'b', participants: 200, oksParticipants: 80, retirees: 10 },
+  ]
+  const byInsurer = {
+    a: { fundCount: 3, fundSize: 300, bestR1y: 50 },
+    b: { fundCount: 1, fundSize: 100, bestR1y: 80 },
+  }
+  it('slug ile birleştirir: EGM katılımcı + TEFAS fon', () => {
+    const rows = mergeCompanyRows(companyStats, byInsurer, TRK, 400)
+    const a = rows.find((r) => r.slug === 'a')
+    expect(a.participants).toBe(1000)
+    expect(a.oksParticipants).toBe(500)
+    expect(a.fundSize).toBe(300)
+    expect(a.share).toBe(75)
+    expect(a.bestR1y).toBe(50)
+    expect(a.short).toBe('A')
+  })
+  it('yalnız EGM (TEFAS yok) ya da yalnız TEFAS satırları da gelir', () => {
+    const rows = mergeCompanyRows([{ slug: 'a', participants: 5 }], {}, TRK, null)
+    expect(rows[0].participants).toBe(5)
+    expect(rows[0].fundSize).toBeNull()
+    expect(rows[0].share).toBeNull()
+  })
+  it('boş → []', () => {
+    expect(mergeCompanyRows([], {}, TRK, 100)).toEqual([])
+  })
+})
+
+describe('parseEgmCompanyReport / parseEgmOksReport — EGM RPC XmlData', () => {
+  const besJson = {
+    XmlData: `
+      <ROW><ACIKLAMA>AgeSA Hayat ve Emeklilik A.Ş.</ACIKLAMA><TUR>01_katilimci</TUR><DEGER>1113823</DEGER></ROW>
+      <ROW><ACIKLAMA>AgeSA Hayat ve Emeklilik A.Ş.</ACIKLAMA><TUR>05_emekli</TUR><DEGER>79077</DEGER></ROW>
+      <ROW><ACIKLAMA>AgeSA Hayat ve Emeklilik A.Ş.</ACIKLAMA><TUR>03_dk_fon</TUR><DEGER>51714354985</DEGER></ROW>
+    `,
+  }
+  const oksJson = {
+    XmlData: `
+      <ROW><SIRKETADI>AgeSA Hayat ve Emeklilik A.Ş.</SIRKETADI><TOPLAMFONTUTARI>12703691426.89</TOPLAMFONTUTARI><CALISANSAYISI>1153921</CALISANSAYISI><ISVERENSAYISI>40799</ISVERENSAYISI></ROW>
+      <ROW><SIRKETADI>Allianz Hayat ve Emeklilik A.Ş.</SIRKETADI></ROW>
+    `,
+  }
+  it('BES: şirket → {TUR: değer} (katılımcı/emekli/devlet katkısı)', () => {
+    const m = parseEgmCompanyReport(besJson)
+    const a = m.get('AgeSA Hayat ve Emeklilik A.Ş.')
+    expect(a['01_katilimci']).toBe(1113823)
+    expect(a['05_emekli']).toBe(79077)
+    expect(a['03_dk_fon']).toBe(51714354985)
+  })
+  it('OKS: geniş format → fon/çalışan/işveren', () => {
+    const m = parseEgmOksReport(oksJson)
+    const a = m.get('AgeSA Hayat ve Emeklilik A.Ş.')
+    expect(a.oksParticipants).toBe(1153921)
+    expect(Math.round(a.oksFund)).toBe(12703691427)
+    expect(a.oksEmployers).toBe(40799)
+    // Boş satır (Allianz) → tüm alanlar null
+    expect(m.get('Allianz Hayat ve Emeklilik A.Ş.').oksParticipants).toBeNull()
+  })
+  it('boş/yanıtsız → boş Map', () => {
+    expect(parseEgmCompanyReport({}).size).toBe(0)
+    expect(parseEgmOksReport(null).size).toBe(0)
   })
 })
 

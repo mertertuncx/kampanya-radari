@@ -34,15 +34,7 @@ function SectorStat({ value, format, label, sub, tone = 'default', countable = t
  */
 export default function SectorReadouts({ sector }) {
   if (!sector) return null
-  const {
-    participants,
-    totalAssets,
-    voluntaryParticipants,
-    oksParticipants,
-    stateContribution,
-    monthlyGrowthPct,
-    asOf,
-  } = sector
+  const { participants, totalAssets, stateContribution, monthlyGrowthPct, asOf } = sector
 
   const stats = []
   const pushNum = (key, value, format, label, extra = {}) => {
@@ -55,13 +47,6 @@ export default function SectorReadouts({ sector }) {
   })
   pushNum('assets', totalAssets, formatTRYCompact, 'toplam fon büyüklüğü', {
     tone: 'bes',
-  })
-  pushNum('voluntary', voluntaryParticipants, formatCountTR, 'gönüllü BES', {
-    sub: 'katılımcı',
-    tone: 'accent',
-  })
-  pushNum('oks', oksParticipants, formatCountTR, 'otomatik katılım (OKS)', {
-    sub: 'katılımcı',
   })
   pushNum('state', stateContribution, formatTRYCompact, 'devlet katkısı', {
     tone: 'accent',

@@ -22,8 +22,11 @@ const generated = Object.values(generatedModules)[0]?.default ?? null
 /** Tüm EMK fonları (getirileriyle) — yoksa boş dizi. */
 export const funds = generated?.funds ?? []
 
-/** Sigortacı bazında özet (fon sayısı + en iyi/ortanca getiri) — yoksa boş nesne. */
+/** Sigortacı bazında özet (fon sayısı/büyüklük/yatırımcı/getiri) — yoksa boş nesne. */
 export const fundsByInsurer = generated?.byInsurer ?? {}
+
+/** TEFAS sektör çapraz-kontrol toplamları (fon büyüklüğü/yatırımcı) — yoksa null. */
+export const fundsTotals = generated?.totals ?? null
 
 /** Fon verisi derlenme anı / as-of — yoksa null. */
 export const fundsGeneratedAt = generated?.generatedAt ?? null

@@ -92,6 +92,66 @@ export function parseEgmStats(html) {
   }
 }
 
+/** Bir <ROW> bloğundan etiket içeriğini çeker (yoksa null). */
+function tag(block, name) {
+  const m = block.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))
+  return m ? m[1].trim() : null
+}
+
+/** Türkçe/ham sayı → number (binlik '.' + ondalık ',' VEYA düz ondalık). null güvenli. */
+function toNum(s) {
+  if (s == null || s === '') return null
+  // EGM RPC sayıları düz ondalık nokta ile gelir (ör. "12703691426.89"); TR
+  // biçim gelmez. Güvenli parse: yalnız rakam+nokta bırak.
+  const n = Number(String(s).replace(/[^\d.]/g, ''))
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * EGM BES şirket-bazlı raporu (EGM-01-002, uzun format: ACIKLAMA/TUR/DEGER).
+ * TUR kodları → şirket başına metrik haritası. Bilinen kodlar:
+ * 01_katilimci (gönüllü BES katılımcı), 02_kat_fon (katılım fonu), 03_dk_fon
+ * (devlet katkısı fonu), 05_emekli (emekli sayısı). Bilinmeyen TUR'lar da taşınır.
+ * @param {object} json  getReportData yanıtı
+ * @returns {Map<string, Record<string, number|null>>} şirket adı → {tur: değer}
+ */
+export function parseEgmCompanyReport(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const block = m[1]
+    const name = tag(block, 'ACIKLAMA')
+    const tur = tag(block, 'TUR')
+    if (!name || !tur) continue
+    if (!out.has(name)) out.set(name, {})
+    out.get(name)[tur] = toNum(tag(block, 'DEGER'))
+  }
+  return out
+}
+
+/**
+ * EGM OKS şirket-bazlı raporu (EGM-02-002, geniş format).
+ * @param {object} json
+ * @returns {Map<string, {oksFund:number|null, oksStateFund:number|null,
+ *   oksParticipants:number|null, oksEmployers:number|null}>}
+ */
+export function parseEgmOksReport(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const block = m[1]
+    const name = tag(block, 'SIRKETADI')
+    if (!name) continue
+    out.set(name, {
+      oksFund: toNum(tag(block, 'TOPLAMFONTUTARI')),
+      oksStateFund: toNum(tag(block, 'TOPLAMDKFONTUTARI')),
+      oksParticipants: toNum(tag(block, 'CALISANSAYISI')),
+      oksEmployers: toNum(tag(block, 'ISVERENSAYISI')),
+    })
+  }
+  return out
+}
+
 /**
  * SEDDK kuruluşlar sayfasından resmî EMEKLİLİK şirketi adlarını çıkarır.
  * Strateji: tablo hücreleri (`<td>`) içinde adı "Emeklilik" geçen + boşluklu +

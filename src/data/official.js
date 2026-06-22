@@ -31,6 +31,14 @@ export const officialSector = generated?.sector ?? null
 /** Resmî lisanslı emeklilik/hayat şirketleri — yoksa boş dizi. */
 export const licensedCompanies = generated?.licensedCompanies ?? []
 
+/**
+ * EGM şirket-bazlı otoriter veri (gönüllü katılımcı + OKS + emekli + devlet
+ * katkısı, slug eşli) — yoksa boş dizi.
+ * @type {Array<{slug:string, participants?:number, oksParticipants?:number,
+ *   oksFund?:number, retirees?:number, stateContribution?:number}>}
+ */
+export const companyStats = generated?.companyStats ?? []
+
 /** Resmî verinin derlenme anı (ISO) — yoksa null. */
 export const officialGeneratedAt = generated?.generatedAt ?? null
 
