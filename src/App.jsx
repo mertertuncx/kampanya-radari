@@ -325,9 +325,10 @@ export default function App() {
               BES ve Hayat Sigortası Evreni
             </h2>
             <p className="cosmos-band__lede">
-              Her yıldız bir sigortacı, her uydu bir aktif kampanya — parlaklık
-              kampanya yoğunluğu + sosyal nabızdır. Bir şirkete gel: kampanya ve
-              gönderi sayısını gör, kampanyalarına in.
+              Her yıldız bir sigortacı (büyüklük = katılımcı sayısı + fon
+              büyüklüğü), her uydu bir aktif kampanya; parlaklık kampanya
+              yoğunluğu + sosyal nabız. Yıldıza ya da uyduya gel: bilgisini gör,
+              kampanyalarına in.
             </p>
           </div>
           <Suspense fallback={null}>

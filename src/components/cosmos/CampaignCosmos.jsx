@@ -26,6 +26,7 @@ import {
   insurersOf,
   rewardAmount,
   isCurrent,
+  daysLeft,
   CATEGORY_LABELS,
   TYPE_LABELS,
   typesOf,
@@ -39,6 +40,8 @@ import {
   WINDOW_DAYS,
 } from '../../lib/social.js'
 import { socialAccounts } from '../../data/social.js'
+import { companyStats } from '../../data/official.js'
+import { fundsByInsurer } from '../../data/funds.js'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
 import './campaign-cosmos.css'
@@ -93,8 +96,9 @@ const DIST_TOP_N = 3
 
 /**
  * "Kampanya Evreni" — GERÇEK 3D konstelasyon (three.js). Sigortacı HUB'ları bir
- * küre yüzeyine yayılır (boyut = kampanya sayısı), her hub'ın kampanya UYDULARI
- * çevresine küçük bir bulut hâlinde kümelenir (boyut = ödül, renk = kategori).
+ * küre yüzeyine yayılır (boyut = 0.5·katılımcı + 0.5·fon büyüklüğü; otoriter
+ * EGM/TEFAS verisi), her hub'ın kampanya UYDULARI çevresine küçük bir bulut
+ * hâlinde kümelenir (boyut = ödül, renk = kategori). Uyduya gelince kampanya bilgisi.
  * Aurora-renkli bağlantı çizgileri hub→uydu. Grup yavaşça oto-döner; sürükleyerek
  * yörüngede çevrilir; işaretçi paralaksı derinliği güçlendirir. Hover→tooltip,
  * hub'a tıkla→o sigortacıya filtrele. DEKORATİF (aria-hidden) gösteri katmanı —
@@ -151,6 +155,31 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     const maxCount = Math.max(1, ...insurers.map((i) => i.count))
     const maxReward = Math.max(1, ...activeCampaigns.map((c) => rewardAmount(c)))
 
+    /* ---------- Gezegen (hub) BÜYÜKLÜĞÜ = 0.5·katılımcı + 0.5·fon büyüklüğü ----------
+     * Otoriter resmî veri: katılımcı sayısı (EGM companyStats) + toplam fon
+     * büyüklüğü (TEFAS fundsByInsurer). Farklı ölçekler → her metrik KENDİ
+     * maksimumuna normalize edilip [0,1] harmanlanır. Resmî verisi olmayan firma
+     * (ör. qnb-sigorta) taban boyutta kalır; hiç resmî veri yoksa kampanya sayısına döner. */
+    const participantsBySlug = new Map(
+      companyStats
+        .filter((c) => typeof c.participants === 'number')
+        .map((c) => [c.slug, c.participants]),
+    )
+    const fundSizeBySlug = new Map(
+      Object.entries(fundsByInsurer)
+        .filter(([, v]) => typeof v?.fundSize === 'number')
+        .map(([slug, v]) => [slug, v.fundSize]),
+    )
+    const maxParticipants = Math.max(1, ...participantsBySlug.values())
+    const maxFundSize = Math.max(1, ...fundSizeBySlug.values())
+    const hasOfficialSize = participantsBySlug.size > 0 || fundSizeBySlug.size > 0
+    const sizeMetricOf = (slug, count) => {
+      if (!hasOfficialSize) return count / maxCount // resmî veri yok → kampanya sayısı
+      const pNorm = (participantsBySlug.get(slug) ?? 0) / maxParticipants
+      const fNorm = (fundSizeBySlug.get(slug) ?? 0) / maxFundSize
+      return clamp(0.5 * pNorm + 0.5 * fNorm, 0, 1)
+    }
+
     // Parlaklık ağırlığı = aktif kampanya × 1 + son gönderi × 0.1 (firma başına).
     const weightBySlug = new Map(
       insurers.map((ins) => {
@@ -174,8 +203,8 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         typeDist: typeDistLine(campaignsBySlug.get(ins.slug) ?? []),
         postDist: postDistLine(postsBySlug.get(ins.slug) ?? []),
         brand: brandLabel(ins.slug, ins.insurer),
-        // Boyut: kampanya sayısına göre (sqrt → alan-orantılı algı)
-        size: lerp(3.4, 8.2, Math.sqrt(ins.count / maxCount)),
+        // Boyut: 0.5·katılımcı + 0.5·fon büyüklüğü (normalize; sqrt → alan-orantılı algı)
+        size: lerp(3.4, 8.2, Math.sqrt(sizeMetricOf(ins.slug, ins.count))),
         // Parlaklık: normalize ağırlık → ölçülü opaklık + ölçek bandı
         glowOpacity: lerp(GLOW_OPACITY.min, GLOW_OPACITY.max, t),
         glowScale: lerp(GLOW_SCALE.min, GLOW_SCALE.max, t),
@@ -194,7 +223,10 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
           name: c.name || c.title || 'Kampanya',
           insurer: c.insurer,
           category: c.category,
+          type: c.type,
           reward,
+          startDate: c.startDate,
+          endDate: c.endDate,
           hub,
           // Boyut: ödüle göre (ödülsüzler de görünür kalsın diye taban)
           size: lerp(1.4, 4.6, Math.sqrt(Math.max(1, reward) / maxReward)),
@@ -397,16 +429,19 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
 
     function hitTest() {
       raycaster.setFromCamera(pointer, camera)
-      // Hub'lar önce (tıklanabilir hedef)
-      const hubHits = raycaster.intersectObjects(hubSprites, false)
-      if (hubHits.length > 0) {
-        const h = hubHits[0].object.userData.node
-        return { kind: 'hub', node: h, idx: h.idx }
-      }
+      // UYDULAR ÖNCE (sıkı eşik): bir kampanyanın TAM üstündeyken o uydu seçilsin.
+      // Hub sprite'ı büyük olduğundan, hub önce kontrol edilseydi uyduları kapatıp
+      // hover'larını yutardı → uydu bilgisi hiç görünmezdi. Uydu yoksa hub'a düşer
+      // (hub yine her yerinden hover/tıklanabilir kalır).
       const satHits = raycaster.intersectObject(satPoints, false)
       if (satHits.length > 0) {
         const i = satHits[0].index
         return { kind: 'sat', node: sats[i], idx: i }
+      }
+      const hubHits = raycaster.intersectObjects(hubSprites, false)
+      if (hubHits.length > 0) {
+        const h = hubHits[0].object.userData.node
+        return { kind: 'hub', node: h, idx: h.idx }
       }
       return null
     }
@@ -454,7 +489,9 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       // reduced-motion: döngü dönmüyor → vurgu değişince tek kare yenile
       if (changed && reduced) render()
       canvas.style.cursor =
-        hit?.kind === 'hub' && onSelectInsurer ? 'pointer' : 'default'
+        onSelectInsurer && (hit?.kind === 'hub' || hit?.kind === 'sat')
+          ? 'pointer'
+          : 'default'
 
       // Düğüm yoksa: tooltip + daktilo kesin temizlenir (sahte/eski balon kalmasın).
       if (!hit) {
@@ -467,17 +504,36 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       const isHub = hit.kind === 'hub'
       // Hub: firma adı + TOPLAM kampanya · TOPLAM gönderi, ardından tür ve
       // gönderi-teması dağılımı (her biri ayrı satır; gönderi yoksa o satır atlanır).
-      const sub = isHub
-        ? [
-            `${n.count} kampanya · ${n.totalPosts} gönderi`,
-            n.typeDist,
-            n.postDist,
-          ]
-            .filter(Boolean)
-            .join('\n')
-        : `${n.insurer} · ${CATEGORY_LABELS[n.category] ?? ''}${
-            n.reward > 0 ? ` · ${formatTRY(n.reward)}` : ''
-          }`
+      let sub
+      if (isHub) {
+        sub = [
+          `${n.count} kampanya · ${n.totalPosts} gönderi`,
+          n.typeDist,
+          n.postDist,
+        ]
+          .filter(Boolean)
+          .join('\n')
+      } else {
+        // Uydu (kampanya): firma·kategori, tür·ödül, ve varsa kalan gün.
+        const meta = [
+          n.type && TYPE_LABELS[n.type] ? TYPE_LABELS[n.type] : null,
+          n.reward > 0 ? formatTRY(n.reward) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        let dateLine = null
+        if (n.endDate) {
+          const dl = daysLeft({ endDate: n.endDate }, now)
+          if (dl >= 0) dateLine = dl === 0 ? 'Bugün son gün' : `${dl} gün kaldı`
+        }
+        sub = [
+          `${n.insurer} · ${CATEGORY_LABELS[n.category] ?? ''}`,
+          meta || null,
+          dateLine,
+        ]
+          .filter(Boolean)
+          .join('\n')
+      }
       // Daktilo YALNIZ hub için, ve yalnız YENİ bir hub'a girince baştan başlar.
       // Aynı hub içinde işaretçi gezinirken süren yazımı bozma (typed korunur).
       const animate = isHub && hubChanged
@@ -547,10 +603,11 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       dragging = false
       if (!wasDragging) return
       if (!didDrag) {
-        // Tıklama (sürükleme değil): hub seçimi
+        // Tıklama (sürükleme değil): hub → firma seçimi; uydu → kampanyanın firması.
         updatePointer(e)
         const hit = hitTest()
-        if (hit?.kind === 'hub' && onSelectInsurer) onSelectInsurer(hit.node.name)
+        if (onSelectInsurer && hit?.kind === 'hub') onSelectInsurer(hit.node.name)
+        else if (onSelectInsurer && hit?.kind === 'sat') onSelectInsurer(hit.node.insurer)
         applyHover(hit, e.clientX, e.clientY)
       } else {
         canvas.style.cursor = 'default'
