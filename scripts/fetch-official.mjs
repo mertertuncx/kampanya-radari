@@ -28,7 +28,10 @@ import {
   parseSeddkCompanies,
   parseEgmCompanyReport,
   parseEgmOksReport,
+  parseEgmKeyValue,
+  parseEgmContributions,
 } from './official-parse.mjs'
+import { getEgmToken, getEgmReport, EGM_RPC } from './egm-rpc.mjs'
 import { matchCompanyToSlug } from '../src/lib/official.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 
@@ -47,13 +50,11 @@ const EGM_URL = 'https://www.egm.org.tr/'
 const SEDDK_URL =
   'https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri'
 
-// EGM Emakin BPM RPC — şirket-bazlı BES/OKS raporları (iframe'in çağırdığı JSON
-// API; apiKey + processVersionId iframe'de GÖMÜLÜ, public read).
-const EGM_RPC = 'https://emakinpublic.egm.org.tr/rpc'
-const EGM_API_KEY = 'b5db1af9-f0c2-426a-86b2-9b78d0d733cd'
-const EGM_PROCESS_VERSION = '7936746e-e96d-4ac0-afb5-79c1e18b01d3'
-const EGM_BES_REPORT = '3313c65d-b235-476d-b57a-cb20d1714124' // EGM-01-002 BES şirket bazlı
-const EGM_OKS_REPORT = '489fd21d-d5df-4927-bb28-0f7d805f0fce' // EGM-02-002 OKS şirket bazlı
+// EGM Emakin BPM RPC şirket-bazlı rapor GUID'leri (istemci: ./egm-rpc.mjs).
+const EGM_BES_REPORT = '3313c65d-b235-476d-b57a-cb20d1714124' // EGM-01-002 BES (katılımcı/emekli/devlet katkısı)
+const EGM_OKS_REPORT = '489fd21d-d5df-4927-bb28-0f7d805f0fce' // EGM-02-002 OKS (çalışan/sertifika/fon)
+const EGM_VOLFUND_REPORT = '8cde9935-c9a9-49c6-8a71-503ee2d454b1' // EGM-01-004 gönüllü BES fon tutarı
+const EGM_CONTRIB_REPORT = 'ea9c2fa8-49a0-439c-9743-11521685fd02' // EGM-01-005 BES katkı payı
 
 const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
@@ -83,50 +84,20 @@ function sectorHasData(s) {
   )
 }
 
-/** EGM Emakin RPC çağrısı (JSON POST, timeout). */
-async function egmRpc(path, body, headers = {}) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 30_000)
-  try {
-    const res = await fetch(`${EGM_RPC}${path}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'user-agent': UA, ...headers },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return await res.json()
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
 /**
- * EGM şirket-bazlı BES + OKS raporlarını çeker, slug'a göre toplar.
- * Otoriter benzersiz veriler: gönüllü katılımcı (01_katilimci), emekli (05_emekli),
- * devlet katkısı (03_dk_fon), OKS fonu (TOPLAMFONTUTARI), OKS çalışan (CALISANSAYISI).
- * Fon büyüklüğü EGM'de per-company yok → TEFAS'tan gelir (funds.byInsurer).
- * @returns {Array<{slug,participants,retirees,stateContribution,oksParticipants,oksFund}>}
+ * EGM şirket-bazlı raporları çeker, slug'a göre toplar. Otoriter benzersiz veriler:
+ * gönüllü katılımcı/emekli/devlet katkısı (BES), OKS çalışan/sertifika/fon,
+ * gönüllü BES fon tutarı (EGM-01-004), katkı payı (EGM-01-005).
+ * @returns {Array<object>} slug + metrikler
  */
 async function fetchEgmCompanies() {
-  const tk = await egmRpc('/login/getTokenFromApiKey', { apiKey: EGM_API_KEY })
-  const token = tk?.token
+  const token = await getEgmToken()
   if (!token) throw new Error('token alınamadı')
-  const auth = { authorization: `Bearer ${token}`, 'ak-culture': 'tr-TR' }
-  const getReport = (id) =>
-    egmRpc(
-      '/modules/invoke',
-      {
-        module: 'EGMFunctions',
-        function: 'getReportData',
-        arguments: [{ id }],
-        callContext: { processVersionId: EGM_PROCESS_VERSION },
-      },
-      auth,
-    )
 
-  const bes = parseEgmCompanyReport(await getReport(EGM_BES_REPORT))
-  const oks = parseEgmOksReport(await getReport(EGM_OKS_REPORT))
+  const bes = parseEgmCompanyReport(await getEgmReport(token, EGM_BES_REPORT))
+  const oks = parseEgmOksReport(await getEgmReport(token, EGM_OKS_REPORT))
+  const volFund = parseEgmKeyValue(await getEgmReport(token, EGM_VOLFUND_REPORT))
+  const contrib = parseEgmContributions(await getEgmReport(token, EGM_CONTRIB_REPORT))
 
   // slug'a göre topla (EGM aynı grubu iki tüzel kişi olarak listeleyebilir).
   const bySlug = new Map()
@@ -141,6 +112,7 @@ async function fetchEgmCompanies() {
   for (const [name, v] of bes) {
     add(matchCompanyToSlug(name, TRACKED_INSURERS), {
       participants: v['01_katilimci'],
+      contracts: v['06_sozlesme'],
       retirees: v['05_emekli'],
       stateContribution: v['03_dk_fon'],
     })
@@ -148,8 +120,17 @@ async function fetchEgmCompanies() {
   for (const [name, v] of oks) {
     add(matchCompanyToSlug(name, TRACKED_INSURERS), {
       oksParticipants: v.oksParticipants,
+      oksCertificates: v.oksCertificates,
+      oksEmployers: v.oksEmployers,
       oksFund: v.oksFund,
+      oksStateFund: v.oksStateFund,
     })
+  }
+  for (const [name, v] of volFund) {
+    add(matchCompanyToSlug(name, TRACKED_INSURERS), { voluntaryFund: v })
+  }
+  for (const [name, v] of contrib) {
+    add(matchCompanyToSlug(name, TRACKED_INSURERS), { contributions: v })
   }
   return [...bySlug.entries()].map(([slug, v]) => ({ slug, ...v }))
 }

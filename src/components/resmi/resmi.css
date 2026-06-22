@@ -603,6 +603,44 @@
   color: var(--text-faint);
 }
 
+/* ===== Tüm veri tablosu — genişletilebilir (lazy) ===== */
+.resmi__table {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+  border-top: 1px solid var(--hairline);
+}
+.resmi__table-toggle {
+  justify-self: start;
+  padding: 0.6rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.resmi__table-toggle:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent);
+}
+.resmi__table-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.resmi__table-loading {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-faint);
+}
+
 .resmi__foot {
   margin: 0;
   max-inline-size: 80ch;

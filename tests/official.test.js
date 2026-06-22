@@ -19,6 +19,10 @@ import {
   parseSeddkCompanies,
   parseEgmCompanyReport,
   parseEgmOksReport,
+  parseEgmKeyValue,
+  parseEgmContributions,
+  parseEgmFundMeta,
+  parseEgmFundFigk,
 } from '../scripts/official-parse.mjs'
 
 const TRACKED = [
@@ -276,6 +280,46 @@ describe('parseEgmCompanyReport / parseEgmOksReport — EGM RPC XmlData', () => 
   it('boş/yanıtsız → boş Map', () => {
     expect(parseEgmCompanyReport({}).size).toBe(0)
     expect(parseEgmOksReport(null).size).toBe(0)
+  })
+})
+
+describe('parseEgmKeyValue / parseEgmContributions — ek şirket raporları', () => {
+  it('parseEgmKeyValue — ACIKLAMA/DEGER (gönüllü fon)', () => {
+    const m = parseEgmKeyValue({
+      XmlData:
+        '<ROW><ACIKLAMA>AgeSA Hayat ve Emeklilik A.Ş.</ACIKLAMA><DEGER>399986886590</DEGER></ROW>',
+    })
+    expect(m.get('AgeSA Hayat ve Emeklilik A.Ş.')).toBe(399986886590)
+  })
+  it('parseEgmContributions — yalnız "Katkı Payı" satırlarını toplar', () => {
+    const m = parseEgmContributions({
+      XmlData: `
+        <ROW><SIRKET>X A.Ş.</SIRKET><ANA_TUR>Katkı Payı Tutarı (TL)</ANA_TUR><TUR>BAS_KP</TUR><DEGER>100</DEGER></ROW>
+        <ROW><SIRKET>X A.Ş.</SIRKET><ANA_TUR>Katkı Payı Tutarı (TL)</ANA_TUR><TUR>DUZENLI_KP</TUR><DEGER>250</DEGER></ROW>
+        <ROW><SIRKET>X A.Ş.</SIRKET><ANA_TUR>Dış Aktarım</ANA_TUR><TUR>DIS_AKTARIM_HAYAT</TUR><DEGER>999</DEGER></ROW>
+      `,
+    })
+    expect(m.get('X A.Ş.')).toBe(350) // dış aktarım hariç
+  })
+})
+
+describe('parseEgmFundMeta / parseEgmFundFigk — fon-bazlı EGM raporları', () => {
+  it('parseEgmFundMeta — kod → kurucu/portföy/faiz/segment', () => {
+    const m = parseEgmFundMeta({
+      XmlData:
+        '<ROW><SPKFONKOD>EAE</SPKFONKOD><KURUCU_UNVAN>AGESA</KURUCU_UNVAN><PORTFOY_TICARET_UNVAN>AK PORTFÖY</PORTFOY_TICARET_UNVAN><FAIZ>Faizli</FAIZ><FON_SEGMENT>Gönüllü BES</FON_SEGMENT></ROW>',
+    })
+    const e = m.get('EAE')
+    expect(e.segment).toBe('Gönüllü BES')
+    expect(e.faiz).toBe('Faizli')
+    expect(e.founder).toBe('AGESA')
+    expect(e.portfolioManager).toBe('AK PORTFÖY')
+  })
+  it('parseEgmFundFigk — kod → gider oranı', () => {
+    const m = parseEgmFundFigk({
+      XmlData: '<ROW><SPKFONKOD>EAE</SPKFONKOD><FIGK>2.74</FIGK></ROW>',
+    })
+    expect(m.get('EAE')).toBe(2.74)
   })
 })
 

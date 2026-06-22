@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-06-22T13:49:40.886Z",
+  "generatedAt": "2026-06-22T14:40:05.600Z",
   "sector": {
     "asOf": "2026-06-17",
     "voluntaryParticipants": 10300000,
@@ -80,112 +80,193 @@
     {
       "slug": "metlife",
       "participants": 333426,
+      "contracts": 22854,
       "retirees": 7593,
       "stateContribution": 3965846101,
       "oksParticipants": 400849,
-      "oksFund": 2053644969.816399
+      "oksCertificates": 424550,
+      "oksEmployers": 5720,
+      "oksFund": 2053644969.816399,
+      "oksStateFund": 133650988.05616358,
+      "voluntaryFund": 23497895142,
+      "contributions": 10814571085
     },
     {
       "slug": "hdi-fibaemeklilik",
       "participants": 132655,
+      "contracts": 13221,
       "retirees": 8681,
       "stateContribution": 3659283589,
       "oksParticipants": 350194,
-      "oksFund": 2541699740.3164325
+      "oksCertificates": 385534,
+      "oksEmployers": 5105,
+      "oksFund": 2541699740.3164325,
+      "oksStateFund": 256822520.24500206,
+      "voluntaryFund": 31899456894,
+      "contributions": 10315239537
     },
     {
       "slug": "bereket",
       "participants": 100460,
+      "contracts": 26264,
       "retirees": 2695,
       "stateContribution": 824239796,
       "oksParticipants": 31403,
-      "oksFund": 828983824.8875341
+      "oksCertificates": 32614,
+      "oksEmployers": 1175,
+      "oksFund": 828983824.8875341,
+      "oksStateFund": 50661172.43764155,
+      "voluntaryFund": 6434537048,
+      "contributions": 1674851395
     },
     {
       "slug": "katilim",
       "participants": 660853,
+      "contracts": 115072,
       "retirees": 6572,
       "stateContribution": 9607966593,
       "oksParticipants": 408626,
-      "oksFund": 3115641494.8549366
+      "oksCertificates": 433492,
+      "oksEmployers": 10761,
+      "oksFund": 3115641494.8549366,
+      "oksStateFund": 255790421.8099243,
+      "voluntaryFund": 57664814156,
+      "contributions": 24382905444
     },
     {
       "slug": "viennalife",
       "participants": 32682,
+      "contracts": 603,
       "retirees": 1866,
-      "stateContribution": 54635574
+      "stateContribution": 54635574,
+      "voluntaryFund": 526511770,
+      "contributions": 101573736
     },
     {
       "slug": "zurich",
       "participants": 239362,
+      "contracts": 7387,
       "retirees": 17783,
       "stateContribution": 6031365478,
       "oksParticipants": 0,
-      "oksFund": 0
+      "oksCertificates": 0,
+      "oksEmployers": 0,
+      "oksFund": 0,
+      "oksStateFund": 0,
+      "voluntaryFund": 43765482977,
+      "contributions": 11356360732
     },
     {
       "slug": "agesa",
       "participants": 1113823,
+      "contracts": 60729,
       "retirees": 79077,
       "stateContribution": 51714354985,
       "oksParticipants": 1153921,
-      "oksFund": 12703691426.891506
+      "oksCertificates": 1313667,
+      "oksEmployers": 40799,
+      "oksFund": 12703691426.891506,
+      "oksStateFund": 915377440.8097211,
+      "voluntaryFund": 399986886590,
+      "contributions": 151145843411
     },
     {
       "slug": "turkiye-hayat",
       "participants": 2476706,
+      "contracts": 212440,
       "retirees": 118979,
       "stateContribution": 62180050609,
       "oksParticipants": 2531125,
-      "oksFund": 64238047479.319115
+      "oksCertificates": 3227952,
+      "oksEmployers": 83731,
+      "oksFund": 64238047479.319115,
+      "oksStateFund": 4638765498.986655,
+      "voluntaryFund": 414112493300,
+      "contributions": 162657643077
     },
     {
       "slug": "qnb-emeklilik",
       "participants": 44523,
+      "contracts": 1121,
       "retirees": 4738,
       "stateContribution": 831669055,
       "oksParticipants": 150158,
-      "oksFund": 785092051.3593415
+      "oksCertificates": 156211,
+      "oksEmployers": 6365,
+      "oksFund": 785092051.3593415,
+      "oksStateFund": 97334375.73072065,
+      "voluntaryFund": 5623595347,
+      "contributions": 1227889976
     },
     {
       "slug": "anadolu-hayat",
       "participants": 1780289,
+      "contracts": 61047,
       "retirees": 102812,
       "stateContribution": 50603839713,
       "oksParticipants": 1653908,
-      "oksFund": 20646628359.669228
+      "oksCertificates": 1928310,
+      "oksEmployers": 39551,
+      "oksFund": 20646628359.669228,
+      "oksStateFund": 1350122889.8825207,
+      "voluntaryFund": 345106507676,
+      "contributions": 137377408863
     },
     {
       "slug": "axa",
       "participants": 97543,
+      "contracts": 1591,
       "retirees": 4525,
       "stateContribution": 1532451562,
       "oksParticipants": 167608,
-      "oksFund": 1165660730.9436998
+      "oksCertificates": 180292,
+      "oksEmployers": 5452,
+      "oksFund": 1165660730.9436998,
+      "oksStateFund": 92083211.44282699,
+      "voluntaryFund": 9068736445,
+      "contributions": 3320724244
     },
     {
       "slug": "allianz",
       "participants": 1440754,
+      "contracts": 181963,
       "retirees": 53726,
       "stateContribution": 37246399751,
       "oksParticipants": 1144339,
-      "oksFund": 11882276480.27962
+      "oksCertificates": 1278976,
+      "oksEmployers": 19188,
+      "oksFund": 11882276480.27962,
+      "oksStateFund": 780703255.4613914,
+      "voluntaryFund": 358119194799,
+      "contributions": 143238961031
     },
     {
       "slug": "garanti-emeklilik",
       "participants": 1636852,
+      "contracts": 91139,
       "retirees": 62968,
       "stateContribution": 40655472658,
       "oksParticipants": 2006848,
-      "oksFund": 20347227273.33174
+      "oksCertificates": 2309509,
+      "oksEmployers": 49418,
+      "oksFund": 20347227273.33174,
+      "oksStateFund": 1166238398.0492089,
+      "voluntaryFund": 317754118347,
+      "contributions": 139500390089
     },
     {
       "slug": "bnp-paribas-cardif",
       "participants": 204643,
+      "contracts": 25027,
       "retirees": 9873,
       "stateContribution": 4378931420,
       "oksParticipants": 306094,
-      "oksFund": 1874957620.084894
+      "oksCertificates": 322323,
+      "oksEmployers": 6474,
+      "oksFund": 1874957620.084894,
+      "oksStateFund": 223482765.86869413,
+      "voluntaryFund": 33856449676,
+      "contributions": 8629144479
     }
   ],
   "companySourceUrl": "https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri",

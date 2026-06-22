@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState } from 'react'
 import { useInView } from '../../hooks/useInView.js'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { computeCoverage } from '../../lib/official.js'
@@ -8,6 +9,9 @@ import CompanyUniverse from './CompanyUniverse.jsx'
 import CompanyBreakdown from './CompanyBreakdown.jsx'
 import FundPerformance from './FundPerformance.jsx'
 import './resmi.css'
+
+// Tüm resmî veri tablosu — ağır (399 fon + tüm alanlar) → lazy; yalnız açılınca yüklenir.
+const DataTable = lazy(() => import('./DataTable.jsx'))
 
 /**
  * "Resmî Sektör Verisi" — EGM BES sektör nabzı + resmî şirket evreni kapsamı +
@@ -33,6 +37,7 @@ export default function ResmiVeri({
   onSelectInsurer,
 }) {
   const [ref, inView] = useInView()
+  const [tableOpen, setTableOpen] = useState(false)
   const hasOfficial = Boolean(sector) || companies.length > 0
   const hasFunds = funds.length > 0
   const hasCompanyData = companyStats.length > 0 || Object.keys(byInsurer).length > 0
@@ -92,6 +97,28 @@ export default function ResmiVeri({
         )}
 
         {hasFunds && <FundPerformance funds={funds} />}
+
+        {hasCompanyData && (
+          <div className="resmi__table">
+            <button
+              type="button"
+              className="resmi__table-toggle"
+              aria-expanded={tableOpen}
+              onClick={() => setTableOpen((v) => !v)}
+            >
+              {tableOpen
+                ? '▲ Tabloyu gizle'
+                : '▼ Tüm resmî veriyi tablo olarak gör (şirket · fon · sektör)'}
+            </button>
+            {tableOpen && (
+              <Suspense
+                fallback={<p className="resmi__table-loading mono">Tablo yükleniyor…</p>}
+              >
+                <DataTable />
+              </Suspense>
+            )}
+          </div>
+        )}
 
         <p className="resmi__foot mono">
           Kaynak: Emeklilik Gözetim Merkezi (EGM)

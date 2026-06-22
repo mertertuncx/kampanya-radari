@@ -146,8 +146,77 @@ export function parseEgmOksReport(json) {
       oksFund: toNum(tag(block, 'TOPLAMFONTUTARI')),
       oksStateFund: toNum(tag(block, 'TOPLAMDKFONTUTARI')),
       oksParticipants: toNum(tag(block, 'CALISANSAYISI')),
+      oksCertificates: toNum(tag(block, 'SERTIFIKASAYISI')),
       oksEmployers: toNum(tag(block, 'ISVERENSAYISI')),
     })
+  }
+  return out
+}
+
+/**
+ * Basit ACIKLAMA/DEGER raporu (ör. EGM-01-004 gönüllü BES fon tutarı).
+ * @returns {Map<string, number|null>} şirket adı → değer
+ */
+export function parseEgmKeyValue(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const name = tag(m[1], 'ACIKLAMA')
+    if (name) out.set(name, toNum(tag(m[1], 'DEGER')))
+  }
+  return out
+}
+
+/**
+ * EGM-01-005 katkı payı raporu (SIRKET/ANA_TUR/TUR/DEGER). Şirket başına TOPLAM
+ * katkı payını döndürür (yalnız ANA_TUR'da "Katkı Payı" geçen satırlar; dış
+ * aktarım/diğer girişler hariç).
+ * @returns {Map<string, number>} şirket adı → toplam katkı payı (TL)
+ */
+export function parseEgmContributions(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const name = tag(m[1], 'SIRKET')
+    const anaTur = tag(m[1], 'ANA_TUR') || ''
+    if (!name || !/katkı payı/i.test(anaTur)) continue
+    const v = toNum(tag(m[1], 'DEGER'))
+    if (typeof v === 'number') out.set(name, (out.get(name) || 0) + v)
+  }
+  return out
+}
+
+/**
+ * EGM-05-012 fon listesi (SPKFONKOD + kurucu/portföy/faiz/segment).
+ * @returns {Map<string, {founder:string|null, portfolioManager:string|null,
+ *   faiz:string|null, segment:string|null}>} fon kodu → meta
+ */
+export function parseEgmFundMeta(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const code = tag(m[1], 'SPKFONKOD')
+    if (!code) continue
+    out.set(code, {
+      founder: tag(m[1], 'KURUCU_UNVAN'),
+      portfolioManager: tag(m[1], 'PORTFOY_TICARET_UNVAN'),
+      faiz: tag(m[1], 'FAIZ'),
+      segment: tag(m[1], 'FON_SEGMENT'),
+    })
+  }
+  return out
+}
+
+/**
+ * EGM-05-001 fon işletim gider kesinti oranı (SPKFONKOD/FIGK %).
+ * @returns {Map<string, number|null>} fon kodu → gider oranı (%)
+ */
+export function parseEgmFundFigk(json) {
+  const out = new Map()
+  const xml = json?.XmlData || ''
+  for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
+    const code = tag(m[1], 'SPKFONKOD')
+    if (code) out.set(code, toNum(tag(m[1], 'FIGK')))
   }
   return out
 }

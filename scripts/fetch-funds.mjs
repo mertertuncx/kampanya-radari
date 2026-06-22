@@ -27,10 +27,19 @@ import {
   sortFundsByReturn,
 } from '../src/lib/official.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
+import { getEgmToken, getEgmReport } from './egm-rpc.mjs'
+import { parseEgmFundMeta, parseEgmFundFigk } from './official-parse.mjs'
+
+// EGM fon-bazlı rapor GUID'leri (kurucu/portföy/faiz/segment + gider oranı).
+const EGM_FUND_META = '0f1e5d35-f589-496c-86e3-0f1f4166db43' // EGM-05-012
+const EGM_FUND_FIGK = '72c64022-cfcd-40ac-af45-b417dbe0293e' // EGM-05-001
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const OUT = resolve(ROOT, 'src/data/funds.generated.json')
+// Tam fon tablosu (399 fon, tüm alanlar) — yalnız lazy "Tüm veri tablosu"
+// bileşeni okur (ana bundle'a girmez).
+const OUT_TABLE = resolve(ROOT, 'src/data/funds-table.generated.json')
 
 const API = 'https://www.tefas.gov.tr/api/funds'
 const RETURNS_URL = `${API}/fonGetiriBazliBilgiGetir`
@@ -158,6 +167,10 @@ async function main() {
       category: f.fonTurAciklama || null,
       risk: f.riskDegeri ?? null,
       slug: matchCompanyToSlug(f.fonUnvan || '', TRACKED_INSURERS),
+      r1a: pct(f.getiri1a),
+      r3a: pct(f.getiri3a),
+      r6a: pct(f.getiri6a),
+      ytd: pct(f.getiriyb),
       r1y: pct(f.getiri1y),
       r3y: pct(f.getiri3y),
       r5y: pct(f.getiri5y),
@@ -180,6 +193,31 @@ async function main() {
   }))
   const withSize = funds.filter((f) => typeof f.fundSize === 'number').length
   console.log(` ${withSize}/${funds.length} büyüklük alındı`)
+
+  // 3) EGM fon meta (kurucu/portföy/faiz/segment) + gider oranı — koda göre birleştir.
+  process.stdout.write('→ EGM fon meta + gider oranı (Emakin RPC) ... ')
+  try {
+    const token = await getEgmToken()
+    if (!token) throw new Error('token alınamadı')
+    const meta = parseEgmFundMeta(await getEgmReport(token, EGM_FUND_META))
+    const figk = parseEgmFundFigk(await getEgmReport(token, EGM_FUND_FIGK))
+    let enriched = 0
+    for (const f of funds) {
+      const m = meta.get(f.code)
+      if (m) {
+        f.segment = m.segment
+        f.faiz = m.faiz
+        f.founder = m.founder
+        f.portfolioManager = m.portfolioManager
+        enriched++
+      }
+      const fg = figk.get(f.code)
+      if (typeof fg === 'number') f.expenseRatio = fg
+    }
+    console.log(`${enriched}/${funds.length} fon zenginleştirildi`)
+  } catch (err) {
+    console.log(`alınamadı: ${err?.message || err} (TEFAS verisiyle devam)`)
+  }
 
   // Kararlı sıralama (deterministik diff)
   funds.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
@@ -212,9 +250,21 @@ async function main() {
     source: { url: 'https://www.tefas.gov.tr', name: 'TEFAS — Takasbank' },
   }
   await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+
+  // Tam fon tablosu — 399 fonun TAMAMI + tüm alanlar (lazy tablo bileşeni okur).
+  const tablePayload = {
+    generatedAt: payload.generatedAt,
+    asOf: payload.asOf,
+    count: funds.length,
+    funds,
+    source: payload.source,
+  }
+  await writeFile(OUT_TABLE, JSON.stringify(tablePayload, null, 2) + '\n', 'utf8')
+
   console.log(
     `\n✓ ${funds.length} fon · ${Object.keys(byInsurer).length} firma · ` +
-      `toplam büyüklük ₺${(totalFundSize / 1e12).toFixed(2)}T → src/data/funds.generated.json\n`,
+      `toplam büyüklük ₺${(totalFundSize / 1e12).toFixed(2)}T ` +
+      '→ funds.generated.json + funds-table.generated.json\n',
   )
 }
 
