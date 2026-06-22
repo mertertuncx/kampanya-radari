@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-06-22T13:15:28.592Z",
+  "sector": {
+    "asOf": "2026-06-17",
+    "voluntaryParticipants": 10300000,
+    "voluntaryAssets": 2330000000000,
+    "oksParticipants": 7800000,
+    "oksAssets": 150000000000,
+    "participants": 18100000,
+    "totalAssets": 2480000000000,
+    "participantsLabel": "BES + OKS",
+    "stateContribution": null,
+    "monthlyGrowthPct": null,
+    "sourceUrl": "https://www.egm.org.tr/",
+    "sourceName": "Emeklilik Gözetim Merkezi (EGM)"
+  },
+  "licensedCompanies": [
+    {
+      "name": "Allianz Hayat ve Emeklilik AŞ",
+      "slug": "allianz"
+    },
+    {
+      "name": "Allianz Yaşam ve Emeklilik AŞ",
+      "slug": "allianz"
+    },
+    {
+      "name": "Anadolu Hayat Emeklilik AŞ",
+      "slug": "anadolu-hayat"
+    },
+    {
+      "name": "AgeSa Hayat ve Emeklilik AŞ",
+      "slug": "agesa"
+    },
+    {
+      "name": "Axa Hayat ve Emeklilik AŞ",
+      "slug": "axa"
+    },
+    {
+      "name": "Bereket Emeklilik ve Hayat AŞ",
+      "slug": "bereket"
+    },
+    {
+      "name": "BNP Paribas Cardif Emeklilik AŞ",
+      "slug": "bnp-paribas-cardif"
+    },
+    {
+      "name": "HDI Fiba Emeklilik ve Hayat A.Ş.",
+      "slug": "hdi-fibaemeklilik"
+    },
+    {
+      "name": "Garanti Emeklilik ve Hayat AŞ",
+      "slug": "garanti-emeklilik"
+    },
+    {
+      "name": "Katılım Emeklilik ve Hayat AŞ",
+      "slug": "katilim"
+    },
+    {
+      "name": "Met Life Emeklilik ve Hayat AŞ",
+      "slug": "metlife"
+    },
+    {
+      "name": "Türkiye Hayat ve Emeklilik AŞ",
+      "slug": "turkiye-hayat"
+    },
+    {
+      "name": "QNB Sağlık Hayat Sigorta ve Emeklilik A.Ş.",
+      "slug": "qnb-emeklilik"
+    },
+    {
+      "name": "Viennalife Emeklilik ve Hayat A.Ş.",
+      "slug": "viennalife"
+    },
+    {
+      "name": "Zurich Yaşam ve Emeklilik A.Ş",
+      "slug": "zurich"
+    }
+  ],
+  "companySourceUrl": "https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri",
+  "companySourceName": "SEDDK",
+  "sources": [
+    {
+      "kind": "egm-stats",
+      "url": "https://www.egm.org.tr/",
+      "ok": true
+    },
+    {
+      "kind": "seddk-companies",
+      "url": "https://www.seddk.gov.tr/tr/kuruluslar/sigorta-reasurans-ve-bes-sirketleri",
+      "ok": true
+    }
+  ]
+}

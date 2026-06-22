@@ -25,6 +25,8 @@ import {
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
 import { socialAccounts, socialMeta } from './data/social.js'
+import { officialSector, licensedCompanies, companySource } from './data/official.js'
+import { funds as officialFunds } from './data/funds.js'
 import { useMotion } from './motion/motion-context.js'
 import ScrollCinema from './motion/ScrollCinema.jsx'
 import CursorGlow from './motion/CursorGlow.jsx'
@@ -33,6 +35,7 @@ import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import CoverageNetwork from './components/CoverageNetwork.jsx'
+import ResmiVeri from './components/resmi/ResmiVeri.jsx'
 import SosyalNabiz from './components/sosyal-nabiz/SosyalNabiz.jsx'
 import PartnerStrip from './components/PartnerStrip.jsx'
 import Toolbar from './components/Toolbar.jsx'
@@ -300,6 +303,13 @@ export default function App() {
         />
         <Masthead stats={stats} isSampleData={isSampleData} />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
+        <ResmiVeri
+          sector={officialSector}
+          companies={licensedCompanies}
+          funds={officialFunds}
+          companySource={companySource}
+          onSelectInsurer={selectInsurer}
+        />
         <section className="cosmos-band" aria-labelledby="cosmos-title">
           <div className="container cosmos-band__head">
             <p className="cosmos-band__eyebrow label">Canlı harita</p>

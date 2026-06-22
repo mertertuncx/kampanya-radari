@@ -1,0 +1,515 @@
+{
+  "generatedAt": "2026-06-22T13:17:45.952Z",
+  "asOf": "2026-06-22",
+  "count": 399,
+  "shippedCount": 43,
+  "matched": 399,
+  "funds": [
+    {
+      "code": "AEB",
+      "name": "AGESA HAYAT VE EMEKLİLİK A.Ş. HİSSE SENEDİ GRUP EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "agesa",
+      "r1y": 55.21,
+      "r3y": 332.78,
+      "r5y": 1870.59
+    },
+    {
+      "code": "AGA",
+      "name": "BEREKET EMEKLİLİK VE HAYAT A.Ş. ALTIN KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Altın Katılım Fonu",
+      "risk": "6",
+      "slug": "bereket",
+      "r1y": 45.63,
+      "r3y": 395.65,
+      "r5y": 1379.62
+    },
+    {
+      "code": "AH5",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "anadolu-hayat",
+      "r1y": 44.28,
+      "r3y": 278.46,
+      "r5y": 1645.54
+    },
+    {
+      "code": "AHL",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "anadolu-hayat",
+      "r1y": 46.42,
+      "r3y": 301.31,
+      "r5y": 1693.45
+    },
+    {
+      "code": "AJA",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. OKS AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "anadolu-hayat",
+      "r1y": 50.43,
+      "r3y": 320.78,
+      "r5y": 1765.71
+    },
+    {
+      "code": "AJB",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. OKS ATAK DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "5",
+      "slug": "anadolu-hayat",
+      "r1y": 48.61,
+      "r3y": 330.13,
+      "r5y": 1589.75
+    },
+    {
+      "code": "AJR",
+      "name": "AXA HAYAT VE EMEKLİLİK A.Ş. OKS AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "axa",
+      "r1y": 49.57,
+      "r3y": 362.45,
+      "r5y": 2183.49
+    },
+    {
+      "code": "AVR",
+      "name": "AGESA HAYAT VE EMEKLİLİK A.Ş. TEKNOLOJİ SEKTÖRÜ YABANCI DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "agesa",
+      "r1y": 83.27,
+      "r3y": 338.33,
+      "r5y": 945.06
+    },
+    {
+      "code": "BBH",
+      "name": "HDI FİBA EMEKLİLİK VE HAYAT A.Ş. HİSSE SENEDİ GRUP EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "hdi-fibaemeklilik",
+      "r1y": 82.5,
+      "r3y": 287.07,
+      "r5y": 1666.99
+    },
+    {
+      "code": "BGE",
+      "name": "HDI FİBA EMEKLİLİK VE HAYAT A.Ş. DENGELİ DEĞİŞKEN GRUP EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "4",
+      "slug": "hdi-fibaemeklilik",
+      "r1y": 77.01,
+      "r3y": 351.13,
+      "r5y": 1134.24
+    },
+    {
+      "code": "BHT",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. TEKNOLOJİ SEKTÖRÜ HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "anadolu-hayat",
+      "r1y": 84.34,
+      "r3y": 362.61,
+      "r5y": null
+    },
+    {
+      "code": "BPI",
+      "name": "BNP PARİBAS CARDİF EMEKLİLİK A.Ş. OKS AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "bnp-paribas-cardif",
+      "r1y": 54.09,
+      "r3y": 348.13,
+      "r5y": 1928.15
+    },
+    {
+      "code": "BPO",
+      "name": "BNP PARİBAS CARDİF EMEKLİLİK A.Ş. OKS DİNAMİK KATILIM DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "5",
+      "slug": "bnp-paribas-cardif",
+      "r1y": 72.17,
+      "r3y": 325.62,
+      "r5y": 1205.55
+    },
+    {
+      "code": "BPS",
+      "name": "BNP PARİBAS CARDİF EMEKLİLİK A.Ş. OKS AGRESİF KATILIM DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "bnp-paribas-cardif",
+      "r1y": 72.74,
+      "r3y": 315.75,
+      "r5y": 1427.18
+    },
+    {
+      "code": "BZY",
+      "name": "BNP PARİBAS CARDİF EMEKLİLİK A.Ş. TEKNOLOJİ SEKTÖRÜ DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "bnp-paribas-cardif",
+      "r1y": 96.51,
+      "r3y": 392.54,
+      "r5y": null
+    },
+    {
+      "code": "CFA",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. ALTIN EMEKLİLİK YATIRIM FONU",
+      "category": "Altın Fonu",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 52.89,
+      "r3y": 399.05,
+      "r5y": 1434.74
+    },
+    {
+      "code": "CHD",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. OKS AGRESİF KATILIM DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 62.34,
+      "r3y": 308,
+      "r5y": 1678.92
+    },
+    {
+      "code": "CHG",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. OKS AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 48.74,
+      "r3y": 280.46,
+      "r5y": 2120.77
+    },
+    {
+      "code": "CHH",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. BİRİNCİ HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 55.85,
+      "r3y": 249.78,
+      "r5y": 1642.48
+    },
+    {
+      "code": "CHM",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. DİNAMİK DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 62.14,
+      "r3y": 321.38,
+      "r5y": 1654.41
+    },
+    {
+      "code": "CHO",
+      "name": "QNB SAĞLIK HAYAT SİGORTA VE EMEKLİLİK A.Ş. OKS ATAK DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "qnb-emeklilik",
+      "r1y": 43.88,
+      "r3y": 303.63,
+      "r5y": 1785.02
+    },
+    {
+      "code": "FFC",
+      "name": "HDI FİBA EMEKLİLİK VE HAYAT A.Ş. TEKNOLOJİ SEKTÖRÜ DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "hdi-fibaemeklilik",
+      "r1y": 88.78,
+      "r3y": 460.36,
+      "r5y": null
+    },
+    {
+      "code": "FFZ",
+      "name": "HDI FİBA EMEKLİLİK VE HAYAT A.Ş. INVEO PORTFÖY FON SEPETİ EMEKLİLİK YATIRIM FONU",
+      "category": "Fon Sepeti Fonu",
+      "risk": "4",
+      "slug": "hdi-fibaemeklilik",
+      "r1y": 45.05,
+      "r3y": 410.09,
+      "r5y": null
+    },
+    {
+      "code": "GCN",
+      "name": "GARANTİ EMEKLİLİK VE HAYAT A.Ş. YENİ TEKNOLOJİLER HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "5",
+      "slug": "garanti-emeklilik",
+      "r1y": 79.38,
+      "r3y": 369.68,
+      "r5y": null
+    },
+    {
+      "code": "GEG",
+      "name": "GARANTİ EMEKLİLİK VE HAYAT A.Ş. HİSSE SENEDİ GRUP EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "garanti-emeklilik",
+      "r1y": 53.87,
+      "r3y": 273.66,
+      "r5y": 1703.11
+    },
+    {
+      "code": "GEH",
+      "name": "GARANTİ EMEKLİLİK VE HAYAT A.Ş. HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "garanti-emeklilik",
+      "r1y": 51.99,
+      "r3y": 257.1,
+      "r5y": 1587.65
+    },
+    {
+      "code": "GEV",
+      "name": "AGESA HAYAT VE EMEKLİLİK A.Ş. ALTIN KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Altın Katılım Fonu",
+      "risk": "6",
+      "slug": "agesa",
+      "r1y": 44.21,
+      "r3y": 395.75,
+      "r5y": null
+    },
+    {
+      "code": "GHJ",
+      "name": "GARANTİ EMEKLİLİK VE HAYAT A.Ş. OKS AGRESİF DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "garanti-emeklilik",
+      "r1y": 59.88,
+      "r3y": 287.95,
+      "r5y": 1752.66
+    },
+    {
+      "code": "GHU",
+      "name": "GARANTİ EMEKLİLİK VE HAYAT A.Ş. OKS AGRESİF KATILIM DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "garanti-emeklilik",
+      "r1y": 75.62,
+      "r3y": 309.01,
+      "r5y": 1438.16
+    },
+    {
+      "code": "GMF",
+      "name": "ANADOLU HAYAT EMEKLİLİK A.Ş. GÜMÜŞ FON SEPETİ EMEKLİLİK YATIRIM FONU",
+      "category": "Fon Sepeti Fonu",
+      "risk": "6",
+      "slug": "anadolu-hayat",
+      "r1y": 98.37,
+      "r3y": null,
+      "r5y": null
+    },
+    {
+      "code": "HES",
+      "name": "AXA HAYAT VE EMEKLİLİK A.Ş. HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "axa",
+      "r1y": 49.16,
+      "r3y": 336.01,
+      "r5y": 2120.46
+    },
+    {
+      "code": "KEH",
+      "name": "KATILIM EMEKLİLİK VE HAYAT A.Ş. KATILIM HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Katılım Hisse Senedi Fonu",
+      "risk": "5",
+      "slug": "katilim",
+      "r1y": 78.13,
+      "r3y": 257.14,
+      "r5y": 1070
+    },
+    {
+      "code": "KEZ",
+      "name": "KATILIM EMEKLİLİK VE HAYAT A.Ş. OKS AGRESİF KATILIM DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "5",
+      "slug": "katilim",
+      "r1y": 77.62,
+      "r3y": 381.03,
+      "r5y": 1522.26
+    },
+    {
+      "code": "KJM",
+      "name": "KATILIM EMEKLİLİK VE HAYAT A.Ş. KIYMETLİ MADENLER KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Katılım Fonu",
+      "risk": "6",
+      "slug": "katilim",
+      "r1y": 71.96,
+      "r3y": 363.63,
+      "r5y": null
+    },
+    {
+      "code": "KSH",
+      "name": "KATILIM EMEKLİLİK VE HAYAT A.Ş. TEKNOLOJİ SEKTÖRÜ KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Katılım Fonu",
+      "risk": "5",
+      "slug": "katilim",
+      "r1y": 76.35,
+      "r3y": null,
+      "r5y": null
+    },
+    {
+      "code": "MEA",
+      "name": "METLİFE EMEKLİLİK VE HAYAT A.Ş. ALTIN KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Altın Katılım Fonu",
+      "risk": "6",
+      "slug": "katilim",
+      "r1y": 47.01,
+      "r3y": 345.55,
+      "r5y": 1225.87
+    },
+    {
+      "code": "MEV",
+      "name": "METLİFE EMEKLİLİK VE HAYAT A.Ş.TEKNOLOJİ FON SEPETİ EMEKLİLİK YATIRIM FONU",
+      "category": "Fon Sepeti Fonu",
+      "risk": "6",
+      "slug": "metlife",
+      "r1y": 80.4,
+      "r3y": null,
+      "r5y": null
+    },
+    {
+      "code": "MHM",
+      "name": "METLİFE EMEKLİLİK VE HAYAT A.Ş. OKS TEMKİNLİ DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "2",
+      "slug": "metlife",
+      "r1y": 49.13,
+      "r3y": 435.5,
+      "r5y": 741.86
+    },
+    {
+      "code": "MHO",
+      "name": "METLİFE EMEKLİLİK VE HAYAT A.Ş. OKS ATAK DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "5",
+      "slug": "metlife",
+      "r1y": 52.04,
+      "r3y": 350.96,
+      "r5y": 1187.43
+    },
+    {
+      "code": "NHN",
+      "name": "ZURICH YAŞAM VE EMEKLİLİK A.Ş. İKİNCİ DEĞİŞKEN EMEKLİLİK YATIRIM FONU",
+      "category": "Değişken Fon",
+      "risk": "6",
+      "slug": "zurich",
+      "r1y": 57.2,
+      "r3y": 414.65,
+      "r5y": 2092.49
+    },
+    {
+      "code": "TVH",
+      "name": "AGESA HAYAT VE EMEKLİLİK A.Ş. TEKNOLOJİ ŞİRKETLERİ HİSSE SENEDİ EMEKLİLİK YATIRIM FONU",
+      "category": "Hisse Senedi Fonu",
+      "risk": "6",
+      "slug": "agesa",
+      "r1y": 71.52,
+      "r3y": null,
+      "r5y": null
+    },
+    {
+      "code": "VGD",
+      "name": "TÜRKİYE HAYAT VE EMEKLİLİK A.Ş. KIYMETLİ MADENLER KATILIM EMEKLİLİK YATIRIM FONU",
+      "category": "Kıymetli Madenler",
+      "risk": "6",
+      "slug": "katilim",
+      "r1y": 55.63,
+      "r3y": 355.55,
+      "r5y": 760.07
+    },
+    {
+      "code": "YZD",
+      "name": "ALLİANZ YAŞAM VE EMEKLİLİK A.Ş. TEKNOLOJİ SEKTÖRÜ FON SEPETİ EMEKLİLİK YATIRIM FONU",
+      "category": "Fon Sepeti Fonu",
+      "risk": "4",
+      "slug": "allianz",
+      "r1y": 75.56,
+      "r3y": 329.82,
+      "r5y": null
+    }
+  ],
+  "byInsurer": {
+    "agesa": {
+      "fundCount": 38,
+      "bestR1y": 83.27,
+      "medianR1y": 49.365
+    },
+    "anadolu-hayat": {
+      "fundCount": 44,
+      "bestR1y": 98.37,
+      "medianR1y": 44.28
+    },
+    "allianz": {
+      "fundCount": 43,
+      "bestR1y": 75.56,
+      "medianR1y": 45.875
+    },
+    "viennalife": {
+      "fundCount": 5,
+      "bestR1y": 49.99,
+      "medianR1y": 46.56
+    },
+    "bereket": {
+      "fundCount": 12,
+      "bestR1y": 56.92,
+      "medianR1y": 46.425
+    },
+    "axa": {
+      "fundCount": 21,
+      "bestR1y": 61.11,
+      "medianR1y": 48.01
+    },
+    "bnp-paribas-cardif": {
+      "fundCount": 25,
+      "bestR1y": 96.51,
+      "medianR1y": 47.05
+    },
+    "hdi-fibaemeklilik": {
+      "fundCount": 45,
+      "bestR1y": 88.78,
+      "medianR1y": 46.16
+    },
+    "qnb-emeklilik": {
+      "fundCount": 23,
+      "bestR1y": 62.34,
+      "medianR1y": 48.47
+    },
+    "garanti-emeklilik": {
+      "fundCount": 39,
+      "bestR1y": 79.38,
+      "medianR1y": 49.04
+    },
+    "turkiye-hayat": {
+      "fundCount": 40,
+      "bestR1y": 60.66,
+      "medianR1y": 46.685
+    },
+    "katilim": {
+      "fundCount": 30,
+      "bestR1y": 78.13,
+      "medianR1y": 48.87
+    },
+    "zurich": {
+      "fundCount": 12,
+      "bestR1y": 57.2,
+      "medianR1y": 44.245
+    },
+    "metlife": {
+      "fundCount": 22,
+      "bestR1y": 80.4,
+      "medianR1y": 48.98
+    }
+  },
+  "source": {
+    "url": "https://www.tefas.gov.tr",
+    "name": "TEFAS — Takasbank"
+  }
+}
