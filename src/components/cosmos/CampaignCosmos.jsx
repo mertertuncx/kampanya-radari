@@ -68,13 +68,20 @@ const CAT_COLOR = { bes: COLORS.bes, hayat: COLORS.hayat, marka: COLORS.marka }
 /** Sahne ölçeği — world birimleri. */
 const SPHERE_R = 26 // hub'ların dağıldığı küre yarıçapı
 const SAT_SPREAD = 7 // uydu bulutunun hub çevresindeki yayılımı
-const CAMERA_Z = 78 // kamera mesafesi (perspektif derinliği)
+const CAMERA_Z = 92 // kamera mesafesi (dar FOV ile birlikte → düz perspektif)
+const CAMERA_FOV = 42 // dar FOV: derinlik gezegen boyutunu daha az çarpıtır
+//   (büyük gezegen arkada bile büyük okunur → şirket farkı dürüst görünür)
 
 /* Hub parlaklığı = aktif kampanya × 1 + son-45-gün gönderi × 0.1 (normalize).
  * Obsidyen zeminde parlasın ama "patlamasın" → ölçülü bantlar (asla 1.0 değil).
  * En sönük hub bile görünür kalır (taban), en parlak hub yumuşak doygunlukta durur. */
-const GLOW_OPACITY = { min: 0.32, max: 0.82 } // sprite materyali opaklığı
-const GLOW_SCALE = { min: 0.86, max: 1.18 } // taban sprite ölçeğine çarpan
+const GLOW_OPACITY = { min: 0.5, max: 0.95 } // gezegen gövde opaklığı
+/* Gezegen (hub) ÇAPI — dünya birimi. Firma büyüklüğü metriği [0,1] bu aralığa
+ * eşlenir. Geniş aralık + az sıkıştırma (BODY_GAMMA<1 ama 0.5'ten büyük) ⇒
+ * şirketler arası büyüklük farkı dairesel olarak GÖZLE GÖRÜLÜR. */
+const BODY_MIN = 5
+const BODY_MAX = 30
+const BODY_GAMMA = 0.82
 const RECENT_POST_WEIGHT = 0.1 // her son-45-gün gönderisinin kampanya-eşdeğer ağırlığı
 
 /* Hub tooltip'i daktilo (karakter karakter) hızı — ms/karakter. Tek bir
@@ -192,7 +199,8 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
 
     const hubs = insurers.map((ins, idx) => {
       const weight = weightBySlug.get(ins.slug) ?? 0
-      const t = clamp(weight / maxWeight, 0, 1) // normalize [0,1]
+      const activity = clamp(weight / maxWeight, 0, 1) // kampanya + sosyal nabız [0,1]
+      const sm = sizeMetricOf(ins.slug, ins.count) // büyüklük metriği [0,1]
       return {
         idx,
         name: ins.insurer,
@@ -203,11 +211,12 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         typeDist: typeDistLine(campaignsBySlug.get(ins.slug) ?? []),
         postDist: postDistLine(postsBySlug.get(ins.slug) ?? []),
         brand: brandLabel(ins.slug, ins.insurer),
-        // Boyut: 0.5·katılımcı + 0.5·fon büyüklüğü (normalize; sqrt → alan-orantılı algı)
-        size: lerp(3.4, 8.2, Math.sqrt(sizeMetricOf(ins.slug, ins.count))),
-        // Parlaklık: normalize ağırlık → ölçülü opaklık + ölçek bandı
-        glowOpacity: lerp(GLOW_OPACITY.min, GLOW_OPACITY.max, t),
-        glowScale: lerp(GLOW_SCALE.min, GLOW_SCALE.max, t),
+        // Çap (dünya-birimi) = 0.5·katılımcı + 0.5·fon büyüklüğü; geniş aralık +
+        // az sıkıştırma (gamma) ⇒ şirketler arası fark dairesel olarak belirgin.
+        size: lerp(BODY_MIN, BODY_MAX, Math.pow(sm, BODY_GAMMA)),
+        // Opaklık ÇOĞUNLUKLA büyüklüğe bağlı (büyük gezegen net görünür; sönük
+        // kalıp küçük durmasın) + ikincil aktivite parlaklığı. Taban yüksek.
+        glowOpacity: lerp(GLOW_OPACITY.min, GLOW_OPACITY.max, 0.6 * sm + 0.4 * activity),
         pos: fibonacciPoint(idx, insurers.length, SPHERE_R),
       }
     })
@@ -243,7 +252,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     let width = wrap.clientWidth || 1000
     let height = wrap.clientHeight || 640
 
-    const renderer = new WebGLRenderer({ alpha: true, antialias: false })
+    const renderer = new WebGLRenderer({ alpha: true, antialias: true })
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
     renderer.setSize(width, height, false)
     renderer.setClearColor(0x000000, 0)
@@ -252,9 +261,9 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     wrap.appendChild(canvas)
 
     const scene = new Scene()
-    scene.fog = new FogExp2(new Color(COLORS.fog).getHex(), 0.012)
+    scene.fog = new FogExp2(new Color(COLORS.fog).getHex(), 0.006)
 
-    const camera = new PerspectiveCamera(48, width / height, 0.1, 400)
+    const camera = new PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 400)
     camera.position.set(0, 0, CAMERA_Z)
 
     const graph = new Group()
@@ -263,7 +272,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     /* ---------- Hub sprite'ları (parlayan + marka etiketi overlay) ----------
      * Parlaklık = firmanın aktif kampanya + son sosyal nabzı (normalize). Daha
      * aktif firma = daha opak + daha büyük hâle (ölçülü bantta — asla göz almaz). */
-    const hubTexture = makeGlowTexture(COLORS.accent)
+    const hubTexture = makeGlowTexture()
     const hubSprites = hubs.map((h) => {
       const mat = new SpriteMaterial({
         map: hubTexture,
@@ -275,7 +284,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       })
       const sprite = new Sprite(mat)
       sprite.position.copy(h.pos)
-      const s = h.size * 2.1 * h.glowScale
+      const s = h.size
       sprite.scale.set(s, s, 1)
       sprite.userData = { kind: 'hub', node: h, baseScale: s }
       graph.add(sprite)
@@ -898,24 +907,33 @@ function depthFontSize(depth) {
   return clamp(12.5 - (depth - CAMERA_Z) * 0.1, 10, 13.5)
 }
 
-/** Yumuşak radyal parlama dokusu (hub sprite'ları için). */
-function makeGlowTexture(hex) {
-  const size = 128
+/**
+ * Yüksek-çözünürlüklü GEZEGEN dokusu (hub sprite'ları). Tanımlı dairesel gövde +
+ * yumuşak hâle; ışık-noktası sola-yukarı kaydırılarak 3D top hissi (gölgelenme).
+ * Beyaz üretilir; renk SpriteMaterial.color (accent) ile verilir → tek tint,
+ * additive'de temiz. 256px + mipmap (pürüzsüz, pixelli/bantlı durmaz).
+ */
+function makeGlowTexture() {
+  const size = 256
   const c = document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d')
+  // İç odak sola-yukarı (highlight) → küresel/3D ışık-gölge; dış daire merkezde
+  // (kenar dairesel kalsın).
   const g = ctx.createRadialGradient(
-    size / 2,
-    size / 2,
+    size * 0.42,
+    size * 0.4,
     0,
     size / 2,
     size / 2,
     size / 2,
   )
-  g.addColorStop(0, hexA(hex, 1))
-  g.addColorStop(0.28, hexA(hex, 0.55))
-  g.addColorStop(0.6, hexA(hex, 0.14))
-  g.addColorStop(1, hexA(hex, 0))
+  g.addColorStop(0.0, 'rgba(255,255,255,1)')
+  g.addColorStop(0.16, 'rgba(255,255,255,0.97)')
+  g.addColorStop(0.3, 'rgba(255,255,255,0.82)') // gövde kenarı (tanımlı daire)
+  g.addColorStop(0.4, 'rgba(255,255,255,0.34)') // hâleye geçiş
+  g.addColorStop(0.66, 'rgba(255,255,255,0.08)')
+  g.addColorStop(1.0, 'rgba(255,255,255,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, size, size)
   const tex = new CanvasTexture(c)
@@ -923,9 +941,9 @@ function makeGlowTexture(hex) {
   return tex
 }
 
-/** Yumuşak kenarlı dolu disk dokusu (uydu noktaları için). */
+/** Yumuşak kenarlı dolu disk dokusu (uydu noktaları için). Yüksek-çöz (128). */
 function makeDiscTexture() {
-  const size = 64
+  const size = 128
   const c = document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d')
@@ -948,11 +966,3 @@ function makeDiscTexture() {
   return tex
 }
 
-/** #rrggbb + alpha → rgba() string. */
-function hexA(hex, a) {
-  const n = parseInt(hex.slice(1), 16)
-  const r = (n >> 16) & 255
-  const g = (n >> 8) & 255
-  const b = n & 255
-  return `rgba(${r},${g},${b},${a})`
-}

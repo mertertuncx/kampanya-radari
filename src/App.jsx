@@ -306,18 +306,6 @@ export default function App() {
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead stats={stats} isSampleData={isSampleData} />
-        <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
-        <ResmiVeri
-          sector={officialSector}
-          companies={licensedCompanies}
-          companyStats={companyStats}
-          funds={officialFunds}
-          byInsurer={fundsByInsurer}
-          fundsTotals={fundsTotals}
-          companySource={companySource}
-          onSelectInsurer={selectInsurer}
-        />
         <section className="cosmos-band" aria-labelledby="cosmos-title">
           <div className="container cosmos-band__head">
             <p className="cosmos-band__eyebrow label">Canlı harita</p>
@@ -335,6 +323,18 @@ export default function App() {
             <CampaignCosmos campaigns={campaigns} onSelectInsurer={selectInsurer} />
           </Suspense>
         </section>
+        <Masthead stats={stats} isSampleData={isSampleData} />
+        <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
+        <ResmiVeri
+          sector={officialSector}
+          companies={licensedCompanies}
+          companyStats={companyStats}
+          funds={officialFunds}
+          byInsurer={fundsByInsurer}
+          fundsTotals={fundsTotals}
+          companySource={companySource}
+          onSelectInsurer={selectInsurer}
+        />
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
         <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
         <PartnerStrip campaigns={campaigns} />
