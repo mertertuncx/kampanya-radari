@@ -6,7 +6,7 @@ import './Header.css'
  * sayısı + okuma ilerlemesi hairline'ı. Nabız YOK (statik tik). Scroll
  * konumu --scroll-progress'i besler (yalnız sayfa konumu, veri değil).
  */
-export default function Header({ isSampleData, signalCount = null }) {
+export default function Header({ isSampleData, signalCount = null, signalTitle = null }) {
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef(null)
 
@@ -56,8 +56,14 @@ export default function Header({ isSampleData, signalCount = null }) {
           {isSampleData ? 'ÖRNEK' : 'CANLI'}
         </span>
 
-        <p className="site-header__tag mono">
-          {signalCount != null ? `${signalCount} aktif sinyal` : 'BES · Hayat'}
+        <p
+          className="site-header__tag mono"
+          title={signalTitle ?? undefined}
+          aria-label={signalTitle ? `Toplam sinyal: ${signalTitle}` : undefined}
+        >
+          {signalCount != null
+            ? `${signalCount.toLocaleString('tr-TR')} sinyal`
+            : 'BES · Hayat'}
         </p>
       </div>
     </header>

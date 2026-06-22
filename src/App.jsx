@@ -201,6 +201,13 @@ export default function App() {
       '',
     )
 
+  // Sağ üstteki "sinyal" sayacı: radar her kampanyayı VE her sosyal gönderiyi bir
+  // sinyal sayar → toplam alınan kampanya + sosyal medya postu. campaigns = tüm
+  // derlenen kampanyalar; socialMeta.postCount = toplam çekilen gönderi.
+  const signalCampaignCount = campaigns.length
+  const signalPostCount = socialMeta?.postCount ?? 0
+  const totalSignals = signalCampaignCount + signalPostCount
+
   const hasFilters =
     filter !== DEFAULTS.filter ||
     query !== DEFAULTS.query ||
@@ -294,7 +301,11 @@ export default function App() {
 
   return (
     <>
-      <Header isSampleData={isSampleData} signalCount={stats.active} />
+      <Header
+        isSampleData={isSampleData}
+        signalCount={totalSignals}
+        signalTitle={`${signalCampaignCount} kampanya · ${signalPostCount} sosyal gönderi`}
+      />
       <main id="main">
         <PrintHeader
           count={printStats.count}
