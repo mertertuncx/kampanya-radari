@@ -1,6 +1,8 @@
 /* ============================================================
-   Sinyal ızgarası — 1 / 2 / 3 sütun. İlk kart geniş ekranda 2 sütun
-   (CampaignCard'da data-featured). EmptyState tüm satırı kaplar.
+   Sinyal ızgarası — BENTO/editöryel asimetrik düzen. Mobilde tek
+   sütun; tablette 2; masaüstünde 6-sütun dense grid: featured (ilk)
+   dev spotlight (span 4), ara sıra geniş kart (span 3), gerisi span 2
+   (3/satır). grid-auto-flow:dense boşlukları doldurur.
    ============================================================ */
 .campaign-grid {
   display: grid;
@@ -17,7 +19,56 @@
 
 @media (min-width: 1040px) {
   .campaign-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: 1.4rem;
   }
+  .campaign-grid > .card {
+    grid-column: span 2; /* 3 / satır */
+  }
+  .campaign-grid > .card[data-wide='true'] {
+    grid-column: span 3; /* ritim kırıcı geniş kart */
+  }
+  .campaign-grid > .card[data-featured='true'] {
+    grid-column: span 4; /* dev spotlight */
+    grid-row: span 2;
+  }
+}
+
+/* Daha fazla göster — tüm satırı kaplar, ortalı, aurora tetiği */
+.campaign-grid__more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+.campaign-grid__more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--track-label-sm);
+  color: var(--accent-bright);
+  background: oklch(14% 0.017 287 / 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  padding: 0.7rem 1.6rem;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease-spring);
+}
+.campaign-grid__more-btn:hover {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.campaign-grid__more-btn:active {
+  transform: scale(0.97);
+}
+.campaign-grid__more-arrow {
+  font-size: 0.9em;
 }

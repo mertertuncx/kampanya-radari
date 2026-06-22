@@ -230,9 +230,13 @@ cp .env.example .env
 - **React 19 + Vite 8** (JSX; TypeScript yok)
 - **Düz CSS** + OKLCH tasarım token'ları (`src/styles/tokens.css`) — CSS
   çerçevesi yok
-- Tipografi: **Space Grotesk** (başlık/arayüz) + **JetBrains Mono** (veri/etiket)
-- Tasarım: koyu "radar / komuta merkezi" yönü — OKLCH neon paleti, SVG radar,
-  `@property` ile çizilen veri barları, View Transitions filtre koreografisi
+- Tipografi: **Bricolage Grotesque** (display) + **Inter** (gövde) + **JetBrains Mono** (veri/etiket)
+- Tasarım: **"Obsidian Aurora"** sinematik dark-fintech — OKLCH obsidyen palet + irize
+  lila→camgöbeği aksan, full-bleed bento düzen, View Transitions filtre koreografisi
+- **3D & hareket:** **three.js** (hero parçacık nebula + 3D "BES ve Hayat Sigortası
+  Evreni" konstelasyonu), **GSAP** + @gsap/react + **Lenis** (scroll/scrub/açılış),
+  **Motion** (gesture/state), **ogl** (yedek shader), **d3** — tümü `prefers-reduced-motion`
+  güvenli; ağır 3D lazy yüklenir
 - **ESLint** (düz yapılandırma); `src/` içinde `console.*` yok
 - Test: **Vitest** (birim) + **Playwright** (E2E + axe erişilebilirlik taraması)
 - Derleme zamanı çekme: **cheerio**, **pdf-parse**, isteğe bağlı

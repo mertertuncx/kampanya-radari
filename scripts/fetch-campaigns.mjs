@@ -180,16 +180,16 @@ async function loadSources() {
 
 function toFull(raw, source, usedIds) {
   let category = raw.category || source.defaultCategory || 'bes'
-  // Sadakat kanalı (ör. QNB Ayrıcalıklar Kulübü): perakende ('diger') çıkan
-  // perk'i ELEME — 'sadakat' kategorisinde kurtar. Sadakat programları
-  // ürün-bağımsızdır (bes/hayat ürünü gerekmez; mevcut müşteri yeterli), bu
-  // yüzden bes/hayat'a değil 'sadakat' kovasına atanır. Yalnız loyaltyChannel
-  // kaynaklarına özel; başka sigortacının 'diger' kampanyası normal şekilde elenir.
+  // Sadakat/ayrıcalık kanalı (ör. QNB Ayrıcalıklar Kulübü): perakende ('diger')
+  // çıkan perk'i ELEME — 'marka' kategorisinde kurtar. Bu perk'ler ürün-bağımsızdır
+  // (bes/hayat ürünü gerekmez; mevcut müşteri/etkileşim yeterli), bu yüzden bes/hayat'a
+  // değil 'marka' kovasına atanır. Yalnız loyaltyChannel kaynaklarına özel; başka
+  // sigortacının 'diger' kampanyası normal şekilde elenir.
   let perk = false
   if (category === 'diger') {
     if (!source.loyaltyChannel) return null
     perk = true
-    category = 'sadakat'
+    category = 'marka'
   }
 
   let host = source.insurerSlug
@@ -255,16 +255,15 @@ async function llmAnalyze(c, source, text) {
   }
   // bes↔hayat ince düzeltme (başlık+özetteki güçlü sinyal; detay kategorisini teyit eder)
   c.category = refineBesHayat(c.category, c.title, c.summary)
-  // Açık "sadakat" anahtarı → sadakat (LLM'den BAĞIMSIZ, anahtar olmasa da çalışır).
+  // Açık "sadakat" anahtarı → tür sadakat (LLM'den BAĞIMSIZ, anahtar olmasa da
+  // çalışır). Kademeli kulüp üyeliği bir TÜR'dür; kategoriyi DEĞİŞTİRMEZ — ürün-bağlıysa
+  // (BES/poliçe şartı) kategori bes/hayat olarak KALIR (eksenler bağımsız).
   if (isLoyaltyProgram(c)) c.type = 'sadakat'
-  // Sadakat-kanalı kurtarması (QNB Ayrıcalıklar Kulübü): YALNIZ detay da bunu
-  // ürün-bağımsız perk olarak görüyorsa (kategori bes/hayat DEĞİL) sadakat'a
-  // sabitle. Detay gerçek bir ÜRÜN kampanyası dediyse (ör. "Akıllı Hayat ...
-  // arkadaşını getir" → hayat; referral'da GELEN kişi yeni satış yapar → sadakat
-  // değil) sadakata ZORLAMA — gerçek kategori/türünde kalır.
-  if (c.__perk && c.category !== 'bes' && c.category !== 'hayat') c.type = 'sadakat'
-  // Değişmez kural: sadakat ürün-bağımsızdır → kategori de 'sadakat' olur.
-  if (c.type === 'sadakat') c.category = 'sadakat'
+  // Sadakat/ayrıcalık-kanalı kurtarması (QNB Ayrıcalıklar Kulübü): detay da bunu
+  // ürün-bağımsız perk olarak görüyorsa (LLM bes/hayat DEMEDİYSE) kategori 'marka'da
+  // sabitlenir; türü gerçek mekaniğinde (indirim/hediye/çekiliş) kalır. Detay gerçek
+  // bir ÜRÜN kampanyası dediyse (bes/hayat) ZORLAMA — gerçek kategorisinde kalır.
+  if (c.__perk && c.category !== 'bes' && c.category !== 'hayat') c.category = 'marka'
 }
 
 // Detay sayfası/PDF'inden tarih + özet + metrik ekler, kategoriyi yeniler.
@@ -343,7 +342,7 @@ function isPublishable(c) {
       c.title &&
       typeof c.sourceUrl === 'string' &&
       /^https?:\/\//i.test(c.sourceUrl) &&
-      (c.category === 'bes' || c.category === 'hayat' || c.category === 'sadakat'),
+      (c.category === 'bes' || c.category === 'hayat' || c.category === 'marka'),
   )
 }
 
@@ -588,9 +587,10 @@ async function main() {
   // PERAKENDE çıkan kampanyalar 'diger' sayılıp elenir. Ör. "Babalar Günü
   // Kampanyası" başlığı belirsizdir ama ödülü "tamamlayıcı sağlık" ise kapsam dışı.
   const refined = collected.filter((c) => {
-    // Sadakat programları (kanal perk'i ya da açık "sadakat" sinyali) bilerek
-    // dâhildir — perakende elemesine takılmaz (ürün-bağımsızlar).
-    if (c.__perk || c.type === 'sadakat') return true
+    // Marka/ayrıcalık kampanyaları (kanal perk'i, 'marka' kategorisi ya da açık
+    // "sadakat" sinyali) bilerek dâhildir — perakende elemesine takılmaz
+    // (ürün-bağımsızlar; hayat-dışı branş elemesi yalnız 'diger' içindir).
+    if (c.__perk || c.category === 'marka' || c.type === 'sadakat') return true
     // Eleme kararı KAYNAK-TÜREVLİ metne dayanır (title/reward/summary/action);
     // AI'nın `product` alanı BİLEREK hariç tutulur — yanlış doldurulduğunda
     // ("Ferdi Kaza"/"sağlık" hediyesine "Hayat Sigortası" demek gibi) sahte bir

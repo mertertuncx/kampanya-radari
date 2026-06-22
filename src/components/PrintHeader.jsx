@@ -12,7 +12,7 @@ export default function PrintHeader({
   companies = 0,
   bes = 0,
   hayat = 0,
-  sadakat = 0,
+  marka = 0,
   filterNote = '',
   isSampleData = false,
   lastUpdated = '',
@@ -49,9 +49,9 @@ export default function PrintHeader({
         <li data-cat="hayat">
           <strong className="tabular">{hayat}</strong> Hayat
         </li>
-        {sadakat > 0 && (
-          <li data-cat="sadakat">
-            <strong className="tabular">{sadakat}</strong> Sadakat
+        {marka > 0 && (
+          <li data-cat="marka">
+            <strong className="tabular">{marka}</strong> Ayrıcalık
           </li>
         )}
       </ul>

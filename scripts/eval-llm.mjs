@@ -33,7 +33,7 @@ const GATE =
     : Number(argv[gateIdx].includes('=') ? argv[gateIdx].split('=')[1] : argv[gateIdx + 1])
 
 const golden = JSON.parse(readFileSync(resolve(__dirname, 'eval/golden.json'), 'utf8'))
-const CATS = ['bes', 'hayat', 'diger']
+const CATS = ['bes', 'hayat', 'marka', 'diger']
 
 function report(name, preds) {
   const confusion = {}

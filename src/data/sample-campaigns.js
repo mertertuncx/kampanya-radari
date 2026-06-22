@@ -66,7 +66,7 @@ export const sampleCampaigns = [
     title: 'Otomatik katılım üstüne tamamlayıcı BES kampanyası',
     name: 'Tamamlayıcı BES Kampanyası',
     product: 'Tamamlayıcı Bireysel Emeklilik (OKS üzeri)',
-    type: 'bonus',
+    type: 'indirim',
     reward: 'Avantajlı fon dağılımı ve düşük fon kesintisi',
     action: 'Otomatik katılım üstüne tamamlayıcı sözleşme açmak',
     summary:

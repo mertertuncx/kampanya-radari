@@ -1,0 +1,180 @@
+/* ============================================================
+   Kampanya Evreni (CampaignCosmos) — full-bleed GERÇEK 3D
+   konstelasyon (three.js / WebGL). Sigortacı hub'ları bir küreye
+   yayılır, kampanya uyduları çevrelerinde kümelenir; aurora bağlantı
+   çizgileri, oto-dönüş + sürükle-yörünge + işaretçi paralaksı.
+   Hub marka etiketleri 3D→2D projeksiyonla HTML overlay olarak çizilir.
+   ============================================================ */
+
+/* — Full-bleed bant: editöryel başlık + full-bleed evren — */
+.cosmos-band {
+  position: relative;
+  padding-block: clamp(2rem, 1.4rem + 3vw, 4rem);
+  border-block: 1px solid var(--hairline);
+  background: oklch(10% 0.015 286 / 0.5);
+  overflow: hidden;
+}
+.cosmos-band__head {
+  max-width: 64ch;
+  margin-bottom: clamp(0.5rem, 0.2rem + 1vw, 1.25rem);
+}
+.cosmos-band__eyebrow {
+  color: var(--accent-2);
+  margin-bottom: 0.5rem;
+}
+.cosmos-band__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  line-height: 1.04;
+  color: var(--text);
+}
+.cosmos-band__lede {
+  margin-top: 0.65rem;
+  max-width: 56ch;
+  font-size: var(--text-base);
+  color: var(--text-dim);
+}
+
+.cosmos {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 60vh, 680px);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Merkez ambient aurora hâlesi (statik) */
+.cosmos::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52% 48% at 50% 46%,
+      oklch(80% 0.15 295 / 0.1) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 38% at 72% 60%,
+      oklch(86% 0.11 205 / 0.07) 0%,
+      transparent 72%
+    );
+}
+
+/* WebGL tuvali — etkileşimi (drag/hover) yakalar */
+.cosmos__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* sürükle-yörünge için dokunma kaydırmasını bastır */
+}
+
+/* Hub marka etiketi overlay'i — 3D→2D projeksiyonla her karede konumlanır.
+   Katman işaretçiyi geçirir (tuval altta etkileşimi alır). */
+.cosmos__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* Marka adı 2 harften geniş → cam pill arka planı sahnenin üzerinde okunur kalsın */
+.cosmos__label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.15em 0.55em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  background: oklch(8% 0.015 286 / 0.62);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-1);
+  will-change: left, top, opacity;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.cosmos__label.is-hot {
+  color: var(--accent-bright);
+  border-color: var(--hairline-bright);
+  text-shadow:
+    0 0 12px var(--accent-soft),
+    0 0 6px oklch(8% 0.015 286 / 0.9);
+}
+
+/* Tooltip */
+.cosmos__tip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, calc(-100% - 14px));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 300px;
+  padding: 0.5rem 0.7rem;
+  background: oklch(12% 0.016 286 / 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline-bright);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.cosmos__tip-title {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text);
+  line-height: 1.25;
+}
+.cosmos__tip-sub {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums; /* sayaçlar yazılırken kayma olmasın */
+  /* Çok satırlı alt-metin (firma + tür + gönderi dağılımı): '\n' satır sonları
+     korunsun ama tek kelimeler arası akış normal sarmalansın. */
+  white-space: pre-line;
+  line-height: 1.45; /* kompakt ama satırlar nefes alsın */
+  /* Daktilo yazarken genişlik dalgalanmasını/satır kaymasını yumuşat */
+  min-height: 1.25em;
+}
+
+/* Daktilo imleci — hub tooltip'i karakter karakter yazılırken yanıp söner.
+   Yalnız yazım sürerken DOM'da; reduced-motion'da metin anında dolar → hiç çıkmaz. */
+.cosmos__tip-caret {
+  display: inline-block;
+  width: 0.5ch;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--accent-bright);
+  box-shadow: 0 0 6px var(--accent-soft);
+  animation: cosmos-caret 900ms steps(1, end) infinite;
+}
+@keyframes cosmos-caret {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmos__tip-caret {
+    animation: none;
+    opacity: 0; /* reduced-motion'da imleç görünmez (zaten anında dolar) */
+  }
+}
+
+@media (max-width: 640px) {
+  .cosmos {
+    height: clamp(440px, 80vh, 640px);
+  }
+}

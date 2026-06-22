@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import Magnetic from '../motion/Magnetic.jsx'
+import Ripple from '../motion/Ripple.jsx'
 import './Toolbar.css'
 
 const SearchIcon = () => (
@@ -104,18 +106,19 @@ export default function Toolbar({
         <div className="toolbar__panel" id="toolbar-panel" data-open={open}>
           <div className="seg" role="group" aria-label="Kategori filtresi">
             {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className="seg__chip"
-                data-id={c.id}
-                data-active={filter === c.id}
-                aria-pressed={filter === c.id}
-                onClick={() => onFilter(c.id)}
-              >
-                <span className="seg__chip-label">{c.label}</span>
-                <span className="seg__count tabular">{c.count}</span>
-              </button>
+              <Ripple key={c.id}>
+                <button
+                  type="button"
+                  className="seg__chip"
+                  data-id={c.id}
+                  data-active={filter === c.id}
+                  aria-pressed={filter === c.id}
+                  onClick={() => onFilter(c.id)}
+                >
+                  <span className="seg__chip-label">{c.label}</span>
+                  <span className="seg__count tabular">{c.count}</span>
+                </button>
+              </Ripple>
             ))}
           </div>
 
@@ -190,21 +193,29 @@ export default function Toolbar({
         {/* Sıfır sonuçta kurtarma tetiği — grid'in altındaki EmptyState'i
             beklemeden, sayacın hemen yanında */}
         {resultCount === 0 && (activeFilters.length > 0 || query) && (
-          <button type="button" className="toolbar__clear toolbar__reset" onClick={onReset}>
-            filtreleri sıfırla
-          </button>
+          <Magnetic strength={0.4}>
+            <Ripple>
+              <button type="button" className="toolbar__clear toolbar__reset" onClick={onReset}>
+                filtreleri sıfırla
+              </button>
+            </Ripple>
+          </Magnetic>
         )}
 
-        <button
-          type="button"
-          className="toolbar__export"
-          onClick={onExport}
-          disabled={resultCount === 0}
-          aria-label="Listelenen kampanyaları PDF olarak indir"
-        >
-          <DownloadIcon />
-          PDF indir
-        </button>
+        <Magnetic strength={0.4}>
+          <Ripple>
+            <button
+              type="button"
+              className="toolbar__export"
+              onClick={onExport}
+              disabled={resultCount === 0}
+              aria-label="Listelenen kampanyaları PDF olarak indir"
+            >
+              <DownloadIcon />
+              PDF indir
+            </button>
+          </Ripple>
+        </Magnetic>
       </div>
     </section>
   )

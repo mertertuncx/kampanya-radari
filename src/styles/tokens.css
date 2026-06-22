@@ -1,66 +1,117 @@
 /* ============================================================
-   Tasarım jetonları — "RADAR · Karanlık Sinyal Terminali"
-   Koyu uzay-mavisi yüzeyler · neon teal birincil sinyal · amber
-   aciliyet · mercan = hayat kategorisi. Komuta merkezi estetiği:
-   yüksek kontrast, mono veri etiketleri, hâle (glow) derinliği.
-   Renk SEMANTİK: teal=canlı/BES/etkileşim, amber=aciliyet,
-   coral=hayat. Süs renk yok; her neon bir anlam taşır.
+   Tasarım jetonları — "OBSIDIAN AURORA"
+   Derin obsidyen-grafit yüzeyler · tek IRIZE imza aksanı
+   (lila → camgöbeği) · aurora gradyanları · sinematik-editöryel
+   derinlik. Eski "radar terminali" yönünden tam kopuş.
+
+   Renk SEMANTİK kalır: --bes (camgöbeği), --hayat (sıcak gül),
+   --marka (mor). Aksan süs değil, imza: yalnız etkileşim/odak/
+   öne çıkan an. Süs neon yok; derinlik gölge + iç ışık halkasıyla.
+
+   MIGRASYON NOTU: Eski jeton ADLARI (--teal/--amber/--coral/
+   --violet + panel/line türevleri) SİLİNMEDİ — yeni dünyaya
+   yeniden yönlendirildi (117 referans/14 dosya kırılmasın). Yeni
+   kod --accent / --surface-* / --aurora-* / --focus-ring kullanır.
    ============================================================ */
 :root {
-  /* ===== Yüzeyler — derin radar camı (OKLCH, mavi tint) ===== */
-  --bg: oklch(15% 0.022 245); /* taban zemin */
-  --bg-deep: oklch(11% 0.02 248); /* en derin — radyal gradyan dibi */
-  --panel: oklch(19.5% 0.024 244); /* panel / kart yüzeyi */
-  --panel-2: oklch(23% 0.027 242); /* yükseltilmiş yüzey */
-  --panel-hi: oklch(27% 0.03 240); /* hover yüzeyi */
-  --line: oklch(30% 0.022 242); /* ince ayraç çizgisi */
-  --line-bright: oklch(42% 0.03 238); /* belirgin çizgi / aktif kenar */
-  --grid-line: oklch(100% 0 0 / 0.025); /* arka plan ızgara dokusu */
+  /* ===== Yüzeyler — obsidyen (OKLCH, çok hafif soğuk-mor tint) ===== */
+  --bg-deep: oklch(9% 0.014 285); /* en derin — radyal aurora dibi */
+  --bg: oklch(11% 0.015 285); /* taban zemin */
+  --panel: oklch(14% 0.017 287); /* panel / kart yüzeyi (= --surface) */
+  --panel-2: oklch(17.5% 0.019 287); /* yükseltilmiş yüzey (= --surface-2) */
+  --panel-hi: oklch(22% 0.021 288); /* hover yüzeyi (= --surface-hi) */
+  --line: oklch(100% 0 0 / 0.08); /* ince ayraç — düşük-alpha beyaz */
+  --line-bright: oklch(100% 0 0 / 0.16); /* belirgin çizgi / aktif kenar */
+  --grid-line: oklch(100% 0 0 / 0.02); /* arka plan doku çizgisi (kullanılırsa) */
 
-  /* ===== Metin ===== */
-  --text: oklch(96% 0.008 230); /* ana metin (sıcak off-white) */
-  --text-dim: oklch(78% 0.014 234); /* ikincil metin */
-  --text-faint: oklch(60% 0.018 240); /* etiket / silik (AA: panel üstünde) */
+  /* Yeni, daha okunur yüzey adları (yeni bileşenler bunları kullanır) */
+  --surface: var(--panel);
+  --surface-2: var(--panel-2);
+  --surface-hi: var(--panel-hi);
+  --hairline: var(--line);
+  --hairline-bright: var(--line-bright);
 
-  /* ===== Neon sinyal renkleri (yüksek chroma) ===== */
-  --teal: oklch(80% 0.15 188); /* BİRİNCİL — canlı, BES, etkileşim */
-  --teal-bright: oklch(88% 0.16 188);
-  --teal-deep: oklch(62% 0.13 190);
-  --teal-wash: oklch(80% 0.15 188 / 0.12); /* aktif dolgu */
-  --amber: oklch(83% 0.155 78); /* ACİLİYET — bu hafta bitiyor, son N gün */
-  --amber-bright: oklch(90% 0.16 80);
-  --coral: oklch(72% 0.19 18); /* HAYAT kategorisi */
-  --coral-bright: oklch(80% 0.19 20);
-  --violet: oklch(72% 0.15 292); /* SADAKAT kategorisi + 4. veri serisi (grafik) */
-  --violet-bright: oklch(80% 0.16 292);
+  /* ===== Metin — obsidyen üstünde AA ===== */
+  --text: oklch(96% 0.004 285); /* ana metin */
+  --text-dim: oklch(77% 0.008 286); /* ikincil metin */
+  --text-faint: oklch(64% 0.012 287); /* etiket / silik (AA: obsidyen üstünde) */
 
-  /* Hâle (neon glow) — derinlik + canlılık */
-  --glow-teal: 0 0 20px -4px oklch(80% 0.15 188 / 0.55);
-  --glow-amber: 0 0 20px -4px oklch(83% 0.155 78 / 0.55);
-  --glow-coral: 0 0 20px -4px oklch(72% 0.19 18 / 0.5);
-  --glow-violet: 0 0 20px -4px oklch(72% 0.15 292 / 0.5);
+  /* ===== İMZA AKSAN — irize lila → camgöbeği ===== */
+  --accent: oklch(80% 0.15 295); /* birincil — lila */
+  --accent-bright: oklch(87% 0.14 300);
+  --accent-2: oklch(86% 0.11 205); /* ikincil — camgöbeği (aurora ucu) */
+  --accent-soft: oklch(80% 0.15 295 / 0.5);
+  --accent-wash: oklch(80% 0.15 295 / 0.12); /* aktif dolgu / ince ring */
+  --glow-accent: 0 0 32px -6px oklch(80% 0.15 295 / 0.5);
+  --focus-ring: var(--accent); /* tek odak-halkası kaynağı (tüm bileşenler) */
 
-  /* Kategori eşlemesi (semantik) */
-  --bes: var(--teal);
-  --bes-bright: var(--teal-bright);
-  --hayat: var(--coral);
-  --hayat-bright: var(--coral-bright);
-  --sadakat: var(--violet); /* ürün-bağımsız sadakat programı */
-  --sadakat-bright: var(--violet-bright);
+  /* ===== Aurora gradyanları (hero poster, ambient, gradient metin) ===== */
+  --aurora: linear-gradient(
+    135deg,
+    oklch(80% 0.15 295) 0%,
+    oklch(82% 0.13 255) 45%,
+    oklch(86% 0.11 205) 100%
+  );
+  --aurora-soft: linear-gradient(
+    135deg,
+    oklch(80% 0.15 295 / 0.16) 0%,
+    oklch(86% 0.11 205 / 0.1) 100%
+  );
+  /* Hero kelimesi için: her iki durak da ≥86% L → koyu üstünde AA güvenli;
+     -webkit-background-clip ile sürülür, color: fallback ile birlikte. */
+  --aurora-text: linear-gradient(
+    100deg,
+    oklch(90% 0.12 300) 0%,
+    oklch(92% 0.09 210) 100%
+  );
 
-  /* ===== Derinlik (gölge — koyu zeminde 1px ring + ortam) ===== */
-  --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.05);
-  --shadow-2: 0 10px 30px -10px oklch(0% 0 0 / 0.65),
-    0 0 0 1px oklch(100% 0 0 / 0.07);
-  --shadow-lift: 0 20px 48px -16px oklch(0% 0 0 / 0.75),
-    0 0 0 1px var(--teal-wash);
+  /* ===== Anlamsal kategori renkleri (obsidyene akortlu, ayırt edilir) ===== */
+  --bes: oklch(82% 0.13 200); /* camgöbeği-teal */
+  --bes-bright: oklch(89% 0.13 200);
+  --hayat: oklch(78% 0.15 18); /* sıcak gül */
+  --hayat-bright: oklch(84% 0.16 20);
+  --marka: oklch(77% 0.14 318); /* mor-magenta (aksandan ayrışır) */
+  --marka-bright: oklch(84% 0.15 320);
 
-  /* ===== Tipografi ===== */
-  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  /* ===== Eski neon adları → yeni dünyaya yönlendirildi (SİLME) ===== */
+  --teal: var(--bes);
+  --teal-bright: var(--bes-bright);
+  --teal-deep: oklch(64% 0.11 200);
+  --teal-wash: oklch(82% 0.13 200 / 0.12);
+  --amber: oklch(84% 0.13 80); /* aciliyet — obsidyene uygun sıcak altın */
+  --amber-bright: oklch(90% 0.14 82);
+  --coral: var(--hayat);
+  --coral-bright: var(--hayat-bright);
+  --violet: var(--marka);
+  --violet-bright: var(--marka-bright);
+
+  /* Düşük-alfa sinyal yıkamaları (Sosyal Nabız ton-aksanlı yüzeyler) */
+  --amber-wash: oklch(84% 0.13 80 / 0.1);
+  --coral-wash: oklch(78% 0.15 18 / 0.1);
+  --violet-wash: oklch(77% 0.14 318 / 0.1);
+
+  /* Hâle — eski neon yerine yumuşak hacimsel glow (obsidyen derinliği) */
+  --glow-teal: 0 0 26px -7px oklch(82% 0.13 200 / 0.45);
+  --glow-amber: 0 0 26px -7px oklch(84% 0.13 80 / 0.45);
+  --glow-coral: 0 0 26px -7px oklch(78% 0.15 18 / 0.42);
+  --glow-violet: 0 0 26px -7px oklch(77% 0.14 318 / 0.42);
+
+  /* ===== Derinlik — hacimsel gölge + 1px iç ışık halkası ===== */
+  --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.55), 0 0 0 1px oklch(100% 0 0 / 0.04),
+    inset 0 1px 0 oklch(100% 0 0 / 0.03);
+  --shadow-2: 0 16px 40px -16px oklch(0% 0 0 / 0.7),
+    0 0 0 1px oklch(100% 0 0 / 0.06), inset 0 1px 0 oklch(100% 0 0 / 0.04);
+  --shadow-lift: 0 28px 64px -20px oklch(0% 0 0 / 0.8),
+    0 0 0 1px var(--accent-wash), inset 0 1px 0 oklch(100% 0 0 / 0.05);
+
+  /* ===== Tipografi — Bricolage (display) · Inter (gövde) · JetBrains (mono) ===== */
+  --font-display: 'Bricolage Grotesque', 'Space Grotesk', system-ui,
+    -apple-system, sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* Ölçek — şiddetli kontrast: tek dev sayaç, gerisi kompakt */
+  /* Ölçek — şiddetli kontrast: tek dev başlık, gerisi kompakt */
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
@@ -68,23 +119,23 @@
   --text-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
   --text-xl: clamp(1.4rem, 1.1rem + 1.3vw, 2.1rem);
   --text-2xl: clamp(1.9rem, 1.3rem + 2.6vw, 3.2rem);
-  --text-mega: clamp(4.5rem, 2rem + 11vw, 12rem); /* hero canlı sayaç */
+  --text-mega: clamp(4.5rem, 2rem + 11vw, 12rem); /* hero display başlık/sayaç */
 
   /* İz aralığı */
   --track-label: 0.2em; /* mono küçük-kapital etiket */
   --track-label-sm: 0.14em;
   --track-tight: -0.03em; /* dev display başlık */
   --track-head: -0.02em;
-  --leading-tight: 1.05;
+  --leading-tight: 1.04;
 
-  /* ===== Ritim & yarıçap (konsantrik) ===== */
-  --radius-sm: 4px;
-  --radius: 8px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* ===== Ritim & yarıçap ===== */
+  --radius-sm: 5px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
   --container: 1280px;
   --header-h: 60px;
-  --space-section: clamp(3rem, 2rem + 5vw, 7rem);
+  --space-section: clamp(3.5rem, 2rem + 6vw, 8.5rem);
 
   /* ===== Hareket ===== */
   --dur-micro: 110ms;
@@ -93,9 +144,10 @@
   --dur-slow: 680ms;
   --dur-count: 1150ms; /* hero count-up temposu */
   --dur-filter: 460ms; /* View Transitions filtre koreografisi */
-  --dur-sweep: 7s; /* radar tarama döngüsü — kadran; her firma ~T/14 s parlar */
-  /* make-interfaces önerisi: etkileşim geçişleri bu eğriyle */
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-sweep: 7s; /* Sosyal Nabız tema-barı sweep-senkron parlama döngüsü */
+  /* Etkileşim/hover/durum geçişleri — yumuşak EASE-IN-OUT (sert giriş/çıkış yok);
+     kart, buton, düğüm, çip vb. tüm geçişler bu eğriyi paylaşır. */
+  --ease: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   /* linear() yay — bounce ≈ 0 (üretim), bounce-soft tek keyifli an için */
   --ease-spring: linear(
@@ -108,10 +160,10 @@
     0.938 19.9%, 1.001, 1.05, 1.07 26.2%, 1.069, 1.053 32.6%, 1.013 41.4%,
     0.998 47.6%, 0.997, 1.001 65.5%, 1
   );
-  --stagger: 70ms; /* enter stagger merdiveni (make-interfaces: ~100ms grup) */
+  --stagger: 70ms; /* enter stagger merdiveni */
 
-  /* — İkon (mask/bg olarak; koyu zeminde okunur açık stroke) — */
-  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238ba0aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  /* — İkon (mask/bg olarak; obsidyen üstünde okunur açık stroke) — */
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3aecb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Tipli özel mülk — süre çubuğu / grafik barlarının gerçek interpolasyonlu
@@ -122,9 +174,7 @@
   initial-value: 0;
 }
 
-/* Radar kadranı sweep-senkron parlama (RadarDial): faz gecikmesiyle her firma
-   etiketi, sweep kolu tam üstünden geçerken --flash 1→0 sönerek parlar. Tipli
-   olduğu için yumuşak interpole olur (color-mix + filter ile sürülür). */
+/* Sosyal Nabız tema-barı sweep-senkron parlaması (yumuşak interpolasyon). */
 @property --flash {
   syntax: '<number>';
   inherits: false;

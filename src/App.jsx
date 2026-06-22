@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   campaigns,
@@ -24,17 +24,25 @@ import {
   typesOf,
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
+import { socialAccounts, socialMeta } from './data/social.js'
+import { useMotion } from './motion/motion-context.js'
+import ScrollCinema from './motion/ScrollCinema.jsx'
+import CursorGlow from './motion/CursorGlow.jsx'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
-import IntelDeck from './components/IntelDeck.jsx'
 import CoverageNetwork from './components/CoverageNetwork.jsx'
+import SosyalNabiz from './components/sosyal-nabiz/SosyalNabiz.jsx'
 import PartnerStrip from './components/PartnerStrip.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import ArchiveLedger from './components/ArchiveLedger.jsx'
 import Footer from './components/Footer.jsx'
+
+// 3D Kampanya Evreni (three.js) lazy — three chunk'ı ilk-yük kritik yolundan
+// çıkar (fold altı; AuroraBackdrop'taki ErrorBoundary deseniyle aynı mantık).
+const CampaignCosmos = lazy(() => import('./components/cosmos/CampaignCosmos.jsx'))
 
 const DEFAULTS = { filter: 'all', query: '', insurer: 'all', type: 'all' }
 
@@ -47,7 +55,7 @@ function readUrlState() {
   const kat = p.get('kat')
   return {
     filter:
-      kat === 'bes' || kat === 'hayat' || kat === 'sadakat' ? kat : DEFAULTS.filter,
+      kat === 'bes' || kat === 'hayat' || kat === 'marka' ? kat : DEFAULTS.filter,
     query: p.get('q') ?? DEFAULTS.query,
     insurer: p.get('firma') ?? DEFAULTS.insurer,
     type: p.get('tur') ?? DEFAULTS.type,
@@ -75,6 +83,7 @@ function withTransition(update) {
 }
 
 export default function App() {
+  const { scrollToId } = useMotion()
   const [filter, setFilter] = useState(INITIAL.filter)
   const [query, setQuery] = useState(INITIAL.query)
   const [insurer, setInsurer] = useState(INITIAL.insurer)
@@ -109,9 +118,9 @@ export default function App() {
     [typeScoped],
   )
 
-  // Sadakat kategorisi yalnız veride varsa sekme olarak gösterilir (örnek veride
-  // boş sekme gürültüsü olmasın).
-  const hasSadakat = useMemo(() => campaigns.some((c) => c.category === 'sadakat'), [])
+  // Marka/ayrıcalık kategorisi yalnız veride varsa sekme olarak gösterilir (örnek
+  // veride boş sekme gürültüsü olmasın).
+  const hasMarka = useMemo(() => campaigns.some((c) => c.category === 'marka'), [])
 
   // Facet sayımları diğer aktif filtreleri yansıtır, ama kendini hariç tutar.
   const categories = useMemo(() => {
@@ -121,15 +130,15 @@ export default function App() {
       { id: 'bes', label: 'BES', count: filterByCategory(scope, 'bes').length },
       { id: 'hayat', label: 'Hayat', count: filterByCategory(scope, 'hayat').length },
     ]
-    if (hasSadakat) {
+    if (hasMarka) {
       list.push({
-        id: 'sadakat',
-        label: 'Sadakat',
-        count: filterByCategory(scope, 'sadakat').length,
+        id: 'marka',
+        label: 'Ayrıcalık',
+        count: filterByCategory(scope, 'marka').length,
       })
     }
     return list
-  }, [insurerScoped, effectiveType, hasSadakat])
+  }, [insurerScoped, effectiveType, hasMarka])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
 
   // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
@@ -165,7 +174,7 @@ export default function App() {
       companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,
       hayat: filterByCategory(campaigns, 'hayat').length,
-      sadakat: filterByCategory(campaigns, 'sadakat').length,
+      marka: filterByCategory(campaigns, 'marka').length,
       topInsurer: tIns,
       topType: topType(campaigns),
       // İzlenen/taranan şirket sayısı (kampanyası olmayan/elenen dahil). Kararlı
@@ -214,9 +223,9 @@ export default function App() {
   // RM'de otomatik/anında).
   const selectInsurer = (name) => {
     applyInsurer(name)
-    if (typeof document !== 'undefined') {
-      document.getElementById('filtreler')?.scrollIntoView({ block: 'start' })
-    }
+    // Lenis aktifse onun üzerinden kaydır (virtual scroll'la çakışmasın);
+    // RM/Lenis yoksa native scrollIntoView (scroll-padding-top devrede).
+    scrollToId('filtreler')
   }
   const reset = () =>
     withTransition(() => {
@@ -259,7 +268,7 @@ export default function App() {
       companies: insurersOf(visible).length,
       bes: filterByCategory(visible, 'bes').length,
       hayat: filterByCategory(visible, 'hayat').length,
-      sadakat: filterByCategory(visible, 'sadakat').length,
+      marka: filterByCategory(visible, 'marka').length,
     }),
     [visible],
   )
@@ -284,19 +293,31 @@ export default function App() {
           companies={printStats.companies}
           bes={printStats.bes}
           hayat={printStats.hayat}
-          sadakat={printStats.sadakat}
+          marka={printStats.marka}
           filterNote={filterNote}
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead
-          stats={stats}
-          isSampleData={isSampleData}
-          onSelectInsurer={selectInsurer}
-        />
+        <Masthead stats={stats} isSampleData={isSampleData} />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
-        <IntelDeck campaigns={campaigns} />
+        <section className="cosmos-band" aria-labelledby="cosmos-title">
+          <div className="container cosmos-band__head">
+            <p className="cosmos-band__eyebrow label">Canlı harita</p>
+            <h2 id="cosmos-title" className="cosmos-band__title">
+              BES ve Hayat Sigortası Evreni
+            </h2>
+            <p className="cosmos-band__lede">
+              Her yıldız bir sigortacı, her uydu bir aktif kampanya — parlaklık
+              kampanya yoğunluğu + sosyal nabızdır. Bir şirkete gel: kampanya ve
+              gönderi sayısını gör, kampanyalarına in.
+            </p>
+          </div>
+          <Suspense fallback={null}>
+            <CampaignCosmos campaigns={campaigns} onSelectInsurer={selectInsurer} />
+          </Suspense>
+        </section>
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
+        <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
         <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}
@@ -323,6 +344,8 @@ export default function App() {
         <ArchiveLedger />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
+      <ScrollCinema />
+      <CursorGlow />
     </>
   )
 }

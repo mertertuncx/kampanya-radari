@@ -40,8 +40,8 @@ describe('refineBesHayat — kaynak metniyle bes↔hayat düzeltmesi', () => {
     ).toBe('bes')
   })
 
-  it('sadakat / diger kategorilerine dokunmaz', () => {
-    expect(refineBesHayat('sadakat', 'X', 'Hayat Sigortası')).toBe('sadakat')
+  it('marka / diger kategorilerine dokunmaz', () => {
+    expect(refineBesHayat('marka', 'X', 'Hayat Sigortası')).toBe('marka')
     expect(refineBesHayat('diger', 'X', 'BES')).toBe('diger')
   })
 })

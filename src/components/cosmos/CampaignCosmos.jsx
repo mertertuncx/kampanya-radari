@@ -1,0 +1,901 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  Scene,
+  Group,
+  PerspectiveCamera,
+  WebGLRenderer,
+  FogExp2,
+  Color,
+  Vector2,
+  Vector3,
+  Raycaster,
+  Sprite,
+  SpriteMaterial,
+  CanvasTexture,
+  BufferGeometry,
+  BufferAttribute,
+  Float32BufferAttribute,
+  Points,
+  ShaderMaterial,
+  LineSegments,
+  LineBasicMaterial,
+  AdditiveBlending,
+  SRGBColorSpace,
+} from 'three'
+import {
+  insurersOf,
+  rewardAmount,
+  isCurrent,
+  CATEGORY_LABELS,
+  TYPE_LABELS,
+  typesOf,
+  formatTRY,
+} from '../../lib/campaigns.js'
+import {
+  flattenPosts,
+  filterByWindow,
+  insurerMapFrom,
+  themeFrequency,
+  WINDOW_DAYS,
+} from '../../lib/social.js'
+import { socialAccounts } from '../../data/social.js'
+import { TRACKED_INSURERS } from '../../data/insurers.js'
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
+import './campaign-cosmos.css'
+
+/* slug → kısa marka adı (insurers.js `short` tek doğruluk kaynağı). */
+const BRAND_BY_SLUG = new Map(
+  TRACKED_INSURERS.map((i) => [i.slug, i.short]),
+)
+
+/* Tasarım tokenlarının (tokens.css OKLCH) sRGB karşılıkları — WebGL sayısal renk
+ * ister, bu yüzden burada eş değerleri sabitliyoruz. Tek doğruluk kaynağı yine
+ * tokens.css; değişirse buradaki eşleri güncelleyin. */
+const COLORS = {
+  bes: '#34dde5',
+  hayat: '#ff8c93',
+  marka: '#d996ee',
+  accent: '#c5a9ff',
+  accent2: '#6ce6f3',
+  hubCore: '#0b0a13',
+  fog: '#040409',
+}
+const CAT_COLOR = { bes: COLORS.bes, hayat: COLORS.hayat, marka: COLORS.marka }
+
+/** Sahne ölçeği — world birimleri. */
+const SPHERE_R = 26 // hub'ların dağıldığı küre yarıçapı
+const SAT_SPREAD = 7 // uydu bulutunun hub çevresindeki yayılımı
+const CAMERA_Z = 78 // kamera mesafesi (perspektif derinliği)
+
+/* Hub parlaklığı = aktif kampanya × 1 + son-45-gün gönderi × 0.1 (normalize).
+ * Obsidyen zeminde parlasın ama "patlamasın" → ölçülü bantlar (asla 1.0 değil).
+ * En sönük hub bile görünür kalır (taban), en parlak hub yumuşak doygunlukta durur. */
+const GLOW_OPACITY = { min: 0.32, max: 0.82 } // sprite materyali opaklığı
+const GLOW_SCALE = { min: 0.86, max: 1.18 } // taban sprite ölçeğine çarpan
+const RECENT_POST_WEIGHT = 0.1 // her son-45-gün gönderisinin kampanya-eşdeğer ağırlığı
+
+/* Hub tooltip'i daktilo (karakter karakter) hızı — ms/karakter. Tek bir
+ * setTimeout zinciri kullanır (kare-başına React state çalkantısı YOK).
+ * Çok satırlı alt-metin (firma + dağılımlar) "kararlı/okunaklı" aksın diye
+ * bilinçli yavaş. */
+const TYPE_MS = 50
+
+/* Oto-dönüş taban hızı — kare-başına Y ekseni artışı (radyan). Konstelasyon
+ * "sakin/nazik" dönsün diye düşük tutulur (eski 0.0016 → yaklaşık yarısı). */
+const AUTO_ROTATE_SPEED = 0.0008
+
+/* Uydu (Points) raycast eşiği (world birimi) — işaretçi GERÇEKTEN bir uydunun
+ * yakınındayken hover sayılsın; gevşek/uzaktan yanlış-pozitif vurmasın. */
+const SAT_HOVER_THRESHOLD = 1.4
+
+/* HUB alt-tooltip dağılımlarında gösterilen en çok kalem sayısı (kompakt kalsın). */
+const DIST_TOP_N = 3
+
+/**
+ * "Kampanya Evreni" — GERÇEK 3D konstelasyon (three.js). Sigortacı HUB'ları bir
+ * küre yüzeyine yayılır (boyut = kampanya sayısı), her hub'ın kampanya UYDULARI
+ * çevresine küçük bir bulut hâlinde kümelenir (boyut = ödül, renk = kategori).
+ * Aurora-renkli bağlantı çizgileri hub→uydu. Grup yavaşça oto-döner; sürükleyerek
+ * yörüngede çevrilir; işaretçi paralaksı derinliği güçlendirir. Hover→tooltip,
+ * hub'a tıkla→o sigortacıya filtrele. DEKORATİF (aria-hidden) gösteri katmanı —
+ * erişilebilir sigortacı seçimi + yapısal veri CoverageNetwork'te (klavye yolu)
+ * kalır. reduced-motion'da statik settled görünüm (dönme/drift yok; hover/tık
+ * çalışır). Veri yoksa kendini gizler.
+ *
+ * @param {{ campaigns: Array, onSelectInsurer?: (insurer:string)=>void }} props
+ */
+export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
+  const reduced = usePrefersReducedMotion()
+  const wrapRef = useRef(null)
+  const typeTimerRef = useRef(0) // daktilo zincirinin tek timer'ı (leave/unmount'ta iptal)
+  const [tip, setTip] = useState(null) // {x,y,title,sub,tone,typed}
+  const [labels, setLabels] = useState([]) // [{id,text,x,y,depth,hot}]
+
+  // Daktilo zincirini iptal eden yardımcı (hover değişimi / leave / unmount).
+  const clearTyper = () => {
+    if (typeTimerRef.current) {
+      clearTimeout(typeTimerRef.current)
+      typeTimerRef.current = 0
+    }
+  }
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+    if (!wrap || campaigns.length === 0) return
+
+    const now = new Date()
+    const nowMs = now.getTime()
+
+    /* ---------- Sosyal sayımlar (slug → totalPosts / recentPosts) ----------
+     * GERÇEK veri: tüm gönderiler firmaya göre toplanır; "son 45 gün" penceresi
+     * (WINDOW_DAYS) ayrıca sayılır. Sosyal verisi olmayan firma 0 gönderi alır. */
+    const allPosts = flattenPosts(socialAccounts, insurerMapFrom(TRACKED_INSURERS))
+    const recentPosts = filterByWindow(allPosts, WINDOW_DAYS, nowMs)
+    const totalPostBySlug = countBySlug(allPosts)
+    const recentPostBySlug = countBySlug(recentPosts)
+    const postsBySlug = groupBySlug(allPosts) // dağılım için firmanın gönderileri
+
+    /* ---------- Kampanya sayımları (slug → active) ----------
+     * "Aktif" ölçütü App ile aynı: isCurrent (tarih yoksa güncel sayılır, varsa
+     * isActive). Yalnız AKTİF kampanyalar uyduya dönüşür. Firma başına TOPLAM
+     * kampanya sayısı insurersOf(...).count'tan gelir (slug ile aynı toplam). */
+    const activeCampaigns = campaigns.filter((c) => isCurrent(c, now))
+    const activeCampaignBySlug = countCampaignsBySlug(activeCampaigns)
+    // Tür dağılımı TÜM kampanya evreninden (tooltip'teki "count" ile tutarlı).
+    const campaignsBySlug = groupCampaignsBySlug(campaigns)
+
+    /* ---------- Veri: hub + uydu düğümleri (gerçek ölçüler) ----------
+     * Hub'lar TÜM kampanya evreninden gelir (aktif uydusu olmayan firma da küçük
+     * görünür); uydular yalnız AKTİF kampanyalardan üretilir. */
+    const insurers = insurersOf(campaigns)
+    const maxCount = Math.max(1, ...insurers.map((i) => i.count))
+    const maxReward = Math.max(1, ...activeCampaigns.map((c) => rewardAmount(c)))
+
+    // Parlaklık ağırlığı = aktif kampanya × 1 + son gönderi × 0.1 (firma başına).
+    const weightBySlug = new Map(
+      insurers.map((ins) => {
+        const active = activeCampaignBySlug.get(ins.slug) ?? 0
+        const recent = recentPostBySlug.get(ins.slug) ?? 0
+        return [ins.slug, active + recent * RECENT_POST_WEIGHT]
+      }),
+    )
+    const maxWeight = Math.max(1e-6, ...weightBySlug.values())
+
+    const hubs = insurers.map((ins, idx) => {
+      const weight = weightBySlug.get(ins.slug) ?? 0
+      const t = clamp(weight / maxWeight, 0, 1) // normalize [0,1]
+      return {
+        idx,
+        name: ins.insurer,
+        slug: ins.slug,
+        count: ins.count, // tüm kampanya sayısı (etiket/tooltip)
+        totalPosts: totalPostBySlug.get(ins.slug) ?? 0,
+        // Tooltip alt-satırları: tür + gönderi-teması dağılımı (gerçek sayımlar).
+        typeDist: typeDistLine(campaignsBySlug.get(ins.slug) ?? []),
+        postDist: postDistLine(postsBySlug.get(ins.slug) ?? []),
+        brand: brandLabel(ins.slug, ins.insurer),
+        // Boyut: kampanya sayısına göre (sqrt → alan-orantılı algı)
+        size: lerp(3.4, 8.2, Math.sqrt(ins.count / maxCount)),
+        // Parlaklık: normalize ağırlık → ölçülü opaklık + ölçek bandı
+        glowOpacity: lerp(GLOW_OPACITY.min, GLOW_OPACITY.max, t),
+        glowScale: lerp(GLOW_SCALE.min, GLOW_SCALE.max, t),
+        pos: fibonacciPoint(idx, insurers.length, SPHERE_R),
+      }
+    })
+    const hubBySlug = new Map(hubs.map((h) => [h.slug, h]))
+
+    const sats = activeCampaigns
+      .map((c, idx) => {
+        const hub = hubBySlug.get(c.insurerSlug)
+        if (!hub) return null
+        const reward = rewardAmount(c)
+        const offset = clusterOffset(idx, SAT_SPREAD)
+        return {
+          name: c.name || c.title || 'Kampanya',
+          insurer: c.insurer,
+          category: c.category,
+          reward,
+          hub,
+          // Boyut: ödüle göre (ödülsüzler de görünür kalsın diye taban)
+          size: lerp(1.4, 4.6, Math.sqrt(Math.max(1, reward) / maxReward)),
+          pos: new Vector3(
+            hub.pos.x + offset.x,
+            hub.pos.y + offset.y,
+            hub.pos.z + offset.z,
+          ),
+        }
+      })
+      .filter(Boolean)
+
+    /* ---------- Renderer / sahne / kamera ---------- */
+    let width = wrap.clientWidth || 1000
+    let height = wrap.clientHeight || 640
+
+    const renderer = new WebGLRenderer({ alpha: true, antialias: false })
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
+    renderer.setSize(width, height, false)
+    renderer.setClearColor(0x000000, 0)
+    const canvas = renderer.domElement
+    canvas.className = 'cosmos__canvas'
+    wrap.appendChild(canvas)
+
+    const scene = new Scene()
+    scene.fog = new FogExp2(new Color(COLORS.fog).getHex(), 0.012)
+
+    const camera = new PerspectiveCamera(48, width / height, 0.1, 400)
+    camera.position.set(0, 0, CAMERA_Z)
+
+    const graph = new Group()
+    scene.add(graph)
+
+    /* ---------- Hub sprite'ları (parlayan + marka etiketi overlay) ----------
+     * Parlaklık = firmanın aktif kampanya + son sosyal nabzı (normalize). Daha
+     * aktif firma = daha opak + daha büyük hâle (ölçülü bantta — asla göz almaz). */
+    const hubTexture = makeGlowTexture(COLORS.accent)
+    const hubSprites = hubs.map((h) => {
+      const mat = new SpriteMaterial({
+        map: hubTexture,
+        color: new Color(COLORS.accent),
+        transparent: true,
+        opacity: h.glowOpacity,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      })
+      const sprite = new Sprite(mat)
+      sprite.position.copy(h.pos)
+      const s = h.size * 2.1 * h.glowScale
+      sprite.scale.set(s, s, 1)
+      sprite.userData = { kind: 'hub', node: h, baseScale: s }
+      graph.add(sprite)
+      return sprite
+    })
+
+    /* ---------- Uydu noktaları (Points: renk+boyut per-vertex) ---------- */
+    const satGeo = new BufferGeometry()
+    const satPos = new Float32Array(sats.length * 3)
+    const satCol = new Float32Array(sats.length * 3)
+    const satSize = new Float32Array(sats.length)
+    const _c = new Color()
+    sats.forEach((s, i) => {
+      satPos[i * 3] = s.pos.x
+      satPos[i * 3 + 1] = s.pos.y
+      satPos[i * 3 + 2] = s.pos.z
+      _c.set(CAT_COLOR[s.category] || COLORS.accent)
+      satCol[i * 3] = _c.r
+      satCol[i * 3 + 1] = _c.g
+      satCol[i * 3 + 2] = _c.b
+      satSize[i] = s.size
+    })
+    satGeo.setAttribute('position', new BufferAttribute(satPos, 3))
+    satGeo.setAttribute('aColor', new BufferAttribute(satCol, 3))
+    satGeo.setAttribute('aSize', new BufferAttribute(satSize, 1))
+    const satHot = new Float32Array(sats.length) // hover vurgu çarpanı
+    satGeo.setAttribute('aHot', new BufferAttribute(satHot, 1))
+
+    const satTexture = makeDiscTexture()
+    const satMat = new ShaderMaterial({
+      uniforms: {
+        uTex: { value: satTexture },
+        uScale: { value: height * renderer.getPixelRatio() * 0.5 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aHot;
+        varying vec3 vColor;
+        varying float vHot;
+        uniform float uScale;
+        void main() {
+          vColor = aColor;
+          vHot = aHot;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float sz = aSize * (1.0 + aHot * 1.4);
+          gl_PointSize = sz * (uScale / -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTex;
+        varying vec3 vColor;
+        varying float vHot;
+        void main() {
+          float a = texture2D(uTex, gl_PointCoord).a;
+          vec3 col = mix(vColor, vec3(1.0), vHot * 0.5);
+          gl_FragColor = vec4(col, a * (0.85 + vHot * 0.15));
+        }
+      `,
+    })
+    const satPoints = new Points(satGeo, satMat)
+    satPoints.userData = { kind: 'sats' }
+    graph.add(satPoints)
+
+    /* ---------- Bağlantı çizgileri (hub→uydu, aurora) ---------- */
+    const linePos = new Float32Array(sats.length * 2 * 3)
+    const lineCol = new Float32Array(sats.length * 2 * 3)
+    const hubColor = new Color(COLORS.accent)
+    sats.forEach((s, i) => {
+      const o = i * 6
+      linePos[o] = s.hub.pos.x
+      linePos[o + 1] = s.hub.pos.y
+      linePos[o + 2] = s.hub.pos.z
+      linePos[o + 3] = s.pos.x
+      linePos[o + 4] = s.pos.y
+      linePos[o + 5] = s.pos.z
+      // Hub ucu daha parlak, uydu ucu kategoriye solar (aurora geçişi)
+      lineCol[o] = hubColor.r * 0.5
+      lineCol[o + 1] = hubColor.g * 0.5
+      lineCol[o + 2] = hubColor.b * 0.5
+      _c.set(CAT_COLOR[s.category] || COLORS.accent)
+      lineCol[o + 3] = _c.r * 0.22
+      lineCol[o + 4] = _c.g * 0.22
+      lineCol[o + 5] = _c.b * 0.22
+    })
+    const lineGeo = new BufferGeometry()
+    lineGeo.setAttribute('position', new Float32BufferAttribute(linePos, 3))
+    lineGeo.setAttribute('color', new Float32BufferAttribute(lineCol, 3))
+    const lineMat = new LineBasicMaterial({
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexColors: true,
+    })
+    const lines = new LineSegments(lineGeo, lineMat)
+    graph.add(lines)
+
+    /* ---------- Etkileşim durumu ---------- */
+    const raycaster = new Raycaster()
+    raycaster.params.Points = { threshold: SAT_HOVER_THRESHOLD }
+    const pointer = new Vector2()
+    const parallax = new Vector2() // hedef paralaks (kamera ofseti)
+    const parallaxNow = new Vector2()
+
+    let dragging = false
+    let lastX = 0
+    let lastY = 0
+    let dragVelX = 0
+    let dragVelY = 0
+    let didDrag = false
+    const rot = { x: -0.18, y: 0 } // grup yönelimi (drag + auto)
+    let hotHub = -1
+    let hotSat = -1
+    // Herhangi bir düğüm (hub VEYA uydu) üzerindeyken oto-dönüş + drift + paralaks
+    // DURUR (kullanıcı yıldızı/kampanyayı inceleyebilsin); hiçbir düğüm yokken sürer.
+    let nodeHovered = false
+
+    /* Projeksiyon: 3D hub → 2D ekran (marka etiketi overlay konumu) */
+    const projV = new Vector3()
+    function syncLabels() {
+      const next = hubs.map((hub, i) => {
+        projV.copy(hub.pos).applyMatrix4(graph.matrixWorld)
+        const depth = camera.position.distanceTo(projV)
+        projV.project(camera)
+        const visible = projV.z < 1
+        return {
+          id: hub.slug,
+          text: hub.brand,
+          x: (projV.x * 0.5 + 0.5) * width,
+          y: (-projV.y * 0.5 + 0.5) * height,
+          depth,
+          visible,
+          hot: i === hotHub,
+        }
+      })
+      setLabels(next)
+    }
+
+    /* ---------- Pointer / hover / tıklama ---------- */
+    function updatePointer(e) {
+      const rect = wrap.getBoundingClientRect()
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
+      parallax.set(pointer.x, pointer.y)
+    }
+
+    function hitTest() {
+      raycaster.setFromCamera(pointer, camera)
+      // Hub'lar önce (tıklanabilir hedef)
+      const hubHits = raycaster.intersectObjects(hubSprites, false)
+      if (hubHits.length > 0) {
+        const h = hubHits[0].object.userData.node
+        return { kind: 'hub', node: h, idx: h.idx }
+      }
+      const satHits = raycaster.intersectObject(satPoints, false)
+      if (satHits.length > 0) {
+        const i = satHits[0].index
+        return { kind: 'sat', node: sats[i], idx: i }
+      }
+      return null
+    }
+
+    /* Hub tooltip alt satırını DAKTİLO eder (karakter karakter). reduced-motion'da
+     * tam metni anında yazar. Tek setTimeout zinciri — kare-başına state çalkantısı
+     * yok; her hover başında sıfırdan başlar, leave/unmount'ta clearTyper iptal eder. */
+    function typeSub(full) {
+      clearTyper()
+      if (reduced || full.length === 0) {
+        setTip((t) => (t ? { ...t, typed: full } : t))
+        return
+      }
+      setTip((t) => (t ? { ...t, typed: '' } : t))
+      let i = 0
+      const step = () => {
+        i += 1
+        const slice = full.slice(0, i)
+        setTip((t) => (t ? { ...t, typed: slice } : t))
+        if (i < full.length) typeTimerRef.current = setTimeout(step, TYPE_MS)
+        else typeTimerRef.current = 0
+      }
+      typeTimerRef.current = setTimeout(step, TYPE_MS)
+    }
+
+    function applyHover(hit, clientX, clientY) {
+      const nextHub = hit?.kind === 'hub' ? hit.idx : -1
+      const nextSat = hit?.kind === 'sat' ? hit.idx : -1
+      let changed = false
+      if (nextSat !== hotSat) {
+        if (hotSat >= 0) satHot[hotSat] = 0
+        if (nextSat >= 0) satHot[nextSat] = 1
+        satGeo.attributes.aHot.needsUpdate = true
+        hotSat = nextSat
+        changed = true
+      }
+      const hubChanged = nextHub !== hotHub
+      if (hubChanged) {
+        hotHub = nextHub
+        changed = true
+      }
+      // Hub VEYA uydu üzerindeyken oto-dönüş + atalet drifti + paralaks DURUR
+      // (drag çalışır); hiçbir düğüm yokken sürer.
+      nodeHovered = nextHub >= 0 || nextSat >= 0
+      // reduced-motion: döngü dönmüyor → vurgu değişince tek kare yenile
+      if (changed && reduced) render()
+      canvas.style.cursor =
+        hit?.kind === 'hub' && onSelectInsurer ? 'pointer' : 'default'
+
+      // Düğüm yoksa: tooltip + daktilo kesin temizlenir (sahte/eski balon kalmasın).
+      if (!hit) {
+        clearTyper()
+        setTip(null)
+        return
+      }
+      const rect = wrap.getBoundingClientRect()
+      const n = hit.node
+      const isHub = hit.kind === 'hub'
+      // Hub: firma adı + TOPLAM kampanya · TOPLAM gönderi, ardından tür ve
+      // gönderi-teması dağılımı (her biri ayrı satır; gönderi yoksa o satır atlanır).
+      const sub = isHub
+        ? [
+            `${n.count} kampanya · ${n.totalPosts} gönderi`,
+            n.typeDist,
+            n.postDist,
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : `${n.insurer} · ${CATEGORY_LABELS[n.category] ?? ''}${
+            n.reward > 0 ? ` · ${formatTRY(n.reward)}` : ''
+          }`
+      // Daktilo YALNIZ hub için, ve yalnız YENİ bir hub'a girince baştan başlar.
+      // Aynı hub içinde işaretçi gezinirken süren yazımı bozma (typed korunur).
+      const animate = isHub && hubChanged
+      const tone = isHub ? 'hub' : n.category
+      const base = { x: clientX - rect.left, y: clientY - rect.top, title: n.name, sub, tone }
+      if (animate) {
+        setTip({ ...base, typed: '' })
+        typeSub(sub)
+      } else if (isHub) {
+        // Aynı hub: konum güncellenir, süren daktilo ilerlemesi (typed) korunur.
+        setTip((t) => ({ ...base, typed: t?.typed ?? sub }))
+      } else {
+        // Uydu: daktilo yok → tam metin anında.
+        clearTyper()
+        setTip({ ...base, typed: sub })
+      }
+    }
+
+    function onPointerMove(e) {
+      updatePointer(e)
+      if (dragging) {
+        const dx = e.clientX - lastX
+        const dy = e.clientY - lastY
+        lastX = e.clientX
+        lastY = e.clientY
+        if (Math.abs(dx) + Math.abs(dy) > 2) didDrag = true
+        rot.y += dx * 0.006
+        rot.x += dy * 0.006
+        rot.x = clamp(rot.x, -1.1, 1.1)
+        dragVelX = dx * 0.006
+        dragVelY = dy * 0.006
+        nodeHovered = false // drag sırasında oto-dönüş duraklatması kalksın
+        clearTyper()
+        setTip(null)
+        return
+      }
+      const hit = hitTest()
+      applyHover(hit, e.clientX, e.clientY)
+    }
+
+    function onPointerLeave() {
+      parallax.set(0, 0)
+      const had = hotSat >= 0 || hotHub >= 0
+      if (hotSat >= 0) {
+        satHot[hotSat] = 0
+        satGeo.attributes.aHot.needsUpdate = true
+        hotSat = -1
+      }
+      hotHub = -1
+      nodeHovered = false // oto-dönüş + paralaks yeniden başlar
+      clearTyper() // daktilo zincirini iptal et
+      setTip(null) // tuvalden çıkışta hiçbir balon kalmaz
+      canvas.style.cursor = 'default'
+      if (had && reduced) render()
+    }
+
+    function onPointerDown(e) {
+      dragging = true
+      didDrag = false
+      lastX = e.clientX
+      lastY = e.clientY
+      canvas.style.cursor = 'grabbing'
+    }
+
+    function onPointerUp(e) {
+      const wasDragging = dragging
+      dragging = false
+      if (!wasDragging) return
+      if (!didDrag) {
+        // Tıklama (sürükleme değil): hub seçimi
+        updatePointer(e)
+        const hit = hitTest()
+        if (hit?.kind === 'hub' && onSelectInsurer) onSelectInsurer(hit.node.name)
+        applyHover(hit, e.clientX, e.clientY)
+      } else {
+        canvas.style.cursor = 'default'
+      }
+    }
+
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerleave', onPointerLeave)
+    canvas.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointerup', onPointerUp)
+
+    /* ---------- RAF döngüsü ---------- */
+    let raf = 0
+    let running = true
+
+    const render = () => {
+      // Düğüm üzerinde duraklat: oto-dönüş + atalet drifti DURUR (sahneyi sabit
+      // tutar ki kullanıcı yıldızı/kampanyayı inceleyebilsin); drag yine de döndürebilir.
+      if (!reduced && !dragging && !nodeHovered) {
+        // Drag bırakıldıktan sonra atalet driftiyle yavaşça oto-dönüşe geç
+        dragVelX *= 0.9
+        dragVelY *= 0.9
+        rot.y += dragVelX + AUTO_ROTATE_SPEED // nazik oto-dönüş + atalet
+        rot.x = clamp(rot.x + dragVelY, -1.1, 1.1)
+      }
+      graph.rotation.y = rot.y
+      graph.rotation.x = rot.x
+
+      // İşaretçi paralaksı — kamerayı nazikçe kaydır. Düğüm üzerindeyken paralaks da
+      // donar (hedefi merkeze çekerek mevcut konumda yumuşakça sabitlenir).
+      if (!nodeHovered) parallaxNow.lerp(parallax, 0.06)
+      camera.position.x = parallaxNow.x * 6
+      camera.position.y = parallaxNow.y * 6
+      camera.lookAt(0, 0, 0)
+
+      graph.updateMatrixWorld()
+      renderer.render(scene, camera)
+      syncLabels()
+    }
+
+    const loop = () => {
+      if (!running) return
+      render()
+      raf = requestAnimationFrame(loop)
+    }
+
+    function start() {
+      if (running) return
+      running = true
+      loop()
+    }
+    function stop() {
+      running = false
+      if (raf) cancelAnimationFrame(raf)
+      raf = 0
+    }
+
+    // İlk kare(ler): reduced ise tek statik render, değilse döngü
+    if (reduced) {
+      running = false
+      render()
+    } else {
+      loop()
+    }
+
+    /* ---------- Resize ---------- */
+    const ro = new ResizeObserver(() => {
+      width = wrap.clientWidth || width
+      height = wrap.clientHeight || height
+      renderer.setSize(width, height, false)
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      satMat.uniforms.uScale.value = height * renderer.getPixelRatio() * 0.5
+      if (reduced) render()
+    })
+    ro.observe(wrap)
+
+    /* ---------- Görünürlük: gizliyse duraklat ---------- */
+    const onVis = () => {
+      if (reduced) return
+      if (document.hidden) stop()
+      else start()
+    }
+    document.addEventListener('visibilitychange', onVis)
+
+    /* ---------- Tam temizlik (dispose) ---------- */
+    return () => {
+      stop()
+      clearTyper() // daktilo timer'ını süpür (unmount güvenliği)
+      ro.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerleave', onPointerLeave)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerup', onPointerUp)
+
+      hubSprites.forEach((s) => s.material.dispose())
+      hubTexture.dispose()
+      satGeo.dispose()
+      satMat.dispose()
+      satTexture.dispose()
+      lineGeo.dispose()
+      lineMat.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas)
+    }
+  }, [campaigns, reduced, onSelectInsurer])
+
+  if (campaigns.length === 0) return null
+
+  return (
+    <div className="cosmos" ref={wrapRef} aria-hidden="true">
+      <div className="cosmos__labels">
+        {labels.map((l) =>
+          l.visible ? (
+            <span
+              key={l.id}
+              className={`cosmos__label${l.hot ? ' is-hot' : ''}`}
+              style={{
+                left: `${l.x}px`,
+                top: `${l.y}px`,
+                opacity: depthOpacity(l.depth),
+                fontSize: `${depthFontSize(l.depth)}px`,
+              }}
+            >
+              {l.text}
+            </span>
+          ) : null,
+        )}
+      </div>
+      {tip && (
+        <div
+          className="cosmos__tip"
+          data-tone={tip.tone}
+          style={{ left: `${tip.x}px`, top: `${tip.y}px` }}
+        >
+          <span className="cosmos__tip-title">{tip.title}</span>
+          <span className="cosmos__tip-sub mono">
+            {tip.typed}
+            {tip.tone === 'hub' && tip.typed.length < tip.sub.length ? (
+              <span className="cosmos__tip-caret" aria-hidden="true" />
+            ) : null}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ============================================================
+   Saf yardımcılar (modül düzeyi — yeniden oluşturulmaz)
+   ============================================================ */
+
+/**
+ * Hub etiketi için kısa marka adı. Önce insurers.js `short` alanı (slug ile);
+ * yoksa tam adın İLK SÖZCÜĞÜ (örn. "Garanti Hayat ve Emeklilik" → "Garanti").
+ */
+function brandLabel(slug, name) {
+  const short = BRAND_BY_SLUG.get(slug)
+  if (short) return short
+  return String(name).trim().split(/\s+/)[0]
+}
+
+/** Gönderileri firma slug'ına göre sayar → Map(slug → adet). Saf, girdiyi değiştirmez. */
+function countBySlug(posts) {
+  const map = new Map()
+  for (const p of posts) {
+    if (!p.slug) continue
+    map.set(p.slug, (map.get(p.slug) ?? 0) + 1)
+  }
+  return map
+}
+
+/** Kampanyaları insurerSlug'a göre sayar → Map(slug → adet). Saf, girdiyi değiştirmez. */
+function countCampaignsBySlug(list) {
+  const map = new Map()
+  for (const c of list) {
+    if (!c.insurerSlug) continue
+    map.set(c.insurerSlug, (map.get(c.insurerSlug) ?? 0) + 1)
+  }
+  return map
+}
+
+/** Gönderileri firma slug'ına göre gruplar → Map(slug → posts[]). Saf, girdiyi değiştirmez. */
+function groupBySlug(posts) {
+  const map = new Map()
+  for (const p of posts) {
+    if (!p.slug) continue
+    const arr = map.get(p.slug)
+    if (arr) arr.push(p)
+    else map.set(p.slug, [p])
+  }
+  return map
+}
+
+/** Kampanyaları insurerSlug'a göre gruplar → Map(slug → campaigns[]). Saf, girdiyi değiştirmez. */
+function groupCampaignsBySlug(list) {
+  const map = new Map()
+  for (const c of list) {
+    if (!c.insurerSlug) continue
+    const arr = map.get(c.insurerSlug)
+    if (arr) arr.push(c)
+    else map.set(c.insurerSlug, [c])
+  }
+  return map
+}
+
+/**
+ * Bir firmanın kampanyalarının TÜR dağılımını kompakt metne çevirir
+ * (ör. "Tür: BES 2 · Hayat 1"). typesOf 'diger'/boş türleri zaten eler ve
+ * TYPE_LABELS sırasına göre count DESC değil — burada en çok N türü count'a göre
+ * seçeriz. Hiç türlenmiş kampanya yoksa null (satır atlanır).
+ * @param {Array} list
+ * @returns {string|null}
+ */
+function typeDistLine(list) {
+  const top = [...typesOf(list)]
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id, 'tr'))
+    .slice(0, DIST_TOP_N)
+  if (top.length === 0) return null
+  const parts = top.map((t) => `${TYPE_LABELS[t.id]} ${t.count}`)
+  return `Tür: ${parts.join(' · ')}`
+}
+
+/**
+ * Bir firmanın gönderilerinin TEMA dağılımını kompakt metne çevirir
+ * (ör. "Gönderi: fırsat 3 · duyuru 2"). themeFrequency jenerik temaları eler ve
+ * count DESC sıralar; ilk N alınır. Tema yoksa null (satır atlanır → gönderisiz
+ * firmada zaten boş gelir).
+ * @param {Array} posts
+ * @returns {string|null}
+ */
+function postDistLine(posts) {
+  if (posts.length === 0) return null
+  const top = themeFrequency(posts, DIST_TOP_N)
+  if (top.length === 0) return null
+  const parts = top.map((t) => `${t.theme} ${t.count}`)
+  return `Gönderi: ${parts.join(' · ')}`
+}
+
+/** Doğrusal interpolasyon. */
+function lerp(a, b, t) {
+  return a + (b - a) * t
+}
+
+/** Değeri [min,max] aralığına kıs. */
+function clamp(v, min, max) {
+  return Math.min(max, Math.max(min, v))
+}
+
+/**
+ * Fibonacci küre dağılımı — i. noktayı yarıçapı r olan kürenin yüzeyine eşit
+ * aralıklı yerleştirir (hub'lar köşeye kümelenmesin, dengeli 3D yayılsın).
+ */
+function fibonacciPoint(i, total, r) {
+  const golden = Math.PI * (3 - Math.sqrt(5))
+  const y = 1 - (i / Math.max(1, total - 1)) * 2 // [1,-1]
+  const radius = Math.sqrt(Math.max(0, 1 - y * y))
+  const theta = golden * i
+  return new Vector3(
+    Math.cos(theta) * radius * r,
+    y * r,
+    Math.sin(theta) * radius * r,
+  )
+}
+
+/**
+ * Uydu bulutu ofseti — hub çevresinde deterministik (idx-tohumlu) dağınık küçük
+ * konum (rastgele değil → her render aynı, "honest" yerleşim).
+ */
+function clusterOffset(idx, spread) {
+  const a = Math.sin(idx * 12.9898) * 43758.5453
+  const b = Math.sin(idx * 78.233) * 12345.6789
+  const c = Math.sin(idx * 39.346) * 24634.6345
+  const f = (n) => (n - Math.floor(n)) * 2 - 1 // [-1,1]
+  return new Vector3(f(a) * spread, f(b) * spread, f(c) * spread)
+}
+
+/** Hub overlay etiketi: uzaktaki marka adı daha soluk (derinlik ipucu). */
+function depthOpacity(depth) {
+  return clamp(1.15 - (depth - (CAMERA_Z - SPHERE_R)) / (SPHERE_R * 2.6), 0.28, 1)
+}
+
+/** Hub overlay etiketi: yakındaki marka adı daha büyük (perspektif ipucu).
+ *  Marka adları 2 harften geniş → daha küçük taban (~12-13px). */
+function depthFontSize(depth) {
+  return clamp(12.5 - (depth - CAMERA_Z) * 0.1, 10, 13.5)
+}
+
+/** Yumuşak radyal parlama dokusu (hub sprite'ları için). */
+function makeGlowTexture(hex) {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const g = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  )
+  g.addColorStop(0, hexA(hex, 1))
+  g.addColorStop(0.28, hexA(hex, 0.55))
+  g.addColorStop(0.6, hexA(hex, 0.14))
+  g.addColorStop(1, hexA(hex, 0))
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
+/** Yumuşak kenarlı dolu disk dokusu (uydu noktaları için). */
+function makeDiscTexture() {
+  const size = 64
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const g = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2,
+  )
+  g.addColorStop(0, 'rgba(255,255,255,1)')
+  g.addColorStop(0.45, 'rgba(255,255,255,0.92)')
+  g.addColorStop(0.75, 'rgba(255,255,255,0.25)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
+/** #rrggbb + alpha → rgba() string. */
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16)
+  const r = (n >> 16) & 255
+  const g = (n >> 8) & 255
+  const b = n & 255
+  return `rgba(${r},${g},${b},${a})`
+}

@@ -47,7 +47,12 @@ function participationDates({ startDate, endDate }) {
  * split & stagger; her kart bir chunk). E2E hook'ları korunur (article.card,
  * data-category/featured/tone/reveal, kaynak linki target=_blank rel=noopener).
  */
-export default function CampaignCard({ campaign, index = 0, featured = false }) {
+export default function CampaignCard({
+  campaign,
+  index = 0,
+  featured = false,
+  wide = false,
+}) {
   const status = getStatus(campaign)
   const heading = campaign.name || campaign.title
   const dateText = participationDates(campaign)
@@ -67,12 +72,23 @@ export default function CampaignCard({ campaign, index = 0, featured = false }) 
   const [ref, inView] = useInView('0px 0px 20% 0px')
   const indexLabel = String(index + 1).padStart(2, '0')
 
+  // Cursor-takipli aurora spotlight — imleç konumunu CSS değişkenine yazar
+  // (state YOK → re-render yok; transform YOK → viewTransitionName/FLIP güvenli).
+  const onPointer = (e) => {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`)
+    el.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`)
+  }
+
   return (
     <article
       ref={ref}
+      onPointerMove={onPointer}
       className="card"
       data-category={campaign.category}
       data-featured={featured}
+      data-wide={wide || undefined}
       data-tone={status.tone}
       data-reveal={inView}
       /* Stagger SATIR-bazlı (index%3) — fold-altı kartlar tetiklendikten sonra

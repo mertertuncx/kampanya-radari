@@ -3,24 +3,27 @@
  * Hiçbir fonksiyon girdiyi değiştirmez; her zaman yeni dizi/değer döndürür.
  */
 
-/** Kategori etiketleri (UI'da gösterim için). 'sadakat' ürün-bağımsız üçüncü
- *  kategoridir: sadakat programları belirli bir BES/hayat ürününe bağlı değildir
- *  (mevcut müşteri/sözleşme yeterli) — bu yüzden bes/hayat altında değil, kendi
- *  kovasında gösterilir. */
+/** Kategori etiketleri (UI'da gösterim için). 'marka' ürün-bağımsız üçüncü
+ *  kategoridir: bir BES/hayat ürününe BAĞLI OLMAYAN kampanyalar (etkileşim,
+ *  perakende/partner ayrıcalığı, kardeş-şirket avantajı, sadakat kulübü) — bu
+ *  yüzden bes/hayat altında değil, kendi kovasında gösterilir. */
 export const CATEGORY_LABELS = {
   bes: 'BES',
   hayat: 'Hayat Sigortası',
-  sadakat: 'Sadakat programı',
+  marka: 'Marka & Ayrıcalık',
 }
 
-/** Kampanya türü etiketleri (UI'da çip olarak; 'diger' gösterilmez). */
+/** Kampanya türü etiketleri (UI'da çip olarak; 'diger' gösterilmez).
+ *  Anahtar SIRASI = UI tür-filtresi sırası (typesOf bu sırayı izler). */
 export const TYPE_LABELS = {
-  sadakat: 'Sadakat programı',
-  cekilis: 'Çekiliş',
   'ek-katki': 'Ek katkı payı',
-  indirim: 'İndirim',
-  bonus: 'Bonus / Chip-para',
+  cekilis: 'Çekiliş',
   hediye: 'Hediye',
+  indirim: 'İndirim',
+  tavsiye: 'Tavsiye / referral',
+  hosgeldin: 'Hoş geldin',
+  taksit: 'Taksit',
+  sadakat: 'Sadakat programı',
   diger: 'Diğer',
 }
 
@@ -29,7 +32,7 @@ export const FILTERS = [
   { id: 'all', label: 'Tümü' },
   { id: 'bes', label: 'BES' },
   { id: 'hayat', label: 'Hayat Sigortası' },
-  { id: 'sadakat', label: 'Sadakat' },
+  { id: 'marka', label: 'Ayrıcalık' },
 ]
 
 /**

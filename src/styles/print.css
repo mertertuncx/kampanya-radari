@@ -23,6 +23,8 @@
     box-shadow: none !important;
     text-shadow: none !important;
     filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     clip-path: none !important;
   }
 
@@ -46,11 +48,18 @@
   /* — Ekran kromu: yazdırmada TAMAMEN gizle — */
   .site-header,
   .masthead,
+  .cosmos-band,
   .intel,
   .coverage,
+  .pulse,
   .partners,
   .toolbar,
   .archive {
+    display: none !important;
+  }
+  /* "Daha fazla göster" tetikleri yazdırılmaz */
+  .campaign-grid__more,
+  .pulse__more {
     display: none !important;
   }
 
@@ -186,7 +195,7 @@
   .card[data-category='hayat'] {
     border-left-color: #b23a48;
   }
-  .card[data-category='sadakat'] {
+  .card[data-category='marka'] {
     border-left-color: #6b4ea0;
   }
   .card::before {
@@ -242,7 +251,7 @@
   .card[data-category='hayat'] .card__tag {
     color: #b23a48 !important;
   }
-  .card[data-category='sadakat'] .card__tag {
+  .card[data-category='marka'] .card__tag {
     color: #6b4ea0 !important;
   }
   .card__channel {

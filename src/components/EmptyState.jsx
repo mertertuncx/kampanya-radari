@@ -1,3 +1,4 @@
+import Magnetic from '../motion/Magnetic.jsx'
 import './EmptyState.css'
 
 /**
@@ -20,10 +21,12 @@ export default function EmptyState({ onReset, hasFilters }) {
         Aramayı ya da seçili filtreleri değiştirmeyi deneyin.
       </p>
       {hasFilters && (
-        <button type="button" className="empty__reset" onClick={onReset}>
-          Filtreleri sıfırla
-          <span className="empty__reset-arrow" aria-hidden="true">↺</span>
-        </button>
+        <Magnetic strength={0.4}>
+          <button type="button" className="empty__reset" onClick={onReset}>
+            Filtreleri sıfırla
+            <span className="empty__reset-arrow" aria-hidden="true">↺</span>
+          </button>
+        </Magnetic>
       )}
     </div>
   )

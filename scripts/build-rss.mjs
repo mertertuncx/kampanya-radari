@@ -46,7 +46,8 @@ async function main() {
 
   const items = list
     .map((c) => {
-      const cat = c.category === 'hayat' ? 'Hayat' : 'BES'
+      const cat =
+        c.category === 'hayat' ? 'Hayat' : c.category === 'marka' ? 'Marka' : 'BES'
       const title = `[${cat}] ${c.insurer} — ${c.name || c.title}`
       const desc = [
         c.reward,
