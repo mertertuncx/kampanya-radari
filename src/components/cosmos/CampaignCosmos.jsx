@@ -20,6 +20,7 @@ import {
   LineSegments,
   LineBasicMaterial,
   AdditiveBlending,
+  NormalBlending,
   SRGBColorSpace,
 } from 'three'
 import {
@@ -72,17 +73,23 @@ const CAMERA_Z = 92 // kamera mesafesi (dar FOV ile birlikte → düz perspektif
 const CAMERA_FOV = 42 // dar FOV: derinlik gezegen boyutunu daha az çarpıtır
 //   (büyük gezegen arkada bile büyük okunur → şirket farkı dürüst görünür)
 
-/* Hub parlaklığı = aktif kampanya × 1 + son-45-gün gönderi × 0.1 (normalize).
- * Obsidyen zeminde parlasın ama "patlamasın" → ölçülü bantlar (asla 1.0 değil).
- * En sönük hub bile görünür kalır (taban), en parlak hub yumuşak doygunlukta durur. */
-const GLOW_OPACITY = { min: 0.5, max: 0.95 } // gezegen gövde opaklığı
-/* Gezegen (hub) ÇAPI — dünya birimi. Firma büyüklüğü metriği [0,1] bu aralığa
- * eşlenir. Geniş aralık + az sıkıştırma (BODY_GAMMA<1 ama 0.5'ten büyük) ⇒
- * şirketler arası büyüklük farkı dairesel olarak GÖZLE GÖRÜLÜR. */
-const BODY_MIN = 5
-const BODY_MAX = 30
-const BODY_GAMMA = 0.82
-const RECENT_POST_WEIGHT = 0.1 // her son-45-gün gönderisinin kampanya-eşdeğer ağırlığı
+/* Gezegen (hub) opaklığı — büyüklükle artar (büyük firma daha dolu daire); taban
+ * yüksek ki en küçük firma bile SINIRLARI BELLİ bir daire okunur. NORMAL blend
+ * (additive değil) ⇒ ışık hüzmesi/glow DEĞİL, net dolu daire. */
+const BODY_OPACITY = { min: 0.78, max: 0.98 }
+/* Gezegen ÇAPI — dünya birimi. Büyüklük metriği [0,1] → bu aralık; geniş aralık +
+ * az sıkıştırma (gamma) ⇒ şirketler arası fark dairesel olarak gözle görülür. */
+const BODY_MIN = 4.5
+const BODY_MAX = 20 // opak daireler üst üste binmesin (eski 30 → kümeleniyordu)
+const BODY_GAMMA = 0.8
+
+/* Sosyal nabız — PING HALKALARI. İlgili pencerede (WINDOW_DAYS) gönderi sayısı
+ * arttıkça daha çok + daha güçlü genişleyen halka (gözle görülür titreşim). */
+const MAX_RINGS = 4 // bir firmanın aynı anda yayabileceği en çok halka
+const PULSE_SPEED = 0.4 // halka döngü hızı (döngü/sn)
+const RING_START = 1.0 // başlangıç ölçeği (gezegen kenarı; çap çarpanı)
+const RING_END = 3.4 // bitiş ölçeği (genişleyip söner — daha uzağa = daha görünür)
+const RING_PEAK = 0.72 // halka tepe opaklığı (gözle görülür)
 
 /* Hub tooltip'i daktilo (karakter karakter) hızı — ms/karakter. Tek bir
  * setTimeout zinciri kullanır (kare-başına React state çalkantısı YOK).
@@ -151,7 +158,6 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
      * isActive). Yalnız AKTİF kampanyalar uyduya dönüşür. Firma başına TOPLAM
      * kampanya sayısı insurersOf(...).count'tan gelir (slug ile aynı toplam). */
     const activeCampaigns = campaigns.filter((c) => isCurrent(c, now))
-    const activeCampaignBySlug = countCampaignsBySlug(activeCampaigns)
     // Tür dağılımı TÜM kampanya evreninden (tooltip'teki "count" ile tutarlı).
     const campaignsBySlug = groupCampaignsBySlug(campaigns)
 
@@ -187,20 +193,12 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       return clamp(0.5 * pNorm + 0.5 * fNorm, 0, 1)
     }
 
-    // Parlaklık ağırlığı = aktif kampanya × 1 + son gönderi × 0.1 (firma başına).
-    const weightBySlug = new Map(
-      insurers.map((ins) => {
-        const active = activeCampaignBySlug.get(ins.slug) ?? 0
-        const recent = recentPostBySlug.get(ins.slug) ?? 0
-        return [ins.slug, active + recent * RECENT_POST_WEIGHT]
-      }),
-    )
-    const maxWeight = Math.max(1e-6, ...weightBySlug.values())
+    // Sosyal nabız PING halkaları için: pencere içi (WINDOW_DAYS) gönderi normalize.
+    const maxRecent = Math.max(1, ...recentPostBySlug.values())
 
     const hubs = insurers.map((ins, idx) => {
-      const weight = weightBySlug.get(ins.slug) ?? 0
-      const activity = clamp(weight / maxWeight, 0, 1) // kampanya + sosyal nabız [0,1]
       const sm = sizeMetricOf(ins.slug, ins.count) // büyüklük metriği [0,1]
+      const recent = recentPostBySlug.get(ins.slug) ?? 0 // pencere içi gönderi sayısı
       return {
         idx,
         name: ins.insurer,
@@ -214,9 +212,10 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         // Çap (dünya-birimi) = 0.5·katılımcı + 0.5·fon büyüklüğü; geniş aralık +
         // az sıkıştırma (gamma) ⇒ şirketler arası fark dairesel olarak belirgin.
         size: lerp(BODY_MIN, BODY_MAX, Math.pow(sm, BODY_GAMMA)),
-        // Opaklık ÇOĞUNLUKLA büyüklüğe bağlı (büyük gezegen net görünür; sönük
-        // kalıp küçük durmasın) + ikincil aktivite parlaklığı. Taban yüksek.
-        glowOpacity: lerp(GLOW_OPACITY.min, GLOW_OPACITY.max, 0.6 * sm + 0.4 * activity),
+        // Opaklık = büyüklük (büyük firma daha dolu daire). Sosyal nabız artık HALKA.
+        bodyOpacity: lerp(BODY_OPACITY.min, BODY_OPACITY.max, sm),
+        recent,
+        pulse: clamp(recent / maxRecent, 0, 1), // ping halka sayısı/şiddeti
         pos: fibonacciPoint(idx, insurers.length, SPHERE_R),
       }
     })
@@ -269,27 +268,73 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     const graph = new Group()
     scene.add(graph)
 
-    /* ---------- Hub sprite'ları (parlayan + marka etiketi overlay) ----------
-     * Parlaklık = firmanın aktif kampanya + son sosyal nabzı (normalize). Daha
-     * aktif firma = daha opak + daha büyük hâle (ölçülü bantta — asla göz almaz). */
-    const hubTexture = makeGlowTexture()
+    /* ---------- Hub gezegenleri — SINIRLARI BELLİ DOLU DAİRE ----------
+     * NORMAL blend (additive değil) ⇒ ışık hüzmesi/glow değil, net daire. Doku:
+     * küresel gölgeli daire + tanımlı parlak rim (kenar belli). Opaklık = büyüklük. */
+    const hubTexture = makePlanetTexture()
     const hubSprites = hubs.map((h) => {
       const mat = new SpriteMaterial({
         map: hubTexture,
         color: new Color(COLORS.accent),
         transparent: true,
-        opacity: h.glowOpacity,
+        opacity: h.bodyOpacity,
         depthWrite: false,
-        blending: AdditiveBlending,
+        blending: NormalBlending,
       })
       const sprite = new Sprite(mat)
       sprite.position.copy(h.pos)
       const s = h.size
       sprite.scale.set(s, s, 1)
+      sprite.renderOrder = 2
       sprite.userData = { kind: 'hub', node: h, baseScale: s }
       graph.add(sprite)
       return sprite
     })
+
+    /* ---------- Sosyal nabız PING halkaları (firma başına, pencere içi gönderi) ----
+     * Gönderi sayısı arttıkça daha çok (1–MAX_RINGS) + daha güçlü genişleyen halka.
+     * Genişler + söner, kademeli (offset) ⇒ sürekli görünür titreşim. camgöbeği
+     * additive (gezegen lila daireden ayrı sinyal). Gönderisiz firma → halka yok. */
+    const ringTexture = makeRingTexture()
+    const ringColor = new Color(COLORS.accent2)
+    const ringSprites = []
+    hubs.forEach((h) => {
+      if (h.recent <= 0) return
+      const count = clamp(1 + Math.round(h.pulse * (MAX_RINGS - 1)), 1, MAX_RINGS)
+      for (let i = 0; i < count; i++) {
+        const mat = new SpriteMaterial({
+          map: ringTexture,
+          color: ringColor,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: AdditiveBlending,
+        })
+        const sprite = new Sprite(mat)
+        sprite.position.copy(h.pos)
+        sprite.renderOrder = 1
+        graph.add(sprite)
+        ringSprites.push({
+          mat,
+          sprite,
+          baseDiam: h.size,
+          offset: i / count,
+          strength: 0.5 + 0.5 * h.pulse,
+        })
+      }
+    })
+    /* Halkaları sahne zamanına göre günceller: genişle (RING_START→END) + söner
+     * (1→0). reduced-motion'da döngü dönmez → elapsed≈0, halkalar offset'lerinde
+     * statik (sayı yine görünür, hareket yok). */
+    const updateRings = (elapsed) => {
+      for (const r of ringSprites) {
+        let phase = (elapsed * PULSE_SPEED + r.offset) % 1
+        if (phase < 0) phase += 1
+        const scale = r.baseDiam * lerp(RING_START, RING_END, phase)
+        r.sprite.scale.set(scale, scale, 1)
+        r.mat.opacity = (1 - phase) * RING_PEAK * r.strength
+      }
+    }
 
     /* ---------- Uydu noktaları (Points: renk+boyut per-vertex) ---------- */
     const satGeo = new BufferGeometry()
@@ -351,6 +396,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     })
     const satPoints = new Points(satGeo, satMat)
     satPoints.userData = { kind: 'sats' }
+    satPoints.renderOrder = 3 // uydular gezegen dairelerinin ÜSTÜnde (hep görünür)
     graph.add(satPoints)
 
     /* ---------- Bağlantı çizgileri (hub→uydu, aurora) ---------- */
@@ -385,6 +431,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       vertexColors: true,
     })
     const lines = new LineSegments(lineGeo, lineMat)
+    lines.renderOrder = 0 // bağlantı çizgileri en altta
     graph.add(lines)
 
     /* ---------- Etkileşim durumu ---------- */
@@ -631,6 +678,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     /* ---------- RAF döngüsü ---------- */
     let raf = 0
     let running = true
+    const startTime = performance.now() // ping halkalarının sahne zamanı
 
     const render = () => {
       // Düğüm üzerinde duraklat: oto-dönüş + atalet drifti DURUR (sahneyi sabit
@@ -652,6 +700,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       camera.position.y = parallaxNow.y * 6
       camera.lookAt(0, 0, 0)
 
+      updateRings((performance.now() - startTime) / 1000) // sosyal nabız pingleri
       graph.updateMatrixWorld()
       renderer.render(scene, camera)
       syncLabels()
@@ -715,6 +764,8 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
 
       hubSprites.forEach((s) => s.material.dispose())
       hubTexture.dispose()
+      ringSprites.forEach((r) => r.mat.dispose())
+      ringTexture.dispose()
       satGeo.dispose()
       satMat.dispose()
       satTexture.dispose()
@@ -787,16 +838,6 @@ function countBySlug(posts) {
   for (const p of posts) {
     if (!p.slug) continue
     map.set(p.slug, (map.get(p.slug) ?? 0) + 1)
-  }
-  return map
-}
-
-/** Kampanyaları insurerSlug'a göre sayar → Map(slug → adet). Saf, girdiyi değiştirmez. */
-function countCampaignsBySlug(list) {
-  const map = new Map()
-  for (const c of list) {
-    if (!c.insurerSlug) continue
-    map.set(c.insurerSlug, (map.get(c.insurerSlug) ?? 0) + 1)
   }
   return map
 }
@@ -908,32 +949,59 @@ function depthFontSize(depth) {
 }
 
 /**
- * Yüksek-çözünürlüklü GEZEGEN dokusu (hub sprite'ları). Tanımlı dairesel gövde +
- * yumuşak hâle; ışık-noktası sola-yukarı kaydırılarak 3D top hissi (gölgelenme).
- * Beyaz üretilir; renk SpriteMaterial.color (accent) ile verilir → tek tint,
- * additive'de temiz. 256px + mipmap (pürüzsüz, pixelli/bantlı durmaz).
+ * GEZEGEN dokusu — SINIRLARI BELLİ dolu daire (ışık hüzmesi/glow DEĞİL). Küresel
+ * gölge (highlight sola-yukarı) + tanımlı parlak rim (kenar net). Gri tonlu üretilir
+ * (renk SpriteMaterial.color=accent ile); NORMAL blend ile net daire. 256px.
  */
-function makeGlowTexture() {
+function makePlanetTexture() {
   const size = 256
   const c = document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d')
-  // İç odak sola-yukarı (highlight) → küresel/3D ışık-gölge; dış daire merkezde
-  // (kenar dairesel kalsın).
-  const g = ctx.createRadialGradient(
-    size * 0.42,
-    size * 0.4,
-    0,
-    size / 2,
-    size / 2,
-    size / 2,
-  )
-  g.addColorStop(0.0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.16, 'rgba(255,255,255,0.97)')
-  g.addColorStop(0.3, 'rgba(255,255,255,0.82)') // gövde kenarı (tanımlı daire)
-  g.addColorStop(0.4, 'rgba(255,255,255,0.34)') // hâleye geçiş
-  g.addColorStop(0.66, 'rgba(255,255,255,0.08)')
-  g.addColorStop(1.0, 'rgba(255,255,255,0)')
+  const cx = size / 2
+  const cy = size / 2
+  const R = size * 0.46
+  // Dolu daire — keskin kenar (arc clip → anti-aliased sınır).
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, R, 0, Math.PI * 2)
+  ctx.closePath()
+  ctx.clip()
+  const g = ctx.createRadialGradient(size * 0.4, size * 0.37, size * 0.04, cx, cy, R * 1.06)
+  g.addColorStop(0.0, 'rgba(255,255,255,1)') // highlight
+  g.addColorStop(0.5, 'rgba(224,224,224,1)')
+  g.addColorStop(0.85, 'rgba(150,150,150,1)')
+  g.addColorStop(1.0, 'rgba(96,96,96,1)') // kenar gölgesi (küresel his)
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  ctx.restore()
+  // Tanımlı parlak rim — sınır net.
+  ctx.beginPath()
+  ctx.arc(cx, cy, R - size * 0.008, 0, Math.PI * 2)
+  ctx.lineWidth = size * 0.016
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'
+  ctx.stroke()
+  const tex = new CanvasTexture(c)
+  tex.colorSpace = SRGBColorSpace
+  return tex
+}
+
+/**
+ * İnce halka (annulus) dokusu — sosyal nabız PING halkaları. Beyaz; renk
+ * camgöbeği materyalden. Additive ⇒ genişlerken parlak ping. İç + dış şeffaf;
+ * halka ~0.88 çapta (sprite kenarına yakın → ölçek = çap çarpanı).
+ */
+function makeRingTexture() {
+  const size = 128
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  g.addColorStop(0.0, 'rgba(255,255,255,0)')
+  g.addColorStop(0.36, 'rgba(255,255,255,0)')
+  g.addColorStop(0.43, 'rgba(255,255,255,1)') // halka tepe (biraz kalın bant)
+  g.addColorStop(0.46, 'rgba(255,255,255,1)')
+  g.addColorStop(0.5, 'rgba(255,255,255,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, size, size)
   const tex = new CanvasTexture(c)
