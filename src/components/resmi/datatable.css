@@ -180,3 +180,74 @@
   font-size: var(--text-xs);
   color: var(--text-faint);
 }
+
+/* ===== Mobil: öncelikli kolon + satır-içi açılır detay =====
+   Genişlet sütunu ve detay satırı masaüstünde gizli (yalnız ≤600px görünür). */
+.dtable__exp-h,
+.dtable__exp,
+.dtable__detail {
+  display: none;
+}
+.dtable__exp-btn {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.dtable__exp-btn:hover {
+  color: var(--accent-bright);
+  border-color: var(--accent);
+}
+.dtable__dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem 0.8rem;
+  background: var(--surface-2);
+}
+.dtable__dl dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.dtable__dl dd {
+  margin: 0;
+  text-align: right;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+  /* Öncelikli olmayan başlık/hücreleri gizle — genişlet sütunu ve DETAY satırı
+     hücreleri hariç (detay satırı, gizleme kuralından muaf tutulur). */
+  .dtable thead th:not([data-priority]):not(.dtable__exp-h),
+  .dtable tbody tr:not(.dtable__detail) td:not([data-priority]):not(.dtable__exp) {
+    display: none;
+  }
+  .dtable__exp-h,
+  .dtable__exp {
+    display: table-cell;
+    text-align: center;
+    padding: 0 0.4rem;
+  }
+  .dtable__exp-h {
+    background: var(--panel-hi);
+    border-bottom: 1px solid var(--hairline-bright);
+  }
+  .dtable__detail[data-open] {
+    display: table-row;
+  }
+  /* Fon adı (wide) öncelikli kolonu mobilde ~50px'e kırpılmasın → 2 satıra sarsın. */
+  .dtable td[data-priority].dtable__wide {
+    white-space: normal;
+    max-width: none;
+    min-width: 10.5rem;
+  }
+}

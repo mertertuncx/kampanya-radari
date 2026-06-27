@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { daysLeft } from '../../lib/campaigns.js'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
+import { useMediaQuery } from '../../hooks/useMediaQuery.js'
 import { buildCosmosModel, COLORS } from './cosmos-model.js'
 import {
   makePlanetMaterial,
@@ -50,6 +51,9 @@ const BLOOM = { strength: 0.62, radius: 1.0, threshold: 0.82 }
  */
 export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
   const reduced = usePrefersReducedMotion()
+  // Dokunmatik (kaba işaretçi): sürükle-yörünge + hover tooltip kapatılır,
+  // oto-dönüş + dokun→seç açık kalır, parçacık yoğunluğu düşürülür (pil).
+  const coarse = useMediaQuery('(pointer: coarse)')
   const wrapRef = useRef(null)
   // onSelectInsurer'ı ref'te tut → callback kimliği değişince sahne yeniden
   // KURULMASIN (yalnız campaigns/reduced değişince kurulur). Ref commit'ten
@@ -101,7 +105,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     } catch {
       return undefined
     }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
+    renderer.setPixelRatio(Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1))
     renderer.setSize(width, height, false)
     renderer.setClearColor(0x000000, 0)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -121,8 +125,8 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     group.rotation.x = -0.11
     scene.add(group)
 
-    /* ---- Arka plan yıldız alanı (derinlik) ---- */
-    const bgStars = buildBgStars(col, renderer.getPixelRatio())
+    /* ---- Arka plan yıldız alanı (derinlik; dokunmatikte seyrek) ---- */
+    const bgStars = buildBgStars(col, renderer.getPixelRatio(), coarse ? 130 : 260)
     scene.add(bgStars.points)
 
     /* ---- Hacimsel sis (kümenin arkasında) ---- */
@@ -141,7 +145,10 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         light,
         seed: h.idx * 3.13 + 1.7,
       })
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(h.prad, 48, 48), mat)
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(h.prad, coarse ? 32 : 48, coarse ? 32 : 48),
+        mat,
+      )
       mesh.position.copy(pos)
       mesh.rotation.y = h.idx * 1.3
       mesh.renderOrder = 1
@@ -152,7 +159,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         light,
       })
       const atmo = new THREE.Mesh(
-        new THREE.SphereGeometry(h.prad * 1.2, 32, 32),
+        new THREE.SphereGeometry(h.prad * 1.2, coarse ? 16 : 32, coarse ? 16 : 32),
         atmoMat,
       )
       atmo.position.copy(pos)
@@ -280,10 +287,12 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       el.querySelector('.cosmos__pill-dot').style.background = r.h.accent
       el.querySelector('.cosmos__pill-dot').style.boxShadow = `0 0 9px ${r.h.accent}`
       el.addEventListener('pointerenter', () => {
+        if (coarse) return // dokunmatikte hover yok (pill'e dokun → tıkla→seç)
         hoverNode = { kind: 'hub', ref: r }
         requestDraw()
       })
       el.addEventListener('pointerleave', () => {
+        if (coarse) return
         if (hoverNode && hoverNode.ref === r) hoverNode = null
         requestDraw()
       })
@@ -405,16 +414,21 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         const dx = e.clientX - lastX
         const dy = e.clientY - lastY
         moved += Math.abs(dx) + Math.abs(dy)
-        group.rotation.y += dx * 0.006
-        group.rotation.x = clamp(group.rotation.x + dy * 0.006, -1.1, 1.1)
-        vel.x = dx * 0.006
-        vel.y = dy * 0.006
         lastX = e.clientX
         lastY = e.clientY
-        hoverNode = null
-        requestDraw()
+        if (!coarse) {
+          // Dokunmatik DEĞİL → sürükle-yörünge. Coarse'ta yalnız `moved`
+          // izlenir (tap/sürükleme ayrımı); döndürme yok, dikey jest sayfayı kaydırır.
+          group.rotation.y += dx * 0.006
+          group.rotation.x = clamp(group.rotation.x + dy * 0.006, -1.1, 1.1)
+          vel.x = dx * 0.006
+          vel.y = dy * 0.006
+          hoverNode = null
+          requestDraw()
+        }
         return
       }
+      if (coarse) return // dokunmatikte hover/tooltip yok (tap→seç onUp'ta)
       const hit = pickAt(e.clientX, e.clientY)
       const nextKey = hit
         ? hit.kind === 'hub'
@@ -705,7 +719,7 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       renderer.forceContextLoss?.()
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas)
     }
-  }, [campaigns, reduced])
+  }, [campaigns, reduced, coarse])
 
   if (campaigns.length === 0) return null
 
@@ -734,9 +748,8 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
    Yardımcılar
    ============================================================ */
 
-/** Arka plan yıldız alanı (procedural, ~260 nokta) — küre kabuğunda. */
-function buildBgStars(col, pixelRatio) {
-  const n = 260
+/** Arka plan yıldız alanı (procedural) — küre kabuğunda. n = nokta sayısı. */
+function buildBgStars(col, pixelRatio, n = 260) {
   const geo = new THREE.BufferGeometry()
   const pos = new Float32Array(n * 3)
   const colArr = new Float32Array(n * 3)

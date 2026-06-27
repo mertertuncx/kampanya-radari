@@ -79,11 +79,8 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     // RM ile final palet deterministik ölçülür — gerçek statik kontrast budur.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    // meta-viewport kuralı devre dışı: ürün kararıyla mobilde zoom kilitli
-    // (maximum-scale=1, user-scalable=no). Diğer tüm a11y kuralları aktif kalır.
-    const results = await new AxeBuilder({ page })
-      .disableRules(['meta-viewport'])
-      .analyze()
+    // Tüm a11y kuralları aktif (meta-viewport dahil — kullanıcı zoom'u açık).
+    const results = await new AxeBuilder({ page }).analyze()
     const serious = results.violations.filter((v) =>
       ['critical', 'serious'].includes(v.impact),
     )

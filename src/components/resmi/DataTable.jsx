@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { officialSector, companyStats } from '../../data/official.js'
 import { fundsByInsurer, fundsTotals } from '../../data/funds.js'
@@ -18,9 +18,11 @@ const fp = (v) => formatPercentTR(v)
 const fps = formatPercentSigned
 const TXT = (v) => (v == null || v === '' ? '—' : String(v))
 
+/* `priority: true` → mobilde (≤600px) görünür kalan çekirdek kolonlar; gerisi
+ * satır-içi açılır detayda gösterilir. CSV her zaman TÜM kolonları dışa aktarır. */
 const COMPANY_COLS = [
-  { key: 'short', label: 'Şirket', sticky: true, csv: (v, r) => r.name },
-  { key: 'participants', label: 'Katılımcı', numeric: true, fmt: fc },
+  { key: 'short', label: 'Şirket', sticky: true, priority: true, csv: (v, r) => r.name },
+  { key: 'participants', label: 'Katılımcı', numeric: true, priority: true, fmt: fc },
   { key: 'retirees', label: 'Emekli', numeric: true, fmt: fc },
   { key: 'contracts', label: 'Sözleşme', numeric: true, fmt: fc },
   { key: 'voluntaryFund', label: 'Gönüllü BES fonu', numeric: true, fmt: ftc },
@@ -31,16 +33,16 @@ const COMPANY_COLS = [
   { key: 'oksEmployers', label: 'OKS işveren', numeric: true, fmt: fc },
   { key: 'oksFund', label: 'OKS fonu', numeric: true, fmt: ftc },
   { key: 'oksStateFund', label: 'OKS devlet katkısı', numeric: true, fmt: ftc },
-  { key: 'fundSize', label: 'Toplam fon (TEFAS)', numeric: true, fmt: ftc },
+  { key: 'fundSize', label: 'Toplam fon (TEFAS)', numeric: true, priority: true, fmt: ftc },
   { key: 'fundCount', label: 'Fon', numeric: true, fmt: fc },
-  { key: 'share', label: 'Sektör payı', numeric: true, fmt: fp },
+  { key: 'share', label: 'Sektör payı', numeric: true, priority: true, fmt: fp },
   { key: 'bestR1y', label: 'En iyi 1Y', numeric: true, fmt: fps },
 ]
 
 const FUND_COLS = [
-  { key: 'code', label: 'Kod', sticky: true },
-  { key: 'name', label: 'Fon adı', wide: true },
-  { key: 'insurer', label: 'Şirket' },
+  { key: 'code', label: 'Kod', sticky: true, priority: true },
+  { key: 'name', label: 'Fon adı', wide: true, priority: true },
+  { key: 'insurer', label: 'Şirket', priority: true },
   { key: 'segment', label: 'Segment' },
   { key: 'faiz', label: 'Faiz' },
   { key: 'category', label: 'Kategori' },
@@ -52,7 +54,7 @@ const FUND_COLS = [
   { key: 'r3a', label: '3A', numeric: true, fmt: fps },
   { key: 'r6a', label: '6A', numeric: true, fmt: fps },
   { key: 'ytd', label: 'Yılbaşı', numeric: true, fmt: fps },
-  { key: 'r1y', label: '1Y', numeric: true, fmt: fps },
+  { key: 'r1y', label: '1Y', numeric: true, priority: true, fmt: fps },
   { key: 'r3y', label: '3Y', numeric: true, fmt: fps },
   { key: 'r5y', label: '5Y', numeric: true, fmt: fps },
   { key: 'founder', label: 'Kurucu', wide: true },
@@ -87,9 +89,15 @@ function downloadCsv(filename, columns, rows) {
   URL.revokeObjectURL(url)
 }
 
-/** Sıralanabilir, sticky-başlıklı genel tablo. numeric kolonlar sayısal sıralanır. */
+/**
+ * Sıralanabilir, sticky-başlıklı genel tablo. numeric kolonlar sayısal sıralanır.
+ * Mobilde (≤600px, CSS) yalnız `priority` kolonlar gösterilir; gerisi satır başına
+ * "+N alan" düğmesiyle açılan detay satırında (etiket: değer) listelenir. Bir
+ * tabloda hiç `priority` yoksa (ör. Sektör) tüm kolonlar mobilde de gösterilir.
+ */
 function SortableTable({ columns, rows, initialSort }) {
   const [sort, setSort] = useState(initialSort || null)
+  const [expanded, setExpanded] = useState(() => new Set())
   const sorted = useMemo(() => {
     if (!sort?.key) return rows
     const col = columns.find((c) => c.key === sort.key)
@@ -111,6 +119,21 @@ function SortableTable({ columns, rows, initialSort }) {
       s?.key === key ? { key, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' },
     )
 
+  // Öncelik şeması: en az bir kolon `priority` ise mobilde diğerleri gizlenir.
+  const hasScheme = columns.some((c) => c.priority)
+  const isPriority = (c) => !hasScheme || c.priority
+  const secondaryCols = columns.filter((c) => hasScheme && !c.priority)
+  const hasSecondary = secondaryCols.length > 0
+  const colSpanAll = columns.length + (hasSecondary ? 1 : 0)
+  const toggleRow = (key) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  const cellVal = (c, r) => (c.fmt ? c.fmt(r[c.key], r) : TXT(r[c.key]))
+
   return (
     <div className="dtable__scroll" tabIndex={0}>
       <table className="dtable">
@@ -121,6 +144,7 @@ function SortableTable({ columns, rows, initialSort }) {
                 key={c.key}
                 data-sticky={c.sticky || undefined}
                 data-num={c.numeric || undefined}
+                data-priority={isPriority(c) ? '1' : undefined}
                 aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button type="button" className="dtable__sort" onClick={() => toggle(c.key)}>
@@ -131,26 +155,60 @@ function SortableTable({ columns, rows, initialSort }) {
                 </button>
               </th>
             ))}
+            {hasSecondary && <th className="dtable__exp-h" aria-label="Detay" />}
           </tr>
         </thead>
         <tbody>
-          {sorted.map((r) => (
-            <tr key={r._key}>
-              {columns.map((c) => (
-                <td
-                  key={c.key}
-                  data-sticky={c.sticky || undefined}
-                  data-num={c.numeric || undefined}
-                  className={[c.numeric ? 'tabular' : '', c.wide ? 'dtable__wide' : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  title={c.wide ? String(r[c.key] ?? '') : undefined}
-                >
-                  {c.fmt ? c.fmt(r[c.key], r) : TXT(r[c.key])}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {sorted.map((r) => {
+            const open = expanded.has(r._key)
+            return (
+              <Fragment key={r._key}>
+                <tr>
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      data-sticky={c.sticky || undefined}
+                      data-num={c.numeric || undefined}
+                      data-priority={isPriority(c) ? '1' : undefined}
+                      className={[c.numeric ? 'tabular' : '', c.wide ? 'dtable__wide' : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                      title={c.wide ? String(r[c.key] ?? '') : undefined}
+                    >
+                      {cellVal(c, r)}
+                    </td>
+                  ))}
+                  {hasSecondary && (
+                    <td className="dtable__exp">
+                      <button
+                        type="button"
+                        className="dtable__exp-btn"
+                        aria-expanded={open}
+                        aria-label={`${secondaryCols.length} alan daha`}
+                        onClick={() => toggleRow(r._key)}
+                      >
+                        {open ? '−' : `+${secondaryCols.length}`}
+                      </button>
+                    </td>
+                  )}
+                </tr>
+                {hasSecondary && (
+                  <tr className="dtable__detail" data-open={open ? '1' : undefined}>
+                    <td colSpan={colSpanAll}>
+                      <dl className="dtable__dl">
+                        {secondaryCols.map((c) => (
+                          <Fragment key={c.key}>
+                            <dt>{c.label}</dt>
+                            <dd className={c.numeric ? 'tabular' : undefined}>{cellVal(c, r)}</dd>
+                          </Fragment>
+                        ))}
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
     </div>
