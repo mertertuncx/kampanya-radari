@@ -24,6 +24,10 @@ export default function PulseMedia({ post, insurer, slug, eager }) {
           decoding="async"
           width="640"
           height="800"
+          // sizes: feed kolon sayısıyla uyumlu (1/2/3/4 → 600/920/1280 kırılımları).
+          // Not: kaynak tek + süreli fbcdn URL'i; srcset yok → gerçek bayt tasarrufu
+          // için image proxy gerekir (kapsam dışı). sizes yalnız tarayıcıya bilgi verir.
+          sizes="(min-width: 1280px) 25vw, (min-width: 920px) 33vw, (min-width: 600px) 50vw, 100vw"
           fetchPriority={eager ? 'high' : undefined}
           // Önbellekten gelen görselde onLoad ateşlenmeyebilir (listener bağlanmadan
           // yüklenir) → ref'te complete kontrolü görseli kalıcı opacity:0'da bırakmaz.

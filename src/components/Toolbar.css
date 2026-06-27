@@ -322,12 +322,14 @@
     gap: 0.4rem;
     margin-right: auto;
     min-height: 2.5rem;
-    padding: 0.4rem 0.1rem;
+    padding: 0.4rem 0.85rem;
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--text-dim);
-    background: none;
-    border: none;
+    /* Pill arka plan + kenar → metin değil, dokunulabilir kontrol gibi okunur. */
+    background: var(--surface-2);
+    border: 1px solid var(--accent-wash);
+    border-radius: 999px;
   }
   .toolbar__toggle[aria-expanded='true'] {
     color: var(--teal);

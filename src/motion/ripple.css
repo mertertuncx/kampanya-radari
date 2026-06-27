@@ -59,3 +59,6 @@
     display: none;
   }
 }
+
+/* NOT: cursor-glow'un aksine (pointer: coarse) ile KAPATILMAZ — ripple bir
+   DOKUNUŞ geri bildirimidir, dokunmatikte daha da anlamlıdır. Bilinçli sapma. */

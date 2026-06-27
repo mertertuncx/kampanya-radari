@@ -13,6 +13,14 @@
    yeniden yönlendirildi (117 referans/14 dosya kırılmasın). Yeni
    kod --accent / --surface-* / --aurora-* / --focus-ring kullanır.
    ============================================================ */
+
+/* ===== Kırılım (breakpoint) konvansiyonu — DOKÜMANTASYON =====
+   CSS custom property'ler @media koşulunda KULLANILAMAZ → breakpoint'ler "token"
+   olamaz; bu blok kanonik ölçeği + kuralı belgeler (build aracı eklemeden tutarlılık).
+   Kanonik ölçek:  xs 480 · sm 600 · md 768 · lg 1024 · xl 1280
+   Kural: layout grid'leri için MOBİLE-FIRST (min-width); yalnız "küçült" rötuşları
+   için max-width. Yeni media query'ler bu 5 değere yapışsın. (460/520/560 gibi
+   içerik-fit noktaları kasıtlı istisnadır — kullanıldıkları yerde yorumlanır.) */
 :root {
   /* ===== Yüzeyler — obsidyen (OKLCH, çok hafif soğuk-mor tint) ===== */
   --bg-deep: oklch(9% 0.014 285); /* en derin — radyal aurora dibi */

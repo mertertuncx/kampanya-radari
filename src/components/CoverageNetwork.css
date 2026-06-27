@@ -123,9 +123,13 @@
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-dim);
-  white-space: nowrap;
+  /* Uzun firma adı tek satırda ~50px'e kırpılmak yerine 2 satıra sarsın
+     (dar mobil hücrelerde okunur kalır). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .node[data-active] .node__name {
   color: var(--text);

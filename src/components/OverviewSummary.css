@@ -80,7 +80,9 @@
 .ai-overview__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1px;
+  /* Aralık item'ler ARASINDA (column-gap) → sarınca satır sonunda kaçak boşluk
+     kalmaz (eski per-item padding-right yerine). */
+  gap: 0.55rem 1.5rem;
   margin-top: clamp(1.1rem, 0.9rem + 0.6vw, 1.6rem);
   padding-top: clamp(0.8rem, 0.6rem + 0.5vw, 1.1rem);
   border-top: 1px solid var(--line);
@@ -89,7 +91,6 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.5em;
-  padding-right: 1.5rem;
 }
 .ai-overview__fact strong {
   font-family: var(--font-display);

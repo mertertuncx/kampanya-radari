@@ -419,7 +419,7 @@
     var(--panel);
   border-color: color-mix(in oklch, var(--accent), transparent 60%);
 }
-@media (min-width: 1040px) {
+@media (min-width: 1024px) {
   .card[data-featured='true'] {
     min-height: 360px;
     justify-content: space-between;
