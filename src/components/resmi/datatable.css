@@ -42,6 +42,11 @@
   background: var(--accent-bright);
   font-weight: 600;
 }
+.dtable-wrap__tab-n {
+  margin-left: 0.45em;
+  font-size: 0.85em;
+  opacity: 0.6; /* satır sayısı — bir bakışta hangi kümede kaç kayıt */
+}
 .dtable-wrap__tab:focus-visible,
 .dtable-wrap__csv:focus-visible,
 .dtable-wrap__search:focus-visible {
@@ -164,10 +169,10 @@
   border-right: 1px solid var(--hairline-bright);
 }
 .dtable tbody tr:hover td {
-  background: color-mix(in oklch, var(--accent-wash), var(--surface) 70%);
+  background: color-mix(in oklch, var(--accent-wash), var(--surface) 45%);
 }
 .dtable tbody tr:hover td[data-sticky] {
-  background: color-mix(in oklch, var(--accent-wash), var(--surface-2) 50%);
+  background: color-mix(in oklch, var(--accent-wash), var(--surface-2) 30%);
 }
 .dtable__wide {
   max-width: 22rem;

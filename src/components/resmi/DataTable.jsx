@@ -305,6 +305,13 @@ export default function DataTable() {
               onClick={() => setTab(t.id)}
             >
               {t.label}
+              <span className="dtable-wrap__tab-n tabular" aria-hidden="true">
+                {t.id === 'company'
+                  ? companyRows.length
+                  : t.id === 'fund'
+                    ? fundRows.length
+                    : sectorRows.length}
+              </span>
             </button>
           ))}
         </div>
