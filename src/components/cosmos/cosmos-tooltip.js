@@ -52,13 +52,16 @@ function fundParts(n) {
   return { value: Math.round(n / 1e6).toLocaleString('tr-TR'), unit: 'milyon ₺' }
 }
 
-/** Tema dağılımı barları. themeDist = [{theme,count,pct}]. */
+/** Tema dağılımı barları. themeDist = [{theme,count,pct}]. Bar GENİŞLİĞİ göreli
+ * sıklık (`pct` = en sık temaya göre, görsel sıralama); SAYI ise gerçek gönderi
+ * adedi (`count`) — Sosyal Nabız ThemeBars ile aynı dürüst gösterim. (Eskiden
+ * sayı olarak `pct` yazılıyordu → en sık tema hep "%100" görünüp yanıltıyordu.) */
 function themeBarsHTML(themeDist) {
   if (!themeDist || themeDist.length === 0) return ''
   const rows = themeDist
     .map(
       (t) =>
-        `<div class="cosmos__tip-bar"><span class="cosmos__tip-bar-k">${esc(t.theme)}</span><span class="cosmos__tip-bar-track"><span class="cosmos__tip-bar-fill" style="width:${Math.max(0, Math.min(100, t.pct))}%"></span></span><span class="cosmos__tip-bar-v">${t.pct}%</span></div>`,
+        `<div class="cosmos__tip-bar"><span class="cosmos__tip-bar-k">${esc(t.theme)}</span><span class="cosmos__tip-bar-track"><span class="cosmos__tip-bar-fill" style="width:${Math.max(0, Math.min(100, t.pct))}%"></span></span><span class="cosmos__tip-bar-v">${t.count}</span></div>`,
     )
     .join('')
   return `<div class="cosmos__tip-bars">${rows}</div>`
