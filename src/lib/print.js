@@ -14,7 +14,7 @@
  * @param {string} [prefix]
  * @returns {string}
  */
-export function pdfFilename(prefix = 'Kampanya-Radari') {
+export function pdfFilename(prefix = 'Kampanya-Radari-Rapor') {
   const d = new Date()
   const stamp = [
     d.getFullYear(),

@@ -46,10 +46,11 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     const before = await page.locator('article.card').count()
     await page.getByLabel('Kampanyalarda ara').fill('böylebirkampanyayok123')
     await expect(page.locator('article.card')).toHaveCount(0)
-    // PDF butonu sıfır sonuçta devre dışı
+    // PDF raporu artık filtreden BAĞIMSIZ (tam birleşik rapor) → sıfır filtre
+    // sonucunda bile aktif kalır (önceki "devre dışı" davranışı kaldırıldı).
     await expect(
       page.getByRole('button', { name: /PDF olarak indir/ }),
-    ).toBeDisabled()
+    ).toBeEnabled()
     // Toolbar'daki inline sıfırlama tetiği — EmptyState'in eş-adlı butonundan
     // sınıfla ayrıştırılır (ikisinin de görünmesi tasarım gereği)
     await page.locator('.toolbar__reset').click()

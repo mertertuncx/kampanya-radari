@@ -208,11 +208,10 @@ export default function Toolbar({
               type="button"
               className="toolbar__export"
               onClick={onExport}
-              disabled={resultCount === 0}
-              aria-label="Listelenen kampanyaları PDF olarak indir"
+              aria-label="Tam sektör raporunu PDF olarak indir"
             >
               <DownloadIcon />
-              PDF indir
+              PDF rapor
             </button>
           </Ripple>
         </Magnetic>

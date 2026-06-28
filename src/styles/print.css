@@ -14,6 +14,18 @@
     margin: 14mm 13mm 16mm;
   }
 
+  /* ── Birleşik rapor baskıyı TAMAMEN devralır ──
+     Filtreden bağımsız PrintReport bileşeni canlı uygulamanın yerine basılır:
+     #root'un PrintReport DIŞINDAKİ tüm doğrudan çocuklarını (header/main/footer/
+     overlay) gizle, yalnız .print-report'u göster. Aşağıdaki eski per-eleman
+     kuralları artık ETKİSİZ (main gizli) ama zararsız korunur. */
+  #root > *:not(.print-report) {
+    display: none !important;
+  }
+  .print-report {
+    display: block !important;
+  }
+
   /* Tüm hareket + koyu efektler söner (tek battaniye kural) */
   *,
   *::before,

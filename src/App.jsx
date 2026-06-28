@@ -37,6 +37,7 @@ import ScrollCinema from './motion/ScrollCinema.jsx'
 import CursorGlow from './motion/CursorGlow.jsx'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
+import PrintReport from './components/report/PrintReport.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
 import CoverageNetwork from './components/CoverageNetwork.jsx'
@@ -374,6 +375,9 @@ export default function App() {
         <ArchiveLedger />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
+      {/* Filtreden bağımsız birleşik rapor — ekranda gizli, yalnız baskıda
+          (print.css canlı uygulamayı gizleyip yalnız bunu gösterir). */}
+      <PrintReport />
       <ScrollCinema />
       <CursorGlow />
     </>
