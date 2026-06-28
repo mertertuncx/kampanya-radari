@@ -136,13 +136,13 @@ export default function CampaignCard({
         </span>
       </header>
 
-      <h3 className="card__title">{heading}</h3>
-
       {reward && (
         <p className="card__reward tabular" data-metric={!campaign.reward}>
           {reward}
         </p>
       )}
+
+      <h3 className="card__title">{heading}</h3>
 
       {campaign.summary && <p className="card__summary">{campaign.summary}</p>}
 

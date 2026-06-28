@@ -183,9 +183,10 @@
 .card__channel {
   font-size: 0.7rem;
   letter-spacing: var(--track-label-sm);
-  color: var(--text-dim);
+  /* Provenance artık kategori renginde — düşük-kontrast yerine fark edilir affordance */
+  color: var(--cat);
   padding: 0.14em 0.55em;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in oklch, var(--cat), transparent 65%);
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -238,7 +239,7 @@
    metni kartı patlatmaz, kısa ödülle aynı görsel ağırlık. */
 .card__reward {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 1rem + 1vw, 1.7rem);
+  font-size: clamp(1.5rem, 1.05rem + 1.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: var(--track-head);
@@ -388,11 +389,11 @@
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   text-transform: uppercase;
-  color: var(--teal);
+  color: var(--cat);
   transition: color var(--dur-fast) var(--ease);
 }
 .card__source:hover {
-  color: var(--teal-bright);
+  color: var(--cat-bright);
 }
 .card__source-arrow {
   transition: transform var(--dur-fast) var(--ease-spring);

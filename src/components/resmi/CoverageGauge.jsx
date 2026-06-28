@@ -44,6 +44,9 @@ export default function CoverageGauge({ coverage }) {
         </svg>
         <div className="cov-gauge__center">
           <span className="cov-gauge__pct tabular">%{matchedPct}</span>
+          <span className="cov-gauge__count tabular">
+            {matchedCount} / {officialCount}
+          </span>
           <span className="cov-gauge__pct-label label">kapsam</span>
         </div>
       </div>

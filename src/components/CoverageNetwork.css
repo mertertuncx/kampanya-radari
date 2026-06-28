@@ -77,6 +77,7 @@
 .node:not([data-active]) {
   background: oklch(11% 0.015 285 / 0.5);
   border-color: color-mix(in oklch, var(--hairline), transparent 35%);
+  opacity: 0.72; /* izlemedekiler net biçimde geri çekilsin (aktif/inaktif kontrastı) */
 }
 /* Aktif düğümün sol kenarında aurora sinyal şeridi */
 .node[data-active]::before {
