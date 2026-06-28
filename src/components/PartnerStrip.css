@@ -5,20 +5,21 @@
    partner türü yalnız mono etiketle ayrılır (dekoratif renk yok).
    ============================================================ */
 .partners {
-  padding-block: clamp(2.6rem, 1.6rem + 3.5vw, 5rem);
+  padding-block: var(--space-section);
+  border-top: 1px solid var(--hairline);
 }
 
 .partners__head {
   max-width: 60ch;
-  margin-bottom: clamp(0.9rem, 0.7rem + 0.8vw, 1.3rem);
+  margin-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1rem);
 }
 .partners__eyebrow {
-  color: var(--accent-2);
+  color: var(--text-faint);
   margin-bottom: 0.5rem;
 }
 .partners__title {
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem);
+  font-size: var(--text-section-title);
   font-weight: 700;
   letter-spacing: var(--track-tight);
   line-height: 1.05;

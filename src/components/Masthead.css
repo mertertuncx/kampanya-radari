@@ -38,8 +38,8 @@
       oklch(78% 0.14 320 / 0.24) 0%,
       transparent 62%
     );
-  filter: blur(46px) saturate(1.15);
-  opacity: 0.6;
+  filter: blur(46px) saturate(1.25);
+  opacity: 0.78;
   mask-image: radial-gradient(120% 100% at 50% 30%, #000 45%, transparent 88%);
   -webkit-mask-image: radial-gradient(
     120% 100% at 50% 30%,
@@ -174,14 +174,10 @@
   overflow: hidden;
   box-shadow: var(--shadow-2);
 }
-@media (min-width: 560px) {
-  .masthead__readouts {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 @media (min-width: 1024px) {
   .masthead__readouts {
-    grid-template-columns: repeat(6, 1fr);
+    /* 4 hero-seviye KPI (en çok kampanya + öne çıkan tür Özet'e taşındı) → 1×4 */
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
@@ -198,7 +194,7 @@
   transition: background var(--dur-fast) var(--ease);
 }
 .readout:hover {
-  background: var(--surface-2);
+  background: var(--panel-hi);
 }
 .readout::before {
   content: '';

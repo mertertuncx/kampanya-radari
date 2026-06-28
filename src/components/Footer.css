@@ -4,7 +4,7 @@
    ============================================================ */
 .site-footer {
   position: relative;
-  border-top: 1px solid var(--line-bright);
+  border-top: 1px solid var(--hairline);
   background: var(--panel);
   padding-block: clamp(2.2rem, 1.6rem + 2vw, 3.5rem);
 }

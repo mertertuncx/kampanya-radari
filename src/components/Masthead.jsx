@@ -50,8 +50,6 @@ export default function Masthead({ stats, isSampleData }) {
     bes,
     hayat,
     marka,
-    topInsurer,
-    topType,
     topReward,
   } = stats
   // Marka/ayrıcalık 3. üst kategori — yalnız veride varsa şeride eklenir (örnek veride 0).
@@ -170,22 +168,8 @@ export default function Masthead({ stats, isSampleData }) {
             label={hasMarka ? 'BES / Hayat / Ayrıcalık' : 'BES / Hayat'}
             tone="split"
           />
-          {topInsurer && (
-            <Readout
-              value={topInsurer.insurer}
-              label="en çok kampanya"
-              sub={`${topInsurer.count} sinyal`}
-              tone="text"
-            />
-          )}
-          {topType && (
-            <Readout
-              value={topType.label}
-              label="öne çıkan tür"
-              sub={`${topType.count} sinyal`}
-              tone="text"
-            />
-          )}
+          {/* "en çok kampanya" + "öne çıkan tür" hero'dan KALDIRILDI — AI Özet'te
+              zaten var (tekrar gideren). Hero yalnız hero-seviye 4 KPI taşır. */}
         </div>
 
         {isSampleData && (

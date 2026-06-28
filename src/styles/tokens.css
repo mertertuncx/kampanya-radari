@@ -127,7 +127,8 @@
   --text-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
   --text-xl: clamp(1.4rem, 1.1rem + 1.3vw, 2.1rem);
   --text-2xl: clamp(1.9rem, 1.3rem + 2.6vw, 3.2rem);
-  --text-mega: clamp(4.5rem, 2rem + 11vw, 12rem); /* hero display başlık/sayaç */
+  --text-section-title: clamp(1.8rem, 1.3rem + 2.2vw, 2.8rem); /* tüm bölüm başlıkları (tutarlı) */
+  --text-mega: clamp(4.5rem, 2rem + 11vw, 12rem); /* hero display başlık/sayaç — YALNIZ hero */
 
   /* İz aralığı */
   --track-label: 0.2em; /* mono küçük-kapital etiket */

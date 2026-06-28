@@ -349,7 +349,6 @@ export default function App() {
         />
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
         <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
-        <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}
           insurers={insurers}
@@ -372,6 +371,7 @@ export default function App() {
           {visible.length} kampanya listeleniyor
         </p>
         <CampaignGrid campaigns={visible} onReset={reset} hasFilters={hasFilters} />
+        <PartnerStrip campaigns={campaigns} />
         <ArchiveLedger />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
