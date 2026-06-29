@@ -15,7 +15,7 @@ katılımcı/fon büyüklüğü ve emeklilik fonu getirileri.
   <img alt="Lisans" src="https://img.shields.io/badge/Lisans-MIT-1f6f5c" />
 </p>
 
-🔗 **Canlı demo:** https://kampanya-radari.pages.dev
+🔗 **Canlı demo:** https://kampanya.mertertunc.com
 
 ![BES ve Hayat Sigortası Evreni — 3D konstelasyon](docs/screenshots/evren.png)
 

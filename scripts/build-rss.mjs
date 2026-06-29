@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = resolve(ROOT, 'src/data/campaigns.generated.json')
 const OUT = resolve(ROOT, 'public/rss.xml')
 
-const SITE = 'https://kampanya-radari.pages.dev'
+const SITE = 'https://kampanya.mertertunc.com'
 const MAX_ITEMS = 30
 
 const xml = (s) =>
