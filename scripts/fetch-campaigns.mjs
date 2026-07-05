@@ -33,7 +33,12 @@ import {
   applySemanticMerge,
 } from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
-import { evaluateHealthGate, payloadIsEnriched, unregisteredSlugs } from './health.mjs'
+import {
+  evaluateHealthGate,
+  payloadIsEnriched,
+  unregisteredSlugs,
+  enrichmentWarnings,
+} from './health.mjs'
 import { sleep, readJsonOr } from './core.mjs'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import {
@@ -465,6 +470,11 @@ function printRunSummary(sourceStats, enrichFailures, finalList, prev) {
       `  ⚠ kayıt defterinde OLMAYAN insurerSlug: ${orphans.join(', ')} — ` +
         'src/data/insurers.js TRACKED_INSURERS ile eşleştir (aksi halde ön uçta sönük düğüm).',
     )
+  }
+
+  // Kısmi çürüme: kampanya sayısı iyi olsa da AI alanları boşalmışsa uyar.
+  for (const w of enrichmentWarnings(finalList, prev)) {
+    console.warn(`  ⚠ ${w}`)
   }
 }
 

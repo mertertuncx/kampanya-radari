@@ -43,10 +43,6 @@ social-auth.json
 .env.local
 .env.*.local
 
-# Sosyal Nabız debug Chrome profili — IG OTURUM ÇEREZLERİ burada; ASLA commit'lenmez
-.social-chrome-profile/
-social-auth.json
-
 # Editor
 .vscode/*
 !.vscode/extensions.json

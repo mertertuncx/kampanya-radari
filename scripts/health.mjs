@@ -94,3 +94,41 @@ export function unregisteredSlugs(campaigns, registrySlugs) {
   }
   return [...orphans]
 }
+
+/**
+ * AI alanlarının (name + reward) doluluk oranı [0..1]. Boş liste → 1 (kıyas yok).
+ * @param {Array<{name?: string, reward?: string}>} campaigns
+ */
+export function enrichmentFillRate(campaigns) {
+  const list = campaigns || []
+  if (!list.length) return 1
+  const filled = list.filter((c) => c && c.name && c.reward).length
+  return filled / list.length
+}
+
+/**
+ * KISMİ ÇÜRÜME uyarıları — sağlık kapısı bloklamaz (kampanya sayısı iyi) ama
+ * AI alanları boşalmışsa ("2500 TL" tipi gerileme) sessiz kalmasın. Sayı-eşiği
+ * (>%50 düşüş) zaten sağlık kapısı/CI'da; bu, ONUN altındaki nitelik erozyonunu
+ * yakalar.
+ * @returns {string[]} uyarı mesajları (boşsa sorun yok)
+ */
+export function enrichmentWarnings(final, prev, { minFill = 0.7, maxDrop = 0.25 } = {}) {
+  const warns = []
+  const now = enrichmentFillRate(final)
+  const pct = (r) => `%${Math.round(r * 100)}`
+  if (now < minFill) {
+    warns.push(
+      `AI alan doluluğu düşük: ${pct(now)} (name+reward dolu). ` +
+        'Kesik LLM yanıtı / anahtar sorunu olabilir.',
+    )
+  }
+  const prevList = prev?.campaigns
+  if (Array.isArray(prevList) && prevList.length) {
+    const before = enrichmentFillRate(prevList)
+    if (before - now > maxDrop) {
+      warns.push(`AI alan doluluğu düştü: ${pct(before)} → ${pct(now)} (önceki yayına göre).`)
+    }
+  }
+  return warns
+}

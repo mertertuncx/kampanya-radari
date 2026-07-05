@@ -1,0 +1,38 @@
+# Sürekli entegrasyon — her push ve PR'da lint + test + build + bağımlılık denetimi.
+# (refresh.yml yalnız veriyi yeniler; bu iş kod kalitesini kapıya bağlar.)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Birim testleri (Vitest)
+        run: npm test
+
+      - name: Derleme (yeniden-scrape YOK — commit'li veriyle deterministik)
+        run: npx vite build
+
+      # Yüksek/kritik güvenlik açığı varsa koşuyu kırmızıya boya. Prod bağımlılıkları
+      # dar; üçüncü-taraf HTML/PDF işleyen boru hattı için tedarik zinciri önemli.
+      - name: Bağımlılık denetimi
+        run: npm audit --audit-level=high

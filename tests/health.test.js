@@ -3,6 +3,8 @@ import {
   evaluateHealthGate,
   payloadIsEnriched,
   unregisteredSlugs,
+  enrichmentFillRate,
+  enrichmentWarnings,
 } from '../scripts/health.mjs'
 
 // Ortak taban: sağlıklı bir koşu (hiçbir kapı tetiklenmez)
@@ -127,5 +129,39 @@ describe('unregisteredSlugs — TRACKED_INSURERS sözleşmesi', () => {
   it('slug\'ı olmayan / boş kayıtları yok sayar', () => {
     const camps = [{ insurerSlug: '' }, { title: 'slug yok' }, null]
     expect(unregisteredSlugs(camps, registry)).toEqual([])
+  })
+})
+
+describe('kısmi çürüme — AI alan doluluğu', () => {
+  const full = [
+    { name: 'A', reward: '₺1' },
+    { name: 'B', reward: '₺2' },
+  ]
+  const empty = [{ title: 'A' }, { title: 'B' }]
+
+  it('enrichmentFillRate: dolu → 1, boş → 0, boş liste → 1', () => {
+    expect(enrichmentFillRate(full)).toBe(1)
+    expect(enrichmentFillRate(empty)).toBe(0)
+    expect(enrichmentFillRate([])).toBe(1)
+  })
+
+  it('düşük doluluk → uyarı', () => {
+    const w = enrichmentWarnings(empty, null)
+    expect(w.length).toBeGreaterThan(0)
+    expect(w[0]).toMatch(/doluluğu düşük/)
+  })
+
+  it('tam doluluk + prev yok → uyarı yok', () => {
+    expect(enrichmentWarnings(full, null)).toEqual([])
+  })
+
+  it('önceki yayına göre belirgin düşüş → ayrı uyarı', () => {
+    const w = enrichmentWarnings(empty, { campaigns: full })
+    // hem "düşük" hem "düştü" tetiklenir
+    expect(w.some((m) => /düştü/.test(m))).toBe(true)
+  })
+
+  it('doluluk korunuyorsa (ikisi de tam) → uyarı yok', () => {
+    expect(enrichmentWarnings(full, { campaigns: full })).toEqual([])
   })
 })
