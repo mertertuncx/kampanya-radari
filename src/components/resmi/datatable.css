@@ -1,0 +1,258 @@
+/* ============================================================
+   "Tüm resmî veri" tablosu (lazy). Sticky başlık + sticky ilk
+   kolon, yatay scroll, sıralanabilir başlıklar. Obsidian Aurora.
+   ============================================================ */
+.dtable-wrap {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+.dtable-wrap__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dtable-wrap__tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+.dtable-wrap__tab {
+  padding: 0.35rem 1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.dtable-wrap__tab:hover {
+  color: var(--text);
+}
+.dtable-wrap__tab[aria-selected='true'] {
+  color: var(--bg-deep);
+  background: var(--accent-bright);
+  font-weight: 600;
+}
+.dtable-wrap__tab-n {
+  margin-left: 0.45em;
+  font-size: 0.85em;
+  opacity: 0.6; /* satır sayısı — bir bakışta hangi kümede kaç kayıt */
+}
+.dtable-wrap__tab:focus-visible,
+.dtable-wrap__csv:focus-visible,
+.dtable-wrap__search:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.dtable-wrap__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.dtable-wrap__search {
+  width: clamp(9rem, 18vw, 14rem);
+  padding: 0.4rem 0.7rem;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+}
+.dtable-wrap__search::placeholder {
+  color: var(--text-faint);
+}
+.dtable-wrap__count {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.dtable-wrap__csv {
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.dtable-wrap__csv:hover {
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent);
+}
+
+/* ===== Tablo (kaydırılabilir) ===== */
+.dtable__scroll {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.dtable {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.dtable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0;
+  text-align: right;
+  white-space: nowrap;
+  background: var(--panel-hi);
+  border-bottom: 1px solid var(--hairline-bright);
+}
+.dtable thead th[data-sticky] {
+  left: 0;
+  z-index: 3;
+  text-align: left;
+}
+.dtable__sort {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dtable thead th[data-sticky] .dtable__sort {
+  justify-content: flex-start;
+}
+.dtable__sort:hover {
+  color: var(--accent-bright);
+}
+.dtable__arrow {
+  color: var(--accent);
+  min-width: 0.7em;
+}
+.dtable tbody td {
+  padding: 0.5rem 0.7rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--hairline);
+}
+.dtable tbody td[data-num] {
+  color: var(--text);
+}
+.dtable tbody td[data-sticky] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border-right: 1px solid var(--hairline-bright);
+}
+.dtable tbody tr:hover td {
+  background: color-mix(in oklch, var(--accent-wash), var(--surface) 45%);
+}
+.dtable tbody tr:hover td[data-sticky] {
+  background: color-mix(in oklch, var(--accent-wash), var(--surface-2) 30%);
+}
+.dtable__wide {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dtable-wrap__note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* ===== Mobil: öncelikli kolon + satır-içi açılır detay =====
+   Genişlet sütunu ve detay satırı masaüstünde gizli (yalnız ≤600px görünür). */
+.dtable__exp-h,
+.dtable__exp,
+.dtable__detail {
+  display: none;
+}
+.dtable__exp-btn {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.dtable__exp-btn:hover {
+  color: var(--accent-bright);
+  border-color: var(--accent);
+}
+.dtable__dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem 0.8rem;
+  background: var(--surface-2);
+}
+.dtable__dl dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.dtable__dl dd {
+  margin: 0;
+  text-align: right;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+  /* Öncelikli olmayan başlık/hücreleri gizle — genişlet sütunu ve DETAY satırı
+     hücreleri hariç (detay satırı, gizleme kuralından muaf tutulur). */
+  .dtable thead th:not([data-priority]):not(.dtable__exp-h),
+  .dtable tbody tr:not(.dtable__detail) td:not([data-priority]):not(.dtable__exp) {
+    display: none;
+  }
+  .dtable__exp-h,
+  .dtable__exp {
+    display: table-cell;
+    text-align: center;
+    padding: 0 0.4rem;
+  }
+  .dtable__exp-h {
+    background: var(--panel-hi);
+    border-bottom: 1px solid var(--hairline-bright);
+  }
+  .dtable__detail[data-open] {
+    display: table-row;
+  }
+  /* Fon adı (wide) öncelikli kolonu mobilde ~50px'e kırpılmasın → 2 satıra sarsın. */
+  .dtable td[data-priority].dtable__wide {
+    white-space: normal;
+    max-width: none;
+    min-width: 10.5rem;
+  }
+}

@@ -46,10 +46,11 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     const before = await page.locator('article.card').count()
     await page.getByLabel('Kampanyalarda ara').fill('böylebirkampanyayok123')
     await expect(page.locator('article.card')).toHaveCount(0)
-    // PDF butonu sıfır sonuçta devre dışı
+    // PDF raporu artık filtreden BAĞIMSIZ (tam birleşik rapor) → sıfır filtre
+    // sonucunda bile aktif kalır (önceki "devre dışı" davranışı kaldırıldı).
     await expect(
       page.getByRole('button', { name: /PDF olarak indir/ }),
-    ).toBeDisabled()
+    ).toBeEnabled()
     // Toolbar'daki inline sıfırlama tetiği — EmptyState'in eş-adlı butonundan
     // sınıfla ayrıştırılır (ikisinin de görünmesi tasarım gereği)
     await page.locator('.toolbar__reset').click()
@@ -79,11 +80,8 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     // RM ile final palet deterministik ölçülür — gerçek statik kontrast budur.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    // meta-viewport kuralı devre dışı: ürün kararıyla mobilde zoom kilitli
-    // (maximum-scale=1, user-scalable=no). Diğer tüm a11y kuralları aktif kalır.
-    const results = await new AxeBuilder({ page })
-      .disableRules(['meta-viewport'])
-      .analyze()
+    // Tüm a11y kuralları aktif (meta-viewport dahil — kullanıcı zoom'u açık).
+    const results = await new AxeBuilder({ page }).analyze()
     const serious = results.violations.filter((v) =>
       ['critical', 'serious'].includes(v.impact),
     )

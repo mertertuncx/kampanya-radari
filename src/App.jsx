@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   campaigns,
@@ -25,18 +25,33 @@ import {
 } from './lib/campaigns.js'
 import { printToPdf, pdfFilename } from './lib/print.js'
 import { socialAccounts, socialMeta } from './data/social.js'
+import {
+  officialSector,
+  licensedCompanies,
+  companyStats,
+  companySource,
+} from './data/official.js'
+import { funds as officialFunds, fundsByInsurer, fundsTotals } from './data/funds.js'
+import { useMotion } from './motion/motion-context.js'
+import ScrollCinema from './motion/ScrollCinema.jsx'
+import CursorGlow from './motion/CursorGlow.jsx'
 import Header from './components/Header.jsx'
 import PrintHeader from './components/PrintHeader.jsx'
+import PrintReport from './components/report/PrintReport.jsx'
 import Masthead from './components/Masthead.jsx'
 import OverviewSummary from './components/OverviewSummary.jsx'
-import IntelDeck from './components/IntelDeck.jsx'
 import CoverageNetwork from './components/CoverageNetwork.jsx'
+import ResmiVeri from './components/resmi/ResmiVeri.jsx'
 import SosyalNabiz from './components/sosyal-nabiz/SosyalNabiz.jsx'
 import PartnerStrip from './components/PartnerStrip.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import CampaignGrid from './components/CampaignGrid.jsx'
 import ArchiveLedger from './components/ArchiveLedger.jsx'
 import Footer from './components/Footer.jsx'
+
+// 3D Kampanya Evreni (three.js) lazy — three chunk'ı ilk-yük kritik yolundan
+// çıkar (fold altı; AuroraBackdrop'taki ErrorBoundary deseniyle aynı mantık).
+const CampaignCosmos = lazy(() => import('./components/cosmos/CampaignCosmos.jsx'))
 
 const DEFAULTS = { filter: 'all', query: '', insurer: 'all', type: 'all' }
 
@@ -49,7 +64,7 @@ function readUrlState() {
   const kat = p.get('kat')
   return {
     filter:
-      kat === 'bes' || kat === 'hayat' || kat === 'sadakat' ? kat : DEFAULTS.filter,
+      kat === 'bes' || kat === 'hayat' || kat === 'marka' ? kat : DEFAULTS.filter,
     query: p.get('q') ?? DEFAULTS.query,
     insurer: p.get('firma') ?? DEFAULTS.insurer,
     type: p.get('tur') ?? DEFAULTS.type,
@@ -77,6 +92,7 @@ function withTransition(update) {
 }
 
 export default function App() {
+  const { scrollToId } = useMotion()
   const [filter, setFilter] = useState(INITIAL.filter)
   const [query, setQuery] = useState(INITIAL.query)
   const [insurer, setInsurer] = useState(INITIAL.insurer)
@@ -111,9 +127,9 @@ export default function App() {
     [typeScoped],
   )
 
-  // Sadakat kategorisi yalnız veride varsa sekme olarak gösterilir (örnek veride
-  // boş sekme gürültüsü olmasın).
-  const hasSadakat = useMemo(() => campaigns.some((c) => c.category === 'sadakat'), [])
+  // Marka/ayrıcalık kategorisi yalnız veride varsa sekme olarak gösterilir (örnek
+  // veride boş sekme gürültüsü olmasın).
+  const hasMarka = useMemo(() => campaigns.some((c) => c.category === 'marka'), [])
 
   // Facet sayımları diğer aktif filtreleri yansıtır, ama kendini hariç tutar.
   const categories = useMemo(() => {
@@ -123,15 +139,15 @@ export default function App() {
       { id: 'bes', label: 'BES', count: filterByCategory(scope, 'bes').length },
       { id: 'hayat', label: 'Hayat', count: filterByCategory(scope, 'hayat').length },
     ]
-    if (hasSadakat) {
+    if (hasMarka) {
       list.push({
-        id: 'sadakat',
-        label: 'Sadakat',
-        count: filterByCategory(scope, 'sadakat').length,
+        id: 'marka',
+        label: 'Ayrıcalık',
+        count: filterByCategory(scope, 'marka').length,
       })
     }
     return list
-  }, [insurerScoped, effectiveType, hasSadakat])
+  }, [insurerScoped, effectiveType, hasMarka])
   const insurers = useMemo(() => insurersOf(searchList), [searchList])
 
   // Pano KPI'ları — tüm veri üzerinden (filtreden bağımsız), yalnız gerçek sayılar.
@@ -167,7 +183,7 @@ export default function App() {
       companies: ins.length,
       bes: filterByCategory(campaigns, 'bes').length,
       hayat: filterByCategory(campaigns, 'hayat').length,
-      sadakat: filterByCategory(campaigns, 'sadakat').length,
+      marka: filterByCategory(campaigns, 'marka').length,
       topInsurer: tIns,
       topType: topType(campaigns),
       // İzlenen/taranan şirket sayısı (kampanyası olmayan/elenen dahil). Kararlı
@@ -185,6 +201,13 @@ export default function App() {
       (latest, c) => ((c.fetchedAt ?? '') > latest ? c.fetchedAt : latest),
       '',
     )
+
+  // Sağ üstteki "sinyal" sayacı: radar her kampanyayı VE her sosyal gönderiyi bir
+  // sinyal sayar → toplam alınan kampanya + sosyal medya postu. campaigns = tüm
+  // derlenen kampanyalar; socialMeta.postCount = toplam çekilen gönderi.
+  const signalCampaignCount = campaigns.length
+  const signalPostCount = socialMeta?.postCount ?? 0
+  const totalSignals = signalCampaignCount + signalPostCount
 
   const hasFilters =
     filter !== DEFAULTS.filter ||
@@ -216,9 +239,9 @@ export default function App() {
   // RM'de otomatik/anında).
   const selectInsurer = (name) => {
     applyInsurer(name)
-    if (typeof document !== 'undefined') {
-      document.getElementById('filtreler')?.scrollIntoView({ block: 'start' })
-    }
+    // Lenis aktifse onun üzerinden kaydır (virtual scroll'la çakışmasın);
+    // RM/Lenis yoksa native scrollIntoView (scroll-padding-top devrede).
+    scrollToId('filtreler')
   }
   const reset = () =>
     withTransition(() => {
@@ -261,7 +284,7 @@ export default function App() {
       companies: insurersOf(visible).length,
       bes: filterByCategory(visible, 'bes').length,
       hayat: filterByCategory(visible, 'hayat').length,
-      sadakat: filterByCategory(visible, 'sadakat').length,
+      marka: filterByCategory(visible, 'marka').length,
     }),
     [visible],
   )
@@ -279,28 +302,53 @@ export default function App() {
 
   return (
     <>
-      <Header isSampleData={isSampleData} signalCount={stats.active} />
+      <Header
+        isSampleData={isSampleData}
+        signalCount={totalSignals}
+        signalTitle={`${signalCampaignCount} kampanya · ${signalPostCount} sosyal gönderi`}
+      />
       <main id="main">
         <PrintHeader
           count={printStats.count}
           companies={printStats.companies}
           bes={printStats.bes}
           hayat={printStats.hayat}
-          sadakat={printStats.sadakat}
+          marka={printStats.marka}
           filterNote={filterNote}
           isSampleData={isSampleData}
           lastUpdated={lastUpdated}
         />
-        <Masthead
-          stats={stats}
-          isSampleData={isSampleData}
+        <section className="cosmos-band" aria-labelledby="cosmos-title">
+          <div className="container cosmos-band__head">
+            <p className="cosmos-band__eyebrow label">Canlı harita</p>
+            <h2 id="cosmos-title" className="cosmos-band__title">
+              BES ve Hayat Sigortası Evreni
+            </h2>
+            <p className="cosmos-band__lede">
+              Her yıldız bir sigortacı (büyüklük = katılımcı sayısı + fon
+              büyüklüğü), her uydu bir aktif kampanya; parlaklık kampanya
+              yoğunluğu + sosyal nabız. Yıldıza ya da uyduya gel: bilgisini gör,
+              kampanyalarına in.
+            </p>
+          </div>
+          <Suspense fallback={null}>
+            <CampaignCosmos campaigns={campaigns} onSelectInsurer={selectInsurer} />
+          </Suspense>
+        </section>
+        <Masthead stats={stats} isSampleData={isSampleData} />
+        <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
+        <ResmiVeri
+          sector={officialSector}
+          companies={licensedCompanies}
+          companyStats={companyStats}
+          funds={officialFunds}
+          byInsurer={fundsByInsurer}
+          fundsTotals={fundsTotals}
+          companySource={companySource}
           onSelectInsurer={selectInsurer}
         />
-        <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
-        <IntelDeck campaigns={campaigns} />
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
         <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
-        <PartnerStrip campaigns={campaigns} />
         <Toolbar
           categories={categories}
           insurers={insurers}
@@ -323,9 +371,15 @@ export default function App() {
           {visible.length} kampanya listeleniyor
         </p>
         <CampaignGrid campaigns={visible} onReset={reset} hasFilters={hasFilters} />
+        <PartnerStrip campaigns={campaigns} />
         <ArchiveLedger />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
+      {/* Filtreden bağımsız birleşik rapor — ekranda gizli, yalnız baskıda
+          (print.css canlı uygulamayı gizleyip yalnız bunu gösterir). */}
+      <PrintReport />
+      <ScrollCinema />
+      <CursorGlow />
     </>
   )
 }

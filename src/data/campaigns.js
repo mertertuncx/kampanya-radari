@@ -11,11 +11,11 @@
  * @property {string}            id          Benzersiz kimlik
  * @property {string}            insurer     Sigorta/emeklilik şirketi adı
  * @property {string}            insurerSlug URL-dostu şirket kısaltması
- * @property {'bes'|'hayat'}     category    Ürün kategorisi
+ * @property {'bes'|'hayat'|'marka'} category Ürün kategorisi (marka = ürün-bağımsız)
  * @property {string}            title       Kampanya başlığı (ham)
  * @property {string}            [name]      AI ile temizlenmiş kampanya adı (varsa)
  * @property {string}            [product]   Kampanyaya konu olan ürün (BES/hayat alt ürünü)
- * @property {string}            [type]      Kampanya türü (cekilis|ek-katki|indirim|bonus|hediye|diger)
+ * @property {string}            [type]      Kampanya türü (ek-katki|cekilis|hediye|indirim|tavsiye|hosgeldin|taksit|sadakat|diger)
  * @property {string}            [reward]    Müşteriye sunulan ödül/avantaj (varsa)
  * @property {string}            [action]    Katılım için gereken aksiyon (varsa)
  * @property {string}            [summary]   Kısa özet (varsa)

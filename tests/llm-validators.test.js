@@ -31,10 +31,11 @@ describe('validAction — emir-kipi kısa eylem güvenlik ağı', () => {
   })
 })
 
-describe('validCategory — analyzeCampaign detay kategorisi (bes/hayat/diger)', () => {
+describe('validCategory — analyzeCampaign detay kategorisi (bes/hayat/marka/diger)', () => {
   it('geçerli kategorileri kabul, normalize eder', () => {
     expect(validCategory('bes')).toBe('bes')
     expect(validCategory('HAYAT')).toBe('hayat')
+    expect(validCategory(' marka ')).toBe('marka')
     expect(validCategory(' diger ')).toBe('diger')
   })
   it('geçersiz/boş → undefined (çağıran mevcut sınıflandırmayı korur)', () => {
@@ -71,9 +72,15 @@ describe('validType — enum kilidi', () => {
   it('geçerli türler normalize edilir', () => {
     expect(validType('cekilis')).toBe('cekilis')
     expect(validType(' EK-KATKI ')).toBe('ek-katki')
+    expect(validType('hediye')).toBe('hediye')
+    expect(validType('tavsiye')).toBe('tavsiye')
+    expect(validType('hosgeldin')).toBe('hosgeldin')
+    expect(validType('taksit')).toBe('taksit')
+    expect(validType('sadakat')).toBe('sadakat')
   })
   it('bilinmeyen tür diger olur', () => {
     expect(validType('jackpot')).toBe('diger')
+    expect(validType('bonus')).toBe('diger') // 'bonus' kaldırıldı → 'hediye'ye eritildi
     expect(validType(undefined)).toBe('diger')
   })
 })

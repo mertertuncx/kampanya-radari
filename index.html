@@ -2,23 +2,19 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <!-- Zoom kilitli (özellikle mobil): pinch/çift-dokunuş yakınlaştırma kapalı.
-         Not: iOS Safari erişilebilirlik için user-scalable=no'yu yok sayabilir;
-         base.css'teki touch-action ek güvence sağlar. -->
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+    <!-- Erişilebilirlik (WCAG 1.4.4): kullanıcı yakınlaştırması AÇIK —
+         maximum-scale / user-scalable kısıtı bilinçli olarak yok. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kampanya Radarı — BES ve Hayat Sigortası Kampanyaları</title>
     <meta
       name="description"
       content="Türkiye'de devam eden bireysel emeklilik (BES) ve hayat sigortası ürün kampanyalarını ilgili şirketlerin sayfalarından derleyip tek ekranda gösterir."
     />
-    <!-- theme-color = radar zemini (koyu uzay-mavisi): mobil tarayıcı çubuğu
-         terminal zeminiyle aynı tonda -->
-    <meta name="theme-color" content="#0b1016" />
+    <!-- theme-color = obsidyen zemin: mobil tarayıcı çubuğu sayfa zeminiyle
+         aynı tonda (--bg-deep) -->
+    <meta name="theme-color" content="#0b0a11" />
     <meta name="color-scheme" content="dark" />
-    <link rel="canonical" href="https://kampanya-radari.pages.dev/" />
+    <link rel="canonical" href="https://kampanya.mertertunc.com/" />
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -28,7 +24,7 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
-    <meta property="og:url" content="https://kampanya-radari.pages.dev/" />
+    <meta property="og:url" content="https://kampanya.mertertunc.com/" />
     <meta property="og:site_name" content="Kampanya Radarı" />
     <meta
       property="og:title"
@@ -41,18 +37,20 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Space Grotesk (display/UI) + JetBrains Mono (veri/etiket) — terminal
-         tipografisi. Render-bloklamadan yükle (display=swap ile hızlı boya). -->
+    <!-- Bricolage Grotesque (display) + Inter (gövde/UI) + JetBrains Mono
+         (veri/etiket — tabular-nums sözleşmesi PDF/test için korunur). Sinematik
+         editöryel tipografi. Render-bloklamadan yükle (display=swap ile hızlı
+         boya). NOT: hem preload hem noscript URL'i güncellenmeli. -->
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       onload="this.onload=null;this.rel='stylesheet'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       />
     </noscript>
   </head>

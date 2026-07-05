@@ -6,7 +6,7 @@ import './Header.css'
  * sayısı + okuma ilerlemesi hairline'ı. Nabız YOK (statik tik). Scroll
  * konumu --scroll-progress'i besler (yalnız sayfa konumu, veri değil).
  */
-export default function Header({ isSampleData, signalCount = null }) {
+export default function Header({ isSampleData, signalCount = null, signalTitle = null }) {
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef(null)
 
@@ -41,14 +41,7 @@ export default function Header({ isSampleData, signalCount = null }) {
       <span className="site-header__progress" aria-hidden="true" />
       <div className="container site-header__inner">
         <a className="wordmark" href="/" aria-label="Kampanya Radarı ana sayfa">
-          <span className="wordmark__mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9.5" className="wordmark__ring" />
-              <circle cx="12" cy="12" r="5" className="wordmark__ring" />
-              <path d="M12 12L20 7" className="wordmark__arm" />
-              <circle cx="12" cy="12" r="1.6" className="wordmark__dot" />
-            </svg>
-          </span>
+          <span className="wordmark__mark" aria-hidden="true" />
           <span className="wordmark__text">
             Kampanya<span className="wordmark__accent">Radarı</span>
           </span>
@@ -63,8 +56,14 @@ export default function Header({ isSampleData, signalCount = null }) {
           {isSampleData ? 'ÖRNEK' : 'CANLI'}
         </span>
 
-        <p className="site-header__tag mono">
-          {signalCount != null ? `${signalCount} aktif sinyal` : 'BES · Hayat'}
+        <p
+          className="site-header__tag mono"
+          title={signalTitle ?? undefined}
+          aria-label={signalTitle ? `Toplam sinyal: ${signalTitle}` : undefined}
+        >
+          {signalCount != null
+            ? `${signalCount.toLocaleString('tr-TR')} sinyal`
+            : 'BES · Hayat'}
         </p>
       </div>
     </header>

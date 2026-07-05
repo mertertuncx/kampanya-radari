@@ -1,17 +1,19 @@
 /**
  * Sosyal Nabız — Instagram gönderi çekme (Stage 1).
  *
- * Yöntem: KENDİ scraping'imiz (Apify gibi paralı servis YOK). İki yol:
- *  • VARSAYILAN — Playwright'ın kendi headless Chromium'u, ANONİM. Altyapı-
- *    bağımsız ve sağlam; IG `web_profile_info` ucu çoğu hesapta login'siz çalışır.
- *  • OPSİYONEL (--cdp <url>) — kullanıcının debug Chrome'undaki CANLI login'li
- *    oturuma bağlan (oran-sınırına karşı en sağlam). Chrome 136+ varsayılan
- *    profilde remote-debugging'i engeller → `scripts/social-chrome.mjs` ayrı
- *    kalıcı profille debug Chrome'u açar; oraya bir kez IG login yapılır.
+ * Yöntem: KENDİ scraping'imiz (Apify gibi paralı servis YOK). GİRİŞ ŞART:
+ *  IG 2026-06'da `web_profile_info`'dan gönderi listesini KALDIRDI → gönderiler
+ *  artık profil sayfasının `graphql/query` isteğinden gelir ve YALNIZ login'li
+ *  oturumda dolu döner. Bu yüzden `--cdp <url>` ile kullanıcının debug Chrome'undaki
+ *  CANLI login'li oturuma bağlanılır. Chrome 136+ varsayılan profilde remote-
+ *  debugging'i engeller → `scripts/social-chrome.mjs` ayrı kalıcı profille debug
+ *  Chrome'u açar; oraya bir kez IG login yapılır. (--cdp'siz anonim mod artık
+ *  gönderi döndürmez; oturum kontrolünde durur.)
  *
- * Çıkarım: DOM kazımak yerine IG'nin kendi `web_profile_info` uç noktası sayfa
- * bağlamından (oturum çerezleriyle) çağrılır → ilk ~12 gönderi JSON olarak gelir;
- * bu, DOM seçicilerinden çok daha dayanıklı.
+ * Çıkarım: profil sayfasına gidilir, IG frontend'inin gönderileri yüklediği
+ *  `graphql/query` YANITI yakalanır (doc_id/header'ları IG kendi yönetir → sabit
+ *  query_hash'ten ve DOM kazımaktan çok daha dayanıklı). Takipçi/doğrulama hâlâ
+ *  `web_profile_info`'dan gelir (meta'yı hâlâ veriyor, gönderileri değil).
  *
  * Kullanım:
  *   node scripts/fetch-social.mjs            # tüm hesaplar → src/data/social.generated.json
@@ -19,8 +21,9 @@
  *   node scripts/fetch-social.mjs --only agesa,allianz
  *   node scripts/fetch-social.mjs --limit 6  # hesap başına gönderi sayısı (vars. 8)
  *   node scripts/fetch-social.mjs --cdp http://localhost:9222
+ *   node scripts/fetch-social.mjs --cdp ... --strict  # sağlık kapısı: şüpheli çekimde exit 1, eski veri korunur
  */
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { SOCIAL_ACCOUNTS } from '../src/data/social-accounts.js'
@@ -50,6 +53,7 @@ const flagVal = (f, def) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : def
 }
 const DRY = hasFlag('--dry')
+const STRICT = hasFlag('--strict') // sağlık kapısı başarısızsa exit 1 (otomasyon/auto-deploy için)
 const NO_LLM = hasFlag('--no-llm')
 const LIMIT = Number(flagVal('--limit', DEFAULT_LIMIT))
 const CDP_URL = flagVal('--cdp', '') // boş = Playwright kendi headless Chromium'u (anonim)
@@ -73,69 +77,116 @@ async function mapPool(items, concurrency, fn) {
   await Promise.all(workers)
 }
 
-/** Tek bir web_profile_info düğümünü kanonik gönderi şekline indirger. */
+/** Tek bir XDT timeline düğümünü (graphql/query) kanonik gönderi şekline indirger.
+ *  Yeni mobil-API/XDT şekli: code (shortcode), caption.text, taken_at (saniye),
+ *  media_type (1=foto,2=video,8=albüm), image_versions2.candidates[].url, like_count. */
 function nodeToPost(node) {
-  const caption = node?.edge_media_to_caption?.edges?.[0]?.node?.text ?? ''
-  const likeCount =
-    node?.edge_liked_by?.count ?? node?.edge_media_preview_like?.count ?? null
+  const caption = node?.caption?.text ?? ''
+  const mt = node?.media_type
   const type =
-    node?.__typename === 'GraphSidecar'
+    mt === 8 || Array.isArray(node?.carousel_media)
       ? 'carousel'
-      : node?.is_video || node?.__typename === 'GraphVideo'
+      : mt === 2
         ? 'video'
         : 'image'
+  const media =
+    node?.image_versions2?.candidates?.[0]?.url ??
+    node?.carousel_media?.[0]?.image_versions2?.candidates?.[0]?.url ??
+    null
   return {
-    shortcode: node?.shortcode ?? null,
-    permalink: node?.shortcode
-      ? `https://www.instagram.com/p/${node.shortcode}/`
-      : null,
+    shortcode: node?.code ?? null,
+    permalink: node?.code ? `https://www.instagram.com/p/${node.code}/` : null,
     caption,
-    mediaUrl: node?.display_url ?? null,
-    thumbnailUrl: node?.thumbnail_src ?? node?.display_url ?? null,
-    timestamp: node?.taken_at_timestamp
-      ? new Date(node.taken_at_timestamp * 1000).toISOString()
-      : null,
+    mediaUrl: media,
+    thumbnailUrl: media,
+    timestamp: node?.taken_at ? new Date(node.taken_at * 1000).toISOString() : null,
     type,
-    isVideo: Boolean(node?.is_video),
-    likeCount,
-    commentCount: node?.edge_media_to_comment?.count ?? null,
+    isVideo: mt === 2,
+    likeCount: typeof node?.like_count === 'number' ? node.like_count : null,
+    commentCount: typeof node?.comment_count === 'number' ? node.comment_count : null,
   }
 }
 
-/** Sayfa bağlamından (oturum çerezleriyle) web_profile_info çağırır. */
+/**
+ * Profil sayfasına gider ve IG frontend'inin gönderileri yüklediği graphql/query
+ * YANITINI yakalar (doc_id/header'ları IG kendi yönetir → dayanıklı). Takipçi/
+ * doğrulama hâlâ web_profile_info'dan (gönderi vermiyor ama meta'yı veriyor).
+ */
 async function fetchProfile(page, handle) {
-  const res = await page.evaluate(
-    async ({ handle, appId }) => {
-      const url = `/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`
-      const r = await fetch(url, {
-        headers: { 'x-ig-app-id': appId, 'x-requested-with': 'XMLHttpRequest' },
-        credentials: 'include',
-      })
-      if (!r.ok) return { ok: false, status: r.status }
-      const json = await r.json()
-      return { ok: true, json }
-    },
-    { handle, appId: IG_APP_ID },
-  )
-  if (!res.ok) throw new Error(`web_profile_info HTTP ${res.status}`)
-  const user = res.json?.data?.user
-  if (!user) throw new Error('boş profil yanıtı (oturum/oran sınırı?)')
-  const edges = user?.edge_owner_to_timeline_media?.edges ?? []
+  let edges = null
+  const onResp = async (r) => {
+    if (edges || !/graphql\/query/.test(r.url())) return
+    let body
+    try {
+      body = await r.json()
+    } catch {
+      return
+    }
+    const e = body?.data?.xdt_api__v1__feed__user_timeline_graphql_connection?.edges
+    if (Array.isArray(e) && e.length) edges = e
+  }
+  page.on('response', onResp)
+  try {
+    await page.goto(`https://www.instagram.com/${encodeURIComponent(handle)}/`, {
+      waitUntil: 'domcontentloaded',
+    })
+    const deadline = Date.now() + 12000
+    while (!edges && Date.now() < deadline) await sleep(400)
+  } finally {
+    page.off('response', onResp)
+  }
+  if (!edges) {
+    throw new Error('timeline yakalanamadı (graphql/query boş — oturum kapalı / oran sınırı?)')
+  }
+
+  // Takipçi + doğrulama: web_profile_info hâlâ meta'yı veriyor (gönderileri değil).
+  let followers = null
+  let isVerified = false
+  try {
+    const meta = await page.evaluate(
+      async ({ h, appId }) => {
+        const r = await fetch(
+          `/api/v1/users/web_profile_info/?username=${encodeURIComponent(h)}`,
+          {
+            headers: { 'x-ig-app-id': appId, 'x-requested-with': 'XMLHttpRequest' },
+            credentials: 'include',
+          },
+        )
+        if (!r.ok) return null
+        const j = await r.json()
+        const u = j?.data?.user
+        return u
+          ? { followers: u.edge_followed_by?.count ?? null, isVerified: !!u.is_verified }
+          : null
+      },
+      { h: handle, appId: IG_APP_ID },
+    )
+    if (meta) {
+      followers = meta.followers
+      isVerified = meta.isVerified
+    }
+  } catch {
+    // meta opsiyonel — asıl veri gönderilerdir
+  }
+
   return {
-    followers: user?.edge_followed_by?.count ?? null,
-    isVerified: Boolean(user?.is_verified),
+    followers,
+    isVerified,
     posts: edges.slice(0, LIMIT).map((e) => nodeToPost(e.node)),
   }
 }
 
-/** instagram.com'a gidip oturum gerçekten açık mı kontrol eder. */
+/** Oturum gerçekten açık mı — ds_user_id/sessionid çerez kontrolü (IG logged-out
+ *  homepage'i /accounts/login'e YÖNLENDİRMEDİĞİ için URL kontrolü güvenilmez). */
 async function assertLoggedIn(page) {
   await page.goto('https://www.instagram.com/', { waitUntil: 'domcontentloaded' })
-  await sleep(1500)
-  const url = page.url()
-  if (/\/accounts\/login/.test(url)) {
+  await sleep(1200)
+  const cookies = await page.context().cookies('https://www.instagram.com')
+  const names = new Set(cookies.map((c) => c.name))
+  if (!names.has('ds_user_id') || !names.has('sessionid')) {
     throw new Error(
-      'Instagram oturumu KAPALI. Debug Chrome penceresinde giriş yapıp tekrar çalıştır.',
+      'Instagram oturumu KAPALI (ds_user_id/sessionid çerezi yok). Debug Chrome ' +
+        'penceresinde giriş yapıp tekrar çalıştır (npm run social:chrome).',
     )
   }
 }
@@ -268,6 +319,26 @@ async function main() {
           .join('\n'),
       )
     } else {
+      // SAĞLIK KAPISI — şüpheli/eksik çekim eski veriyi EZMESİN (auto-deploy kalkanı).
+      // Kampanya boru hattıyla aynı mantık: 0 gönderi veya öncekine göre >%50 düşüş
+      // → yazma; --strict ise exit 1 (sarmalayıcı deploy'u iptal eder).
+      let prevCount = 0
+      try {
+        prevCount = JSON.parse(readFileSync(OUT_FILE, 'utf8')).postCount ?? 0
+      } catch {
+        prevCount = 0
+      }
+      const healthy =
+        payload.postCount > 0 &&
+        payload.accountCount > 0 &&
+        (prevCount === 0 || payload.postCount >= prevCount * 0.5)
+      if (!healthy) {
+        console.error(
+          `[social] SAĞLIK KAPISI: şüpheli çekim (şimdi ${payload.postCount} gönderi, önce ${prevCount}) — eski veri KORUNDU, yazılmadı.`,
+        )
+        if (STRICT) process.exit(1)
+        return
+      }
       writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2) + '\n')
       console.error(`[social] yazıldı → ${OUT_FILE}`)
     }

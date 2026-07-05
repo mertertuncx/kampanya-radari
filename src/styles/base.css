@@ -1,8 +1,8 @@
 /* ============================================================
-   Temel — reset, koyu radar zemini, tipografi, doku.
-   "RADAR" komuta merkezi: derin uzay-mavisi zemin + ince ızgara
-   dokusu + üstte yumuşak teal hâle. Mono veri etiketleri, tabular
-   sayılar her yüzeyde. Tüm hareket reduced-motion'da söner.
+   Temel — reset, obsidyen zemin, tipografi, atmosfer.
+   "OBSIDIAN AURORA": derin obsidyen zemin + üstte irize aurora
+   hâlesi (lila→camgöbeği) + ince film grain. Mono veri etiketleri,
+   tabular sayılar her yüzeyde. Tüm hareket reduced-motion'da söner.
    ============================================================ */
 *,
 *::before,
@@ -13,6 +13,18 @@
   margin: 0;
 }
 
+/* Metrik-eşli gövde fontu fallback'i — Inter yüklenene dek Arial'i Inter
+   metriklerine yaklaştırır → font-swap CLS'i en aza iner (gövde = en çok
+   render edilen metin). Yerleşik Inter-fallback metrikleri. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+  size-adjust: 107.06%;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -21,9 +33,8 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color-scheme: dark;
-  /* Zoom kilidi: kaydırmaya (pan) izin var, pinch / çift-dokunuş yakınlaştırma
-     kapalı. viewport meta'yı yok sayan tarayıcılarda (iOS Safari) ek güvence. */
-  touch-action: pan-x pan-y;
+  /* Erişilebilirlik: kullanıcı yakınlaştırması (pinch / çift-dokunuş) açık —
+     kök katmanda touch-action kısıtı YOK (varsayılan auto). */
 }
 
 body {
@@ -38,8 +49,9 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Atmosfer — sabit, kompozit-dostu: üstte teal hâle + köşelerde derinlik.
-   Radyal ışık modeli; içeriğin altında (z 0), kaydırmayla sabit kalır. */
+/* Atmosfer — sabit, kompozit-dostu: irize aurora hâlesi (lila üst-sol,
+   camgöbeği üst-sağ, mor diple). Radyal ışık modeli; içeriğin altında
+   (z 0), kaydırmayla sabit kalır. Obsidyen taban en altta. */
 body::before {
   content: '';
   position: fixed;
@@ -48,27 +60,35 @@ body::before {
   pointer-events: none;
   background:
     radial-gradient(
-      120% 80% at 50% -10%,
-      oklch(80% 0.15 188 / 0.1) 0%,
-      transparent 50%
+      110% 75% at 12% -12%,
+      oklch(80% 0.15 295 / 0.12) 0%,
+      transparent 55%
     ),
-    radial-gradient(100% 100% at 100% 0%, oklch(72% 0.19 18 / 0.05) 0%, transparent 45%),
+    radial-gradient(
+      100% 70% at 88% -6%,
+      oklch(86% 0.11 205 / 0.08) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      120% 70% at 50% 118%,
+      oklch(78% 0.14 320 / 0.06) 0%,
+      transparent 60%
+    ),
     var(--bg-deep);
 }
 
-/* İnce radar ızgarası — dünya çizgileri dokusu (çok hafif, hareketsiz) */
+/* İnce film grain — sinematik doku (çok hafif, hareketsiz, kompozit-dostu).
+   feTurbulence fractalNoise data-URI; üzerinde overlay karışım. */
 body::after {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 80%);
-  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 80%);
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 #root {
@@ -108,17 +128,18 @@ ul {
   padding: 0;
 }
 
-/* Neon odak halkası — koyu zeminde net teal hat + iç boşluk (CLS yok) */
+/* Odak halkası — obsidyen üstünde net irize aksan hattı + iç boşluk (CLS yok).
+   Tek kaynak: --focus-ring (tüm bileşenler buna referans verir). */
 :focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-/* Seçim rengi — teal mürekkep */
+/* Seçim rengi — aksan mürekkebi */
 ::selection {
-  background: var(--teal-wash);
-  color: var(--teal-bright);
+  background: var(--accent-wash);
+  color: var(--accent-bright);
 }
 
 /* Koyu scrollbar */

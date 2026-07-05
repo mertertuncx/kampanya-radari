@@ -1,0 +1,697 @@
+/* ============================================================
+   "Resmî Sektör Verisi" bölümü — EGM nabzı + kapsam gauge +
+   resmî şirket evreni + TEFAS fon getirileri.
+   Obsidian Aurora dili; reveal yalnız CSS (data-reveal sözleşmesi);
+   tüm hareket prefers-reduced-motion güvenli. d3 yok — SVG arc +
+   CSS bar (compositor-dostu scaleX).
+   ============================================================ */
+
+.resmi {
+  position: relative;
+  padding-block: var(--space-section);
+  border-top: 1px solid var(--hairline);
+}
+/* İnce aurora yıkaması — bölümü üstten ışıkla ayırır (süs değil, derinlik). */
+.resmi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--aurora);
+  opacity: 0.5;
+}
+
+.resmi__inner {
+  display: grid;
+  gap: clamp(1.6rem, 1.1rem + 1.6vw, 2.6rem);
+}
+
+/* ===== Künye satırı ===== */
+.resmi__kickrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.resmi__kicker {
+  margin: 0;
+  color: var(--text-faint);
+}
+.resmi__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+.resmi__meta-dot {
+  color: var(--accent-2);
+  font-size: 0.7em;
+  filter: drop-shadow(0 0 6px var(--accent-2));
+}
+.resmi__lede {
+  max-inline-size: 62ch;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  color: var(--text-dim);
+  letter-spacing: var(--track-head);
+}
+
+/* ===== Üst bant — kapsam gauge + sektör künyeleri ===== */
+.resmi__top {
+  display: grid;
+  grid-template-columns: minmax(13rem, 17rem) 1fr;
+  gap: clamp(1.4rem, 0.8rem + 2.4vw, 3rem);
+  align-items: center;
+  padding: clamp(1.3rem, 0.9rem + 1.4vw, 2.2rem);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+@media (max-width: 768px) {
+  .resmi__top {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Kapsam gauge (yarım-halka SVG arc) ===== */
+.cov-gauge {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+}
+.cov-gauge__viz {
+  position: relative;
+  width: min(100%, 17rem);
+}
+.cov-gauge__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cov-gauge__track,
+.cov-gauge__fill {
+  fill: none;
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.cov-gauge__track {
+  stroke: var(--hairline-bright);
+}
+.cov-gauge__fill {
+  stroke: url(#cov-grad);
+  stroke-dasharray: 100;
+  filter: drop-shadow(0 0 10px var(--accent-soft));
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out-expo);
+}
+.cov-gauge__center {
+  position: absolute;
+  inset: auto 0 0 0;
+  bottom: 4%;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+}
+.cov-gauge__pct {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--track-tight);
+  background: var(--aurora-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: var(--accent-bright);
+  -webkit-text-fill-color: transparent;
+}
+.cov-gauge__count {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-top: 0.1rem;
+}
+.cov-gauge__pct-label {
+  color: var(--text-faint);
+}
+.cov-gauge__caption {
+  margin: 0;
+  max-inline-size: 24ch;
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.cov-gauge__caption strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ===== Sektör künyeleri ===== */
+.sector-readouts {
+  display: grid;
+  gap: 0.9rem;
+}
+.sector-readouts__asof {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.sector-readouts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem clamp(1.5rem, 0.8rem + 2vw, 2.8rem);
+}
+@media (max-width: 460px) {
+  .sector-readouts__grid {
+    grid-template-columns: 1fr;
+  }
+}
+.sector-stat {
+  display: grid;
+  gap: 0.32rem;
+  min-width: 0;
+  padding-left: 0.95rem;
+  border-left: 2px solid var(--hairline-bright);
+}
+.sector-stat[data-tone='bes'] {
+  border-left-color: var(--bes);
+}
+.sector-stat[data-tone='accent'] {
+  border-left-color: var(--accent);
+}
+.sector-stat[data-tone='teal'] {
+  border-left-color: var(--bes-bright);
+}
+.sector-stat__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.05rem + 1vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: var(--track-tight);
+  color: var(--text);
+  white-space: nowrap;
+}
+.sector-stat[data-tone='bes'] .sector-stat__value {
+  color: var(--bes-bright);
+}
+.sector-stat[data-tone='teal'] .sector-stat__value {
+  color: var(--bes-bright);
+}
+.sector-stat__label {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+.sector-stat__sub {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+/* ===== Resmî şirket evreni (çipler) ===== */
+.company-universe {
+  display: grid;
+  gap: 0.75rem;
+}
+.company-universe__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.company-universe__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.8rem;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+.company-chip.is-tracked {
+  cursor: pointer;
+  color: var(--text);
+  border-color: var(--accent-wash);
+  background: color-mix(in oklch, var(--accent-wash), var(--surface-2) 55%);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.company-chip.is-tracked::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+.company-chip.is-tracked:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent);
+}
+.company-chip.is-tracked:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.company-chip.is-untracked {
+  color: var(--text-faint);
+  border-style: dashed;
+  background: transparent;
+}
+.company-universe__hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* ===== TEFAS fon getirileri ===== */
+.fund-perf {
+  display: grid;
+  gap: 1rem;
+  padding-top: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+  border-top: 1px solid var(--hairline);
+}
+.fund-perf__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.fund-perf__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.fund-perf__periods {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+.fund-perf__period {
+  padding: 0.3rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.fund-perf__period:hover {
+  color: var(--text);
+}
+.fund-perf__period[aria-pressed='true'] {
+  color: var(--bg-deep);
+  background: var(--accent-bright);
+  font-weight: 600;
+}
+.fund-perf__period:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.fund-perf__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.fund-row {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(7rem, 13rem) 1fr 4.5rem;
+  align-items: center;
+  gap: 0.7rem 0.9rem;
+}
+.fund-row__rank {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: right;
+}
+.fund-row__name {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+.fund-row__insurer {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fund-row[data-tracked='false'] .fund-row__insurer {
+  color: var(--text-faint);
+  font-weight: 500;
+}
+.fund-row__cat {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fund-row__track {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hairline), transparent 20%);
+  overflow: hidden;
+}
+.fund-row__bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--w, 0));
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: var(--glow-accent);
+}
+.fund-row__val {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: right;
+  color: var(--bes-bright);
+}
+
+/* ===== Gönüllü BES — OKS karşılaştırması ===== */
+.oks-split {
+  display: grid;
+  gap: 0.85rem;
+}
+.oks-split__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.oks-split__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(0.75rem, 0.4rem + 1.4vw, 1.4rem);
+}
+@media (max-width: 560px) {
+  .oks-split__grid {
+    grid-template-columns: 1fr;
+  }
+}
+.oks-col {
+  padding: clamp(0.9rem, 0.6rem + 1vw, 1.3rem);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  border-top: 2px solid var(--hairline-bright);
+}
+.oks-col[data-tone='accent'] {
+  border-top-color: var(--accent);
+}
+.oks-col[data-tone='bes'] {
+  border-top-color: var(--bes);
+}
+.oks-col__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+.oks-col__label {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.oks-col__hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+}
+.oks-col__metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+}
+.oks-col__metric {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.oks-col__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 0.95rem + 0.9vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: var(--track-tight);
+  color: var(--text);
+  white-space: nowrap;
+}
+.oks-col[data-tone='accent'] .oks-col__value {
+  color: var(--accent-bright);
+}
+.oks-col[data-tone='bes'] .oks-col__value {
+  color: var(--bes-bright);
+}
+.oks-col__sub {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* ===== Şirket başına kırılım (TEFAS) ===== */
+.co-breakdown {
+  display: grid;
+  gap: 1rem;
+  padding-top: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+  border-top: 1px solid var(--hairline);
+}
+.co-breakdown__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.co-breakdown__title {
+  margin: 0;
+  color: var(--text-faint);
+}
+.co-breakdown__metrics {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+}
+.co-breakdown__metric {
+  padding: 0.3rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.co-breakdown__metric:hover {
+  color: var(--text);
+}
+.co-breakdown__metric[aria-pressed='true'] {
+  color: var(--bg-deep);
+  background: var(--accent-bright);
+  font-weight: 600;
+}
+.co-breakdown__metric:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.co-breakdown__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.co-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9rem) 1fr 5rem 3.6rem;
+  align-items: center;
+  gap: 0.7rem 0.9rem;
+}
+@media (max-width: 560px) {
+  .co-row {
+    grid-template-columns: minmax(5.5rem, 8rem) 1fr 4.6rem;
+  }
+  .co-row__meta {
+    display: none;
+  }
+}
+.co-row__name {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.2rem 0.1rem;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.co-row__name:hover {
+  color: var(--accent-bright);
+  border-bottom-color: var(--accent);
+}
+.co-row__name:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.co-row__track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hairline), transparent 20%);
+  overflow: hidden;
+}
+.co-row__bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--w, 0));
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: var(--glow-accent);
+}
+.co-row__val {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+}
+.co-row__meta {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-align: right;
+}
+.co-breakdown__note {
+  margin: 0;
+  max-inline-size: 80ch;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* ===== Tüm veri tablosu — genişletilebilir (lazy) ===== */
+.resmi__table {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: clamp(1rem, 0.7rem + 0.8vw, 1.6rem);
+  border-top: 1px solid var(--hairline);
+}
+.resmi__table-toggle {
+  justify-self: start;
+  padding: 0.6rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--accent-wash);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.resmi__table-toggle:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent);
+}
+.resmi__table-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.resmi__table-loading {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-faint);
+}
+
+.resmi__foot {
+  margin: 0;
+  max-inline-size: 80ch;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* ===== Reveal — görünür alana girince yumuşak yükselir (RM'de anında) ===== */
+.resmi[data-reveal='false'] .resmi__inner {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.resmi[data-reveal='true'] .resmi__inner {
+  animation: resmi-rise var(--dur) var(--ease-out-expo) both;
+}
+@keyframes resmi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Barlar soldan büyür (compositor-dostu); RM/desteksizde son genişlikte oturur. */
+.resmi[data-reveal='false'] .fund-row__bar,
+.resmi[data-reveal='false'] .co-row__bar {
+  transform: scaleX(0);
+}
+.resmi[data-reveal='true'] .fund-row__bar,
+.resmi[data-reveal='true'] .co-row__bar {
+  transition: transform var(--dur-count) var(--ease-out-expo);
+}
+@media (prefers-reduced-motion: reduce) {
+  .resmi[data-reveal='false'] .resmi__inner {
+    opacity: 1;
+    transform: none;
+  }
+  .cov-gauge__fill,
+  .fund-row__bar,
+  .co-row__bar,
+  .company-chip.is-tracked {
+    transition: none;
+  }
+}

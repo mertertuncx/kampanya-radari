@@ -23,7 +23,7 @@ const HAYAT_STRONG = /hayat sigorta|prim iade|vefat/i
 const BES =
   /\bbes\b|bireysel emeklilik|ek katk[ıi]|katk[ıi] pay[ıi]|birik|gelecek net|emeklilik plan|[çc]ocuklara bes/i
 
-/** @returns {'bes'|'hayat'|'diger'} */
+/** @returns {'bes'|'hayat'|'marka'|'diger'} */
 export function classify(title, slug, def = 'bes') {
   // "İ".toLowerCase() birleşik nokta (U+0307) üretir ("i̇") ve "prim iade" gibi
   // eşleşmeleri bozar; noktayı temizleyerek Türkçe başlıkları sağlamlaştır.
@@ -31,7 +31,11 @@ export function classify(title, slug, def = 'bes') {
   const ctx = `${t} ${slug || ''}`
   const hasBes = BES.test(t)
   const hasHayat = HAYAT.test(t)
-  if ((RETAIL.test(ctx) || NONLIFE.test(ctx)) && !hasBes && !hasHayat) return 'diger'
+  // Hayat-dışı branş (kasko/sağlık/konut…) → 'diger' (KAPSAM DIŞI, elenir).
+  // Saf perakende/partner perk'i (çiçek/Findeks/market…) → 'marka' (ürün-bağımsız,
+  // YAYIMLANIR). İkisi de bes/hayat sinyali yokken değerlendirilir.
+  if (NONLIFE.test(ctx) && !hasBes && !hasHayat) return 'diger'
+  if (RETAIL.test(ctx) && !hasBes && !hasHayat) return 'marka'
   if (hasHayat && !hasBes) return 'hayat'
   // İki sinyal birden: güçlü hayat ifadesi (hayat sigortası/prim iade/vefat)
   // zayıf BES sinyalini ('birik' gibi) yener — "Birikimli Hayat Sigortası" hayat'tır.

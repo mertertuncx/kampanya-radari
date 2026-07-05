@@ -1,0 +1,19 @@
+import { createContext, useContext } from 'react'
+
+/**
+ * @typedef {{
+ *   reduced: boolean,
+ *   lenis: import('react').RefObject<import('lenis').default|null>,
+ *   scrollToId: (id: string) => void,
+ * }} MotionCtx
+ */
+export const MotionContext = createContext(
+  /** @type {MotionCtx} */ ({
+    reduced: false,
+    lenis: { current: null },
+    scrollToId: () => {},
+  }),
+)
+
+/** Uygulama-kökü motion bağlamı (reduced flag + lenis ref + scrollToId). */
+export const useMotion = () => useContext(MotionContext)

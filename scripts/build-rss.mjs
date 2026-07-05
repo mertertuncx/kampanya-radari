@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = resolve(ROOT, 'src/data/campaigns.generated.json')
 const OUT = resolve(ROOT, 'public/rss.xml')
 
-const SITE = 'https://kampanya-radari.pages.dev'
+const SITE = 'https://kampanya.mertertunc.com'
 const MAX_ITEMS = 30
 
 const xml = (s) =>
@@ -46,7 +46,8 @@ async function main() {
 
   const items = list
     .map((c) => {
-      const cat = c.category === 'hayat' ? 'Hayat' : 'BES'
+      const cat =
+        c.category === 'hayat' ? 'Hayat' : c.category === 'marka' ? 'Marka' : 'BES'
       const title = `[${cat}] ${c.insurer} — ${c.name || c.title}`
       const desc = [
         c.reward,

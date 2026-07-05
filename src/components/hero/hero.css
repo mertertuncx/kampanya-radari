@@ -1,0 +1,26 @@
+/* ============================================================
+   Hero WebGL aurora — canvas mount + biniş. Canvas, .masthead__aurora
+   poster'ının ÜSTÜNE biner (poster kalıcı LCP/fallback olarak kalır).
+   ============================================================ */
+.aurora-mount,
+.aurora-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.aurora-canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out-expo);
+}
+.aurora-canvas.is-in {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-canvas {
+    transition: none;
+  }
+}

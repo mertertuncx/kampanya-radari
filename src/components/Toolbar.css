@@ -9,7 +9,7 @@
   top: calc(var(--header-h));
   z-index: 10;
   padding-block: 0.7rem;
-  background-color: oklch(15% 0.022 245 / 0.82);
+  background-color: oklch(12% 0.016 286 / 0.82);
   border-bottom: 1px solid var(--line);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -186,7 +186,7 @@
   background: var(--coral);
   box-shadow: var(--glow-coral);
 }
-.seg__chip[data-id='sadakat'][data-active='true'] {
+.seg__chip[data-id='marka'][data-active='true'] {
   background: var(--violet);
   box-shadow: var(--glow-violet);
 }
@@ -234,9 +234,9 @@
   color: var(--teal-bright);
 }
 .toolbar__select:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-color: var(--teal);
+  border-color: var(--focus-ring);
 }
 .toolbar__select option {
   color: var(--text);
@@ -262,7 +262,7 @@
   color: var(--text-faint);
 }
 
-/* ── Tek parlak buton: teal export ─────────────────────────── */
+/* ── Tek parlak buton: aurora export ───────────────────────── */
 .toolbar__export {
   display: inline-flex;
   align-items: center;
@@ -274,18 +274,18 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--bg-deep);
-  background: var(--teal);
+  background: var(--aurora);
   border: none;
   border-radius: var(--radius-sm);
-  box-shadow: var(--glow-teal);
+  box-shadow: var(--glow-accent);
   transition:
-    background-color var(--dur-fast) var(--ease),
+    filter var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
     scale var(--dur-micro) var(--ease);
 }
 .toolbar__export:hover {
-  background: var(--teal-bright);
-  box-shadow: 0 0 28px -4px oklch(80% 0.15 188 / 0.7);
+  filter: brightness(1.08);
+  box-shadow: 0 0 28px -4px oklch(80% 0.15 295 / 0.7);
 }
 .toolbar__export:active {
   scale: 0.96;
@@ -322,12 +322,14 @@
     gap: 0.4rem;
     margin-right: auto;
     min-height: 2.5rem;
-    padding: 0.4rem 0.1rem;
+    padding: 0.4rem 0.85rem;
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--text-dim);
-    background: none;
-    border: none;
+    /* Pill arka plan + kenar → metin değil, dokunulabilir kontrol gibi okunur. */
+    background: var(--surface-2);
+    border: 1px solid var(--accent-wash);
+    border-radius: 999px;
   }
   .toolbar__toggle[aria-expanded='true'] {
     color: var(--teal);

@@ -1,0 +1,387 @@
+/* ============================================================
+   Kampanya Evreni (CampaignCosmos) — full-bleed GERÇEK 3D konstelasyon
+   (three.js / WebGL + UnrealBloom). Sigortacı hub'ları prosedürel gezegen
+   shader'larıyla bir küreye yayılır, kampanya uyduları çevrelerinde kümelenir;
+   akan aurora bağlantı çizgileri, sosyal nabız ping halkaları, oto-dönüş +
+   sürükle-yörünge + işaretçi paralaksı. Hub pill etiketleri ve zengin cam
+   tooltip (firma künyesi + 45g nabız sparkline + tema barları) 3D→2D
+   projeksiyonla HTML overlay olarak çizilir.
+   ============================================================ */
+
+/* — Full-bleed bant: editöryel başlık + full-bleed evren — */
+.cosmos-band {
+  position: relative;
+  padding-block: clamp(2rem, 1.4rem + 3vw, 4rem);
+  border-block: 1px solid var(--hairline);
+  background: oklch(10% 0.015 286 / 0.5);
+  overflow: hidden;
+}
+.cosmos-band__head {
+  max-width: 64ch;
+  margin-bottom: clamp(0.5rem, 0.2rem + 1vw, 1.25rem);
+}
+.cosmos-band__eyebrow {
+  color: var(--accent-2);
+  margin-bottom: 0.5rem;
+}
+.cosmos-band__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  line-height: 1.04;
+  color: var(--text);
+}
+.cosmos-band__lede {
+  margin-top: 0.65rem;
+  max-width: 56ch;
+  font-size: var(--text-base);
+  color: var(--text-dim);
+}
+
+.cosmos {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 60vh, 680px);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Merkez ambient aurora hâlesi (statik) */
+.cosmos::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52% 48% at 50% 46%,
+      oklch(80% 0.15 295 / 0.1) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 38% at 72% 60%,
+      oklch(86% 0.11 205 / 0.07) 0%,
+      transparent 72%
+    );
+}
+
+/* WebGL tuvali — etkileşimi (drag/hover) yakalar */
+.cosmos__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Dikey jest sayfaya gider (kaydırma serbest), yatay sürükleme JS'e (yörünge).
+     Dokunmatik ekranda sürükle-yörünge zaten kapalı (oto-dönüş + dokun→seç). */
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+/* Overlay katmanı — pill etiketleri + bağlayıcı SVG. İşaretçi tuvale geçer;
+   yalnız pill'ler etkileşimlidir. */
+.cosmos__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.cosmos__connector {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Hub marka pill'i — cam arka plan, marka noktası + kısa ad. Tıklanabilir. */
+.cosmos__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--text);
+  background: oklch(8% 0.015 286 / 0.6);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.cosmos__pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.cosmos__pill.is-hot {
+  color: var(--accent-bright);
+  background: oklch(28% 0.06 295 / 0.7);
+  border-color: var(--hairline-bright);
+  box-shadow:
+    var(--shadow-1),
+    0 0 18px var(--accent-soft);
+}
+
+/* ---- Zengin cam tooltip ---- */
+.cosmos__tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  pointer-events: none;
+  opacity: 0;
+  width: max-content;
+  max-width: 300px;
+  padding: 13px 15px;
+  background: linear-gradient(
+    180deg,
+    oklch(16% 0.02 292 / 0.9),
+    oklch(11% 0.016 288 / 0.92)
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline-bright);
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 oklch(100% 0 0 / 0.06);
+}
+.cosmos__tip-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.cosmos__tip-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: none;
+}
+.cosmos__tip-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text);
+  line-height: 1.2;
+}
+.cosmos__tip-meta {
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: var(--text-xs);
+  color: var(--accent-2);
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.cosmos__tip-stats {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.cosmos__tip-stat {
+  flex: 1;
+  min-width: 0;
+}
+.cosmos__tip-k {
+  display: block;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+  margin-bottom: 2px;
+}
+.cosmos__tip-v {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.cosmos__tip-v em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.cosmos__tip-spark {
+  display: block;
+  margin-top: 2px;
+}
+.cosmos__tip-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.cosmos__tip-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cosmos__tip-bar-k {
+  width: 64px;
+  flex: none;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 9.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cosmos__tip-bar-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+.cosmos__tip-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.cosmos__tip-bar-v {
+  width: 30px;
+  flex: none;
+  text-align: right;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 9px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.cosmos__tip-sat-stats {
+  display: flex;
+  gap: 14px;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.cosmos__tip-days {
+  color: var(--hayat-bright);
+}
+.cosmos__tip-foot {
+  border-top: 1px solid var(--hairline);
+  margin-top: 9px;
+  padding-top: 9px;
+  min-height: 1.05em;
+}
+.cosmos__tip-typed {
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+/* Daktilo imleci — alt-metin karakter karakter yazılırken yanıp söner.
+   reduced-motion'da metin anında dolar → imleç hiç eklenmez. */
+.cosmos__tip-caret {
+  display: inline-block;
+  width: 0.5ch;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--accent-bright);
+  box-shadow: 0 0 6px var(--accent-soft);
+  animation: cosmos-caret 900ms steps(1, end) infinite;
+}
+@keyframes cosmos-caret {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---- Statik overlay: kategori legend'i + etkileşim ipucu ---- */
+.cosmos__legend {
+  position: absolute;
+  top: 14px;
+  right: clamp(14px, 3vw, 28px);
+  z-index: 4;
+  display: flex;
+  gap: 16px;
+  pointer-events: none;
+}
+.cosmos__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.cosmos__legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.cosmos__legend-item[data-cat='bes'] .cosmos__legend-dot {
+  background: var(--bes);
+  box-shadow: 0 0 8px var(--bes);
+}
+.cosmos__legend-item[data-cat='hayat'] .cosmos__legend-dot {
+  background: var(--hayat);
+  box-shadow: 0 0 8px var(--hayat);
+}
+.cosmos__legend-item[data-cat='marka'] .cosmos__legend-dot {
+  background: var(--marka);
+  box-shadow: 0 0 8px var(--marka);
+}
+.cosmos__hint {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  color: var(--text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos__tip-caret {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Mobilde band'i alçalt: canvas asla neredeyse tam ekran olmasın → parmakla
+     kaydırırken üstte/altta her zaman sayfa alanı kalır (kaydırma tuzağı yok). */
+  .cosmos {
+    height: clamp(320px, 56vh, 460px);
+  }
+  .cosmos__legend {
+    gap: 11px;
+  }
+  .cosmos__legend-item {
+    font-size: 10.5px;
+  }
+}

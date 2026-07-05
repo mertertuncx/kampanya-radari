@@ -5,7 +5,9 @@
    düğümler tıklanınca o şirkete filtreler. Tüm hareket RM'de söner.
    ============================================================ */
 .coverage {
-  padding-block: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  padding-block: var(--space-section);
+  border-block: 1px solid var(--hairline);
+  background: oklch(10% 0.015 286 / 0.4);
 }
 
 .coverage__head {
@@ -13,15 +15,15 @@
   margin-bottom: clamp(1.1rem, 0.8rem + 1vw, 1.6rem);
 }
 .coverage__eyebrow {
-  color: var(--teal);
+  color: var(--accent-2);
   margin-bottom: 0.55rem;
 }
 .coverage__title {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: var(--track-head);
-  line-height: var(--leading-tight);
+  font-size: var(--text-section-title);
+  font-weight: 700;
+  letter-spacing: var(--track-tight);
+  line-height: 1.04;
   color: var(--text);
 }
 .coverage__lede {
@@ -60,8 +62,9 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: oklch(14% 0.017 287 / 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
   overflow: hidden;
@@ -72,17 +75,18 @@
 }
 /* İzlemedekiler geri çekilir (zeminden daha derin, soluk) */
 .node:not([data-active]) {
-  background: var(--bg);
-  border-color: color-mix(in oklch, var(--line), transparent 35%);
+  background: oklch(11% 0.015 285 / 0.5);
+  border-color: color-mix(in oklch, var(--hairline), transparent 35%);
+  opacity: 0.72; /* izlemedekiler net biçimde geri çekilsin (aktif/inaktif kontrastı) */
 }
-/* Aktif düğümün sol kenarında neon sinyal şeridi */
+/* Aktif düğümün sol kenarında aurora sinyal şeridi */
 .node[data-active]::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  background: linear-gradient(var(--teal-bright), var(--teal-deep));
-  box-shadow: var(--glow-teal);
+  background: var(--aurora);
+  box-shadow: var(--glow-accent);
 }
 
 /* Monogram rozeti */
@@ -120,9 +124,13 @@
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-dim);
-  white-space: nowrap;
+  /* Uzun firma adı tek satırda ~50px'e kırpılmak yerine 2 satıra sarsın
+     (dar mobil hücrelerde okunur kalır). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .node[data-active] .node__name {
   color: var(--text);
@@ -176,7 +184,7 @@ button.node:hover .node__mono {
   box-shadow: inset 0 0 0 1px oklch(80% 0.15 188 / 0.6), var(--glow-teal);
 }
 button.node:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 button.node:active {

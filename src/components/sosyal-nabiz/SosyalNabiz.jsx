@@ -105,7 +105,9 @@ export default function SosyalNabiz({ accounts = [], meta }) {
           <h2 id="pulse-kicker" className="pulse__kicker label">
             Canlı Sinyal Akışı · Instagram Nabzı
           </h2>
-          <span className="pulse__meta mono">● {accountCount} hesap izleniyor</span>
+          <span className="pulse__meta mono">
+            <span className="pulse__meta-dot" aria-hidden="true">●</span> {accountCount} hesap izleniyor
+          </span>
         </div>
         <p className="visually-hidden">
           {accountCount} firmanın son aktivitesi, {facts.campaignCount} kampanya gönderisi taranıyor.

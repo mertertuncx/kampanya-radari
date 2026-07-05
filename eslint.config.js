@@ -4,7 +4,24 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'dist-ssr', 'node_modules'] },
+  {
+    ignores: [
+      'dist',
+      'dist-ssr',
+      'node_modules',
+      // ESLint 9 flat config yalnız node_modules/.git'i varsayılan yok sayar;
+      // repo kökünde yaşayan yardımcı klasörler kaynak kod değildir:
+      '.claude/**', // worktree kopyaları + ajan yapılandırması
+      '.social-chrome-profile/**', // IG oturumlu debug Chrome profili
+      '.wrangler/**',
+      'newdesign/**',
+      'test-results/**',
+      'playwright-report/**',
+      'shots/**',
+      'screenshots/**',
+      'docs/**',
+    ],
+  },
 
   // App + scripts: base rules
   {

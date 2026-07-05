@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import CampaignCard from './CampaignCard.jsx'
 import EmptyState from './EmptyState.jsx'
+import Magnetic from '../motion/Magnetic.jsx'
+import Ripple from '../motion/Ripple.jsx'
 import './CampaignGrid.css'
 
-// Daraltılmış ızgarada gösterilen kart sayısı (≈ masaüstü 3 sütun × 3 satır).
-const COLLAPSED = 9
+// Daraltılmış bento ızgarada gösterilen kart sayısı (spotlight + rhythm dolsun).
+const COLLAPSED = 11
 
 export default function CampaignGrid({ campaigns, onReset, hasFilters }) {
   const [expanded, setExpanded] = useState(false)
@@ -23,23 +25,33 @@ export default function CampaignGrid({ campaigns, onReset, hasFilters }) {
       ) : (
         <>
           {shown.map((c, i) => (
-            <CampaignCard key={c.id} campaign={c} index={i} featured={i === 0} />
+            <CampaignCard
+              key={c.id}
+              campaign={c}
+              index={i}
+              featured={i === 0}
+              wide={i > 0 && i % 5 === 0}
+            />
           ))}
           {campaigns.length > COLLAPSED && (
             <div className="campaign-grid__more">
-              <button
-                type="button"
-                className="campaign-grid__more-btn"
-                onClick={() => setExpanded((v) => !v)}
-                aria-expanded={expanded}
-              >
-                {expanded
-                  ? 'Daha az göster'
-                  : `Daha fazla göster (+${campaigns.length - COLLAPSED})`}
-                <span className="campaign-grid__more-arrow" aria-hidden="true">
-                  {expanded ? '↑' : '↓'}
-                </span>
-              </button>
+              <Magnetic strength={0.4}>
+                <Ripple>
+                  <button
+                    type="button"
+                    className="campaign-grid__more-btn"
+                    onClick={() => setExpanded((v) => !v)}
+                    aria-expanded={expanded}
+                  >
+                    {expanded
+                      ? 'Daha az göster'
+                      : `Daha fazla göster (+${campaigns.length - COLLAPSED})`}
+                    <span className="campaign-grid__more-arrow" aria-hidden="true">
+                      {expanded ? '↑' : '↓'}
+                    </span>
+                  </button>
+                </Ripple>
+              </Magnetic>
             </div>
           )}
         </>

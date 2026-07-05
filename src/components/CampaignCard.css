@@ -20,7 +20,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
   transition:
-    transform var(--dur) var(--ease-spring),
+    transform var(--dur-micro) var(--ease),
     box-shadow var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
@@ -32,7 +32,7 @@
   --cat: var(--coral);
   --cat-bright: var(--coral-bright);
 }
-.card[data-category='sadakat'] {
+.card[data-category='marka'] {
   --cat: var(--violet);
   --cat-bright: var(--violet-bright);
 }
@@ -77,14 +77,42 @@
 }
 
 /* Hover/odak: lift + kategori renginde kenar + hâle */
+/* Normal hover — hafif kalkış + kategori kenarı + hâle (3D tilt KALDIRILDI). */
 .card:hover,
 .card:focus-within {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
   border-color: var(--cat, var(--line-bright));
   box-shadow:
     0 18px 44px -18px oklch(0% 0 0 / 0.75),
     0 0 0 1px var(--cat, var(--line-bright)),
     0 0 38px -16px var(--cat, transparent);
+}
+
+/* Cursor-takipli aurora spotlight — imleci izleyen yumuşak ışıma (transform YOK;
+   üstte screen-blend, pointer-events:none → metin/tıklama etkilenmez). */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    var(--accent-wash),
+    transparent 56%
+  );
+  mix-blend-mode: screen;
+  transition: opacity var(--dur) var(--ease);
+}
+.card:hover::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card::after {
+    transition: none;
+  }
 }
 
 /* Sinyal id — sağ üst mono numara */
@@ -155,9 +183,10 @@
 .card__channel {
   font-size: 0.7rem;
   letter-spacing: var(--track-label-sm);
-  color: var(--text-dim);
+  /* Provenance artık kategori renginde — düşük-kontrast yerine fark edilir affordance */
+  color: var(--cat);
   padding: 0.14em 0.55em;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in oklch, var(--cat), transparent 65%);
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -210,7 +239,7 @@
    metni kartı patlatmaz, kısa ödülle aynı görsel ağırlık. */
 .card__reward {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 1rem + 1vw, 1.7rem);
+  font-size: clamp(1.5rem, 1.05rem + 1.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: var(--track-head);
@@ -225,7 +254,7 @@
 .card[data-category='hayat'] .card__reward {
   color: var(--coral-bright);
 }
-.card[data-category='sadakat'] .card__reward {
+.card[data-category='marka'] .card__reward {
   color: var(--violet-bright);
 }
 /* reward yoksa metric'e düşülür: AYNI boyut (boyut zıplaması yok), yalnız sönük
@@ -360,11 +389,11 @@
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   text-transform: uppercase;
-  color: var(--teal);
+  color: var(--cat);
   transition: color var(--dur-fast) var(--ease);
 }
 .card__source:hover {
-  color: var(--teal-bright);
+  color: var(--cat-bright);
 }
 .card__source-arrow {
   transition: transform var(--dur-fast) var(--ease-spring);
@@ -374,19 +403,42 @@
   transform: translateX(4px);
 }
 
-/* Öne çıkan (ilk) kart — geniş ekranda 2 sütun + daha dev ödül */
-@media (min-width: 920px) {
+/* Öne çıkan (ilk) kart — bento SPOTLIGHT (grid span'i CampaignGrid.css'te).
+   Aurora hâle + dev ödül; masaüstünde 2-satır yüksekliğini doldurur. */
+.card[data-featured='true'] {
+  background:
+    radial-gradient(
+      130% 130% at 0% 0%,
+      oklch(80% 0.15 295 / 0.16) 0%,
+      transparent 54%
+    ),
+    radial-gradient(
+      120% 120% at 100% 100%,
+      oklch(86% 0.11 205 / 0.1) 0%,
+      transparent 52%
+    ),
+    var(--panel);
+  border-color: color-mix(in oklch, var(--accent), transparent 60%);
+}
+@media (min-width: 1024px) {
   .card[data-featured='true'] {
-    grid-column: span 2;
+    min-height: 360px;
+    justify-content: space-between;
+    padding: 1.9rem 2rem 1.7rem;
+  }
+  .card[data-featured='true'] .card__title {
+    font-size: var(--text-xl);
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   .card[data-featured='true'] .card__reward {
-    font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem);
-    max-inline-size: 40ch;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
+    max-inline-size: 22ch;
   }
-}
-@media (max-width: 919.98px) {
-  .card[data-featured='true'] {
-    grid-column: auto;
+  .card[data-featured='true'] .card__summary {
+    font-size: var(--text-base);
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
 

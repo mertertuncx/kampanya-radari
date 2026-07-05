@@ -1,13 +1,13 @@
 /* ============================================================
-   Komuta çubuğu (Header) — koyu sticky bar, radar glif wordmark,
-   statik canlı gösterge, okuma ilerlemesi teal hairline. Kaydırınca
-   camsı blur + alt çizgi güçlenir. Nabız/sürekli dönüş yok.
+   Komuta çubuğu (Header) — obsidyen sticky bar, aurora monogram
+   wordmark, statik canlı gösterge, okuma ilerlemesi aurora hairline.
+   Kaydırınca camsı blur + alt çizgi güçlenir.
    ============================================================ */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: oklch(13% 0.02 246 / 0.7);
+  background-color: oklch(11% 0.015 285 / 0.72);
   border-bottom: 1px solid var(--line);
   transition:
     box-shadow var(--dur) var(--ease),
@@ -25,13 +25,13 @@
   box-shadow: 0 8px 24px -16px oklch(0% 0 0 / 0.8);
 }
 
-/* Okuma ilerlemesi — teal iplik, scaleX (kompozit, CLS yok) */
+/* Okuma ilerlemesi — aurora ipliği, scaleX (kompozit, CLS yok) */
 .site-header__progress {
   position: absolute;
   inset: auto 0 -1px 0;
   height: 2px;
-  background: var(--teal);
-  box-shadow: var(--glow-teal);
+  background: var(--aurora);
+  box-shadow: var(--glow-accent);
   transform-origin: left center;
   transform: scaleX(var(--scroll-progress, 0));
   opacity: 0;
@@ -54,7 +54,7 @@
   min-height: var(--header-h);
 }
 
-/* — Radar glif wordmark — */
+/* — Aurora monogram wordmark — */
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -68,34 +68,22 @@
   width: 26px;
   height: 26px;
   flex: none;
-  filter: drop-shadow(0 0 8px oklch(80% 0.15 188 / 0.5));
+  border-radius: 8px;
+  background: var(--aurora);
+  box-shadow:
+    var(--glow-accent),
+    inset 0 1px 0 oklch(100% 0 0 / 0.35),
+    inset 0 0 0 1px oklch(100% 0 0 / 0.12);
   transition: transform var(--dur-fast) var(--ease-spring);
 }
-.wordmark__mark svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.wordmark__ring {
-  stroke: var(--teal-deep);
-  stroke-width: 1.4;
-}
-.wordmark__arm {
-  stroke: var(--teal-bright);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.wordmark__dot {
-  fill: var(--teal-bright);
-}
 .wordmark:hover .wordmark__mark {
-  transform: rotate(45deg);
+  transform: rotate(-8deg) scale(1.06);
 }
 .wordmark__text {
   color: var(--text);
 }
 .wordmark__accent {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 /* — Durum göstergesi: statik tik + mono etiket (nabız yok) — */
