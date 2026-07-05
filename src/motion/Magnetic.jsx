@@ -1,14 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js'
-
-/** İmleç-çekimi göründüğü viewport eşiği (px) — bunun altında devre dışı. */
-const COARSE_QUERY = '(pointer: coarse)'
-
-/** Kaba işaretçi (dokunmatik) anlık kontrol — hover yoksa çekim anlamsız. */
-function isCoarsePointerNow() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia(COARSE_QUERY).matches
-}
+import { isCoarsePointerNow } from '../lib/pointer.js'
 
 /**
  * Tek çocuğunu imlece doğru "mıknatıs gibi" çeken sarmalayıcı. Hover'da

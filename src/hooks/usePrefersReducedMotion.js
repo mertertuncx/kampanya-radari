@@ -35,3 +35,16 @@ export function usePrefersReducedMotion() {
 export function prefersReducedMotionNow() {
   return initialPref()
 }
+
+/**
+ * Reveal-tipi hook'lar (useInView / useCountUp / useScramble) için ortak başlangıç:
+ * IntersectionObserver yoksa, SSR'de, veya reduced-motion ise eleman/hedef ANINDA
+ * görünür/tam sayılır (animasyon atlanır). Tek kopya — önceden üç hook'ta aynen
+ * tekrar ediyordu.
+ * @returns {boolean}
+ */
+export function startsVisible() {
+  if (typeof window === 'undefined') return true
+  if (typeof IntersectionObserver === 'undefined') return true
+  return prefersReducedMotionNow()
+}

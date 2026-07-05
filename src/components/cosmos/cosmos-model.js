@@ -277,6 +277,6 @@ function mulberry(seed) {
   }
 }
 
-function clamp(v, min, max) {
+export function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v))
 }

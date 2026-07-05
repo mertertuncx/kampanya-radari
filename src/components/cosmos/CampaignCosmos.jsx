@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { daysLeft } from '../../lib/campaigns.js'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
 import { useMediaQuery } from '../../hooks/useMediaQuery.js'
-import { buildCosmosModel, COLORS } from './cosmos-model.js'
+import { buildCosmosModel, COLORS, clamp } from './cosmos-model.js'
 import {
   makePlanetMaterial,
   makeAtmosphereMaterial,
@@ -805,8 +805,4 @@ function escapePill(value) {
             ? '&quot;'
             : '&#39;',
   )
-}
-
-function clamp(v, min, max) {
-  return Math.min(max, Math.max(min, v))
 }

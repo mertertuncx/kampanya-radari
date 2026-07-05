@@ -1,13 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js'
+import { isCoarsePointerNow } from '../lib/pointer.js'
 import './cursor-glow.css'
-
-const COARSE_QUERY = '(pointer: coarse)'
-
-function isCoarsePointerNow() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia(COARSE_QUERY).matches
-}
 
 /**
  * İmleci izleyen yumuşak radyal aurora ışığı (sayfa geneli). Fixed + pointer

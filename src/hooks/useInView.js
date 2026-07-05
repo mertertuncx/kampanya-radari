@@ -1,15 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  usePrefersReducedMotion,
-  prefersReducedMotionNow,
-} from './usePrefersReducedMotion.js'
-
-/** IntersectionObserver yoksa veya reduced-motion ise eleman anında görünür sayılır. */
-function startsVisible() {
-  if (typeof window === 'undefined') return true
-  if (typeof IntersectionObserver === 'undefined') return true
-  return prefersReducedMotionNow()
-}
+import { usePrefersReducedMotion, startsVisible } from './usePrefersReducedMotion.js'
 
 /**
  * Eleman görünür alana ilk girdiğinde `true` döndürür (tek seferlik).
