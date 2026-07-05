@@ -146,11 +146,16 @@ highlights[]?, startDate?, endDate?, firstSeen?, sourceUrl, sourceName
 ürününe bağlı olmayan, mevcut müşteriye sunulan avantajlar (ör. ayrıcalık kulüpleri).
 `name`/`product`/`type`/`reward`/`action` alanları açıkken AI katmanınca üretilir.
 
+> **`firstSeen` hakkında:** kampanyanın radar'a ilk düştüğü an (kalıcı kayıt,
+> `src/data/first-seen.json`). **Yalnız RSS sıralamasını** besler. Karttaki
+> **"Yeni" rozeti bundan bağımsızdır** — `startDate` son 7 takvim günü içindeyse
+> gösterilir (tarihsiz/gelecek tarihli kampanya "yeni" sayılmaz).
+
 ## Veri boru hattı
 
 | Dosya | Sorumluluk |
 |---|---|
-| `scripts/sources.js` | Kampanya kaynak tanımları + `parse(html, source)` kapanışları (15 izlenen sigortacı; sayfası + banka-partner kanalları). |
+| `scripts/sources.js` | Kampanya kaynak tanımları + `parse(html, source)` kapanışları — **22 kaynak**: 10 sigortacının kendi sayfası + 12 banka-partner kanalı (aktif + izleme; hedef = EGM'nin 15 hayat+emeklilik şirketi). |
 | `scripts/fetch-campaigns.mjs` | Orkestrasyon: çek (gerekirse headless render) → parse → AI sınıflandır → detay/PDF zenginleştir → dedupe → süreyi ele → **sağlık kapısı** → JSON. |
 | `scripts/fetch-official.mjs` | **EGM** sektör istatistikleri (ana sayfa) + **SEDDK** lisanslı emeklilik şirketi listesi + **EGM Emakin RPC** şirket-bazlı (katılımcı/OKS/emekli/devlet katkısı/katkı payı). |
 | `scripts/fetch-funds.mjs` | **TEFAS** EMK fonları: 399 fonun getiri (1a–5y) + fon büyüklüğü + yatırımcı + EGM'den segment/faiz/kurucu/gider oranı; sigortacıya eşler. |
@@ -192,6 +197,12 @@ cp .env.example .env
 
 > `.env` `.gitignore`'dadır. Anahtar yoksa / `--no-llm` ile boru hattı sezgisel
 > (regex + anahtar kelime) modda tam çalışır; LLM hatası derlemeyi kırmaz.
+>
+> **Veri kaybı koruması:** anahtarsız (sezgisel) bir çekim, commit'li veri
+> AI-zenginleştirilmişse onu ezmez — sağlık kapısı yazımı **bloklar** ve mevcut
+> veriyi korur (bilinçli üzerine yazma için `--allow-downgrade`). Yani `.env`
+> anahtarı olmayan bir ortamda `npm run build` çalışsa bile temiz adlar/ödüller/özet
+> kaybolmaz.
 
 ## Teknoloji
 
@@ -248,9 +259,24 @@ npx wrangler pages deploy dist --project-name kampanya-radari --branch main
 
 ## Sorumlu veri çekme
 
-Boru hattı her sitenin `robots.txt` ve kullanım koşullarına uyar, açıklayıcı
-User-Agent kullanır, istekleri sıralı + beklemeli yapar, sonuçları önbelleğe alır
-ve **kaynağı her zaman link'ler**.
+Boru hattı yalnız **kamuya açık** sayfaları hedefler, açıklayıcı bir User-Agent
+kullanır, istekleri **sıralı + beklemeli** (rate-limit) yapar, sonuçları önbelleğe
+alır ve **kaynağı her zaman link'ler**.
+
+Şunları bilinçli olarak belirtmek gerekir:
+
+- **Bot korumalı sayfalar** (ör. Allianz, ham istekte 403 döner) **headless
+  tarayıcı** ile gerçek bir sayfa gibi render edilerek okunur (`needsBrowser`).
+  Bu, herkese açık bir kampanya sayfasının içeriğine erişmek içindir; yine de her
+  hedefin kullanım koşulları kullanıcının sorumluluğundadır.
+- **Sosyal Nabız**, izlenen firmaların Instagram gönderilerini kullanıcının
+  **giriş yapmış** oturumundan çeker (IG, gönderi listesini 2026-06'da yalnız
+  oturumlu uca taşıdı). Otomatik erişim **Instagram Kullanım Koşullarına aykırı
+  olabilir ve ilgili hesap için ban riski taşır** — bilinçli ve kişisel sorumlulukla
+  kullanılmalıdır. Bu bölüm isteğe bağlıdır; olmadan uygulama tam çalışır.
+
+Kısacası: aracın teknik yeteneği ile bir hedefin koşullarına uygunluk ayrı
+şeylerdir; ikincisinden kullanıcı sorumludur.
 
 ## Yasal uyarı
 
