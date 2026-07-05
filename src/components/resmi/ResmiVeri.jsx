@@ -5,7 +5,6 @@ import { computeCoverage } from '../../lib/official.js'
 import CoverageGauge from './CoverageGauge.jsx'
 import SectorReadouts from './SectorReadouts.jsx'
 import OksSplit from './OksSplit.jsx'
-import CompanyUniverse from './CompanyUniverse.jsx'
 import CompanyBreakdown from './CompanyBreakdown.jsx'
 import FundPerformance from './FundPerformance.jsx'
 import './resmi.css'
@@ -82,10 +81,6 @@ export default function ResmiVeri({
         )}
 
         <OksSplit sector={sector} />
-
-        {companies.length > 0 && (
-          <CompanyUniverse companies={companies} onSelectInsurer={onSelectInsurer} />
-        )}
 
         {hasCompanyData && (
           <CompanyBreakdown

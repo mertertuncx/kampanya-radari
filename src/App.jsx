@@ -337,16 +337,6 @@ export default function App() {
         </section>
         <Masthead stats={stats} isSampleData={isSampleData} />
         <OverviewSummary text={overview} count={stats.total} facts={overviewFacts} />
-        <ResmiVeri
-          sector={officialSector}
-          companies={licensedCompanies}
-          companyStats={companyStats}
-          funds={officialFunds}
-          byInsurer={fundsByInsurer}
-          fundsTotals={fundsTotals}
-          companySource={companySource}
-          onSelectInsurer={selectInsurer}
-        />
         <CoverageNetwork campaigns={campaigns} onSelectInsurer={selectInsurer} />
         <SosyalNabiz accounts={socialAccounts} meta={socialMeta} />
         <Toolbar
@@ -373,6 +363,18 @@ export default function App() {
         <CampaignGrid campaigns={visible} onReset={reset} hasFilters={hasFilters} />
         <PartnerStrip campaigns={campaigns} />
         <ArchiveLedger />
+        {/* Resmî Sektör Verisi — sayfanın en altında (kullanıcı isteği: kampanya
+            akışından sonra, referans/derinlik katmanı olarak). */}
+        <ResmiVeri
+          sector={officialSector}
+          companies={licensedCompanies}
+          companyStats={companyStats}
+          funds={officialFunds}
+          byInsurer={fundsByInsurer}
+          fundsTotals={fundsTotals}
+          companySource={companySource}
+          onSelectInsurer={selectInsurer}
+        />
       </main>
       <Footer lastUpdated={lastUpdated} isSampleData={isSampleData} />
       {/* Filtreden bağımsız birleşik rapor — ekranda gizli, yalnız baskıda

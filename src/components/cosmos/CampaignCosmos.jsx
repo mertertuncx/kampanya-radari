@@ -91,6 +91,9 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     const tipEl = document.createElement('div')
     tipEl.className = 'cosmos__tip'
     tipEl.setAttribute('data-show', '0')
+    // Dokunmatikte tooltip TIKLANABİLİR (kartına dokun → kampanyalara git);
+    // masaüstünde imleç-geçirgen kalır (hover-through). CSS is-touch[data-show='1'].
+    if (coarse) tipEl.classList.add('is-touch')
 
     /* ---- Renderer / sahne / kamera ---- */
     let width = wrap.clientWidth || 1000
@@ -298,7 +301,14 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       })
       el.addEventListener('click', (e) => {
         e.stopPropagation()
-        select(r.h.slug, r.h.name)
+        if (coarse) {
+          // Mobil: pill'e dokun → önce bilgi tooltip'ini göster (seçme yok).
+          // Kampanyalara gitmek için tooltip kartına dokunulur.
+          hoverNode = { kind: 'hub', ref: r }
+          requestDraw()
+        } else {
+          select(r.h.slug, r.h.name)
+        }
       })
       labelsEl.appendChild(el)
       return { el, r }
@@ -400,6 +410,13 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
         tipEl.innerHTML = satTipHTML(hit.sat, dl)
         typeInto(tipEl.querySelector('.cosmos__tip-typed'), satTypeText(hit.sat))
       }
+      // Dokunmatikte "kartına dokun → kampanyalar" ipucu (masaüstünde hover yeterli).
+      if (coarse) {
+        const cta = document.createElement('div')
+        cta.className = 'cosmos__tip-cta'
+        cta.textContent = 'Kampanyalara dokun →'
+        tipEl.appendChild(cta)
+      }
       // İçerik değişti → bir kez ölç (clamp gerçek yükseklikle kırpılmayı önler)
       tipW = tipEl.offsetWidth
       tipH = tipEl.offsetHeight
@@ -454,11 +471,18 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
     const onUp = (e) => {
       if (dragging && moved < 6) {
         const hit = pickAt(e.clientX, e.clientY)
-        if (hit)
+        if (coarse) {
+          // Mobil: tek dokunuş SEÇMEZ — bilgi tooltip'ini gösterir (masaüstü
+          // hover eşdeğeri). Kampanyalara gitmek için tooltip kartına dokunulur.
+          // Boşluğa dokun → tooltip'i kapat, odak filtresini temizle.
+          hoverNode = hit || null
+          if (!hit) filterId = null
+          requestDraw()
+        } else if (hit) {
           hit.kind === 'hub'
             ? select(hit.ref.h.slug, hit.ref.h.name)
             : select(hit.sat.slug, hit.sat.insurer)
-        else {
+        } else {
           filterId = null
           requestDraw()
         }
@@ -466,6 +490,16 @@ export default function CampaignCosmos({ campaigns, onSelectInsurer }) {
       dragging = false
       canvas.style.cursor = hoverNode ? 'pointer' : 'grab'
     }
+    // Dokunmatik: tooltip kartına dokun → o düğümü seç (kampanyalara git).
+    const onTipTap = () => {
+      if (!coarse || !hoverNode) return
+      hoverNode.kind === 'hub'
+        ? select(hoverNode.ref.h.slug, hoverNode.ref.h.name)
+        : select(hoverNode.sat.slug, hoverNode.sat.insurer)
+      hoverNode = null
+      requestDraw()
+    }
+    tipEl.addEventListener('click', onTipTap)
     const onLeave = () => {
       if (!dragging) {
         hoverNode = null

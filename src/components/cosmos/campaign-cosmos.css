@@ -164,6 +164,23 @@
     var(--shadow-2),
     inset 0 1px 0 oklch(100% 0 0 / 0.06);
 }
+/* Dokunmatik: tooltip görünürken TIKLANABİLİR (kartına dokun → kampanyalar).
+   Yalnız data-show='1' iken → gizli tooltip dokunuşları yakalamaz. */
+.cosmos__tip.is-touch[data-show='1'] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* Mobil "kampanyalara dokun" ipucu — kartın altında ince ayraçlı CTA. */
+.cosmos__tip-cta {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: var(--track-label-sm);
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
 .cosmos__tip-head {
   display: flex;
   align-items: center;

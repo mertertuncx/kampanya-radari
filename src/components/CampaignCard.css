@@ -442,6 +442,29 @@
   }
 }
 
+/* Mobil kompakt — kartlar dikeyde küçülür (kullanıcı: "mobilde çok büyük").
+   Daha az padding/gap, daha küçük ödül; içerik ve kırpma sözleşmeleri korunur. */
+@media (max-width: 600px) {
+  .card {
+    gap: 0.5rem;
+    padding: 1rem 1.05rem 0.9rem;
+  }
+  .card__head {
+    padding-right: 1.7rem;
+  }
+  .card__id {
+    top: 0.85rem;
+    right: 0.9rem;
+  }
+  .card__reward {
+    font-size: clamp(1.2rem, 4.5vw, 1.5rem);
+    line-height: 1.12;
+  }
+  .card__foot {
+    padding-top: 0.7rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card__source-arrow {
     transition: none;

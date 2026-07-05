@@ -477,12 +477,13 @@
 /* ===== Akış ızgarası ===== */
 .pulse__feed {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr;
+  /* Mobil: 2 sütun (kompakt IG-ızgara) — kullanıcı: "sosyal kartlar çok büyük". */
+  gap: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 @media (min-width: 600px) {
   .pulse__feed {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 @media (min-width: 920px) {
@@ -658,6 +659,13 @@
   gap: 0.55rem;
   padding: 1rem 1.05rem;
   flex: 1;
+}
+/* Mobilde 2 sütun → dar kart; gövde nefesini kıs. */
+@media (max-width: 600px) {
+  .pulse-card__body {
+    gap: 0.4rem;
+    padding: 0.65rem 0.7rem;
+  }
 }
 .pulse-card__credit {
   display: flex;
