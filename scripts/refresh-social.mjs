@@ -20,6 +20,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { sleep } from './core.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -31,7 +32,6 @@ const NOW = args.includes('--now')
 const NO_DEPLOY = args.includes('--no-deploy')
 
 const log = (m) => console.error(`[refresh-social] ${m}`)
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** CDP (debug Chrome) erişilebilir mi? */
 async function cdpUp() {

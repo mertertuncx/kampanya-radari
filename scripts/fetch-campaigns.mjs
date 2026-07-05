@@ -34,6 +34,7 @@ import {
 } from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
 import { evaluateHealthGate, payloadIsEnriched } from './health.mjs'
+import { sleep, readJsonOr } from './core.mjs'
 import {
   loadEnv,
   disableLLM,
@@ -79,7 +80,6 @@ const ALLOW_DOWNGRADE =
 if (NO_LLM) disableLLM()
 if (NO_CACHE) disableCache()
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Kısa, kararlı içerik hash'i — id çakışmasında sıra-bağımlı sayaç yerine kullanılır.
 const shortHash = (s) => createHash('sha1').update(String(s)).digest('hex').slice(0, 6)
@@ -351,13 +351,7 @@ function isPublishable(c) {
 }
 
 // Bir önceki yayını okur (0-düşüş kıyası için). Yoksa/bozuksa null — kıyas atlanır.
-async function readPrevPayload() {
-  try {
-    return JSON.parse(await readFile(OUT, 'utf8'))
-  } catch {
-    return null
-  }
-}
+const readPrevPayload = () => readJsonOr(OUT)
 
 /**
  * Kalıcı firstSeen kaydını günceller ve kayıtları damgalar.

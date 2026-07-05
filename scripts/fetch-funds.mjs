@@ -29,6 +29,7 @@ import {
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import { getEgmToken, getEgmReport } from './egm-rpc.mjs'
 import { parseEgmFundMeta, parseEgmFundFigk } from './official-parse.mjs'
+import { mapPool } from './core.mjs'
 
 // EGM fon-bazlı rapor GUID'leri (kurucu/portföy/faiz/segment + gider oranı).
 const EGM_FUND_META = '0f1e5d35-f589-496c-86e3-0f1f4166db43' // EGM-05-012
@@ -97,20 +98,6 @@ async function postJson(url, body, timeoutMs) {
   } finally {
     clearTimeout(timer)
   }
-}
-
-/** Sınırlı eşzamanlı havuz: items üzerinde fn'i en çok `limit` paralel çalıştırır. */
-async function mapPool(items, limit, fn) {
-  const out = new Array(items.length)
-  let next = 0
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++
-      out[i] = await fn(items[i], i)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return out
 }
 
 /** Tek fonun büyüklük/yatırımcı/pazar-payı/kategori bilgisi (hata → null alanlar). */

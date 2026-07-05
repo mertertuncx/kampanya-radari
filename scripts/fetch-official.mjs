@@ -17,7 +17,7 @@
  *
  * Resmî kamu verisidir; siteleri çekerken makul aralık + UA ile, ToS'a uyun.
  */
-import { writeFile, readFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { existsSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
@@ -34,6 +34,7 @@ import {
 import { getEgmToken, getEgmReport, EGM_RPC } from './egm-rpc.mjs'
 import { matchCompanyToSlug } from '../src/lib/official.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
+import { readJsonOr } from './core.mjs'
 
 const execFileP = promisify(execFile)
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -68,13 +69,7 @@ async function curlText(url, extraArgs = []) {
 }
 
 /** Önceki yayını okur (0-düşüş kıyası / sağlık kapısı için). Yoksa null. */
-async function readPrevPayload() {
-  try {
-    return JSON.parse(await readFile(OUT, 'utf8'))
-  } catch {
-    return null
-  }
-}
+const readPrevPayload = () => readJsonOr(OUT)
 
 /** Sektörde en az bir kritik metrik var mı? */
 function sectorHasData(s) {

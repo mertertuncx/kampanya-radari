@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path'
 import { SOCIAL_ACCOUNTS } from '../src/data/social-accounts.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import { loadEnv, llmEnabled, analyzeSocialPost } from './llm.mjs'
+import { sleep, mapPool } from './core.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -62,20 +63,7 @@ const ONLY = flagVal('--only', '')
   .map((s) => s.trim())
   .filter(Boolean)
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const jitter = (min, max) => min + Math.floor(Math.random() * (max - min))
-
-/** Eşzamanlılık-sınırlı async map (LLM analizini havuzla koşturur). */
-async function mapPool(items, concurrency, fn) {
-  let i = 0
-  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (i < items.length) {
-      const idx = i++
-      await fn(items[idx], idx)
-    }
-  })
-  await Promise.all(workers)
-}
 
 /** Tek bir XDT timeline düğümünü (graphql/query) kanonik gönderi şekline indirger.
  *  Yeni mobil-API/XDT şekli: code (shortcode), caption.text, taken_at (saniye),

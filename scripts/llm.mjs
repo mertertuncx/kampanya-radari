@@ -16,6 +16,7 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dedupeKey } from './dedupe.mjs'
+import { sleep } from './core.mjs'
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 const DEFAULT_MODEL = 'google/gemini-2.5-flash'
@@ -28,8 +29,6 @@ const MAX_YEAR = 2031
 // Run-to-run sayı oynamasının ana ilacı — bilinen başlık yeniden zarlanmaz.
 const CACHE_FILE = resolve(dirname(fileURLToPath(import.meta.url)), '.cache/classify.json')
 const CACHE_TTL_DAYS = 30
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** `.env` ve `.env.local` dosyalarını okuyup process.env'e (üzerine yazmadan) yükler. */
 export function loadEnv(rootDir) {
