@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { evaluateHealthGate, payloadIsEnriched } from '../scripts/health.mjs'
+import {
+  evaluateHealthGate,
+  payloadIsEnriched,
+  unregisteredSlugs,
+} from '../scripts/health.mjs'
 
 // Ortak taban: sağlıklı bir koşu (hiçbir kapı tetiklenmez)
 const healthy = {
@@ -100,5 +104,28 @@ describe('evaluateHealthGate — nitelik düşüşü koruması (P0-3)', () => {
       prevEnriched: true,
     })
     expect(r.reason).toMatch(/yayınlanabilir kampanya 0/)
+  })
+})
+
+describe('unregisteredSlugs — TRACKED_INSURERS sözleşmesi', () => {
+  const registry = ['agesa', 'allianz', 'turkiye-hayat']
+
+  it('hepsi kayıtlıysa boş döner', () => {
+    const camps = [{ insurerSlug: 'agesa' }, { insurerSlug: 'allianz' }]
+    expect(unregisteredSlugs(camps, registry)).toEqual([])
+  })
+
+  it('yetim slug\'ı yakalar ve tekilleştirir', () => {
+    const camps = [
+      { insurerSlug: 'agesa' },
+      { insurerSlug: 'bilinmeyen-firma' },
+      { insurerSlug: 'bilinmeyen-firma' },
+    ]
+    expect(unregisteredSlugs(camps, registry)).toEqual(['bilinmeyen-firma'])
+  })
+
+  it('slug\'ı olmayan / boş kayıtları yok sayar', () => {
+    const camps = [{ insurerSlug: '' }, { title: 'slug yok' }, null]
+    expect(unregisteredSlugs(camps, registry)).toEqual([])
   })
 })

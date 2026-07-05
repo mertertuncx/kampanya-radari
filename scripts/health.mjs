@@ -77,3 +77,20 @@ export function evaluateHealthGate({
   }
   return { block: false, reason: null }
 }
+
+/**
+ * Kayıt defterinde (TRACKED_INSURERS) OLMAYAN `insurerSlug`'lar. Böyle bir slug,
+ * ön uçta hiçbir firmaya bağlanamaz (sönük/görünmez düğüm) → sözleşme ihlali.
+ * @param {Array<{insurerSlug?: string}>} campaigns
+ * @param {Iterable<string>} registrySlugs
+ * @returns {string[]} tekilleştirilmiş yetim slug listesi
+ */
+export function unregisteredSlugs(campaigns, registrySlugs) {
+  const known = new Set(registrySlugs)
+  const orphans = new Set()
+  for (const c of campaigns || []) {
+    const s = c?.insurerSlug
+    if (s && !known.has(s)) orphans.add(s)
+  }
+  return [...orphans]
+}

@@ -33,8 +33,9 @@ import {
   applySemanticMerge,
 } from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
-import { evaluateHealthGate, payloadIsEnriched } from './health.mjs'
+import { evaluateHealthGate, payloadIsEnriched, unregisteredSlugs } from './health.mjs'
 import { sleep, readJsonOr } from './core.mjs'
+import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import {
   loadEnv,
   disableLLM,
@@ -450,6 +451,20 @@ function printRunSummary(sourceStats, enrichFailures, finalList, prev) {
           'parser/sınıflandırma çürümesi olabilir.',
       )
     }
+  }
+
+  // Sözleşme: her insurerSlug kayıt defterinde (TRACKED_INSURERS) olmalı — yoksa
+  // ön uçta hiçbir firmaya bağlanamaz (görünmez düğüm). Yeni bir kaynak yanlış
+  // slug ürettiğinde yakalar.
+  const orphans = unregisteredSlugs(
+    finalList,
+    TRACKED_INSURERS.map((i) => i.slug),
+  )
+  if (orphans.length) {
+    console.warn(
+      `  ⚠ kayıt defterinde OLMAYAN insurerSlug: ${orphans.join(', ')} — ` +
+        'src/data/insurers.js TRACKED_INSURERS ile eşleştir (aksi halde ön uçta sönük düğüm).',
+    )
   }
 }
 
