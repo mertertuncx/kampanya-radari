@@ -33,6 +33,7 @@ import {
   applySemanticMerge,
 } from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
+import { evaluateHealthGate, payloadIsEnriched } from './health.mjs'
 import {
   loadEnv,
   disableLLM,
@@ -72,6 +73,9 @@ const NO_ENRICH = argv.includes('--no-enrich') || process.env.FETCH_NO_ENRICH ==
 const NO_LLM = argv.includes('--no-llm') || process.env.FETCH_NO_LLM === '1'
 const NO_CACHE = argv.includes('--no-cache') || process.env.FETCH_NO_CACHE === '1'
 const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
+// Nitelik düşüşüne bilinçli izin: sezgisel koşunun AI-zengin veriyi ezmesine ONAY.
+const ALLOW_DOWNGRADE =
+  argv.includes('--allow-downgrade') || process.env.FETCH_ALLOW_DOWNGRADE === '1'
 if (NO_LLM) disableLLM()
 if (NO_CACHE) disableCache()
 
@@ -664,17 +668,19 @@ async function main() {
   const prev = await readPrevPayload()
   printRunSummary(sourceStats, enrichFailures, final, prev)
 
-  // — Sağlık kapısı: şüpheli koşu mevcut iyi veriyi EZMEZ —
-  const minScanned = Math.ceil(sources.length * MIN_SCANNED_RATIO)
-  const gateReason =
-    final.length === 0
-      ? 'yayınlanabilir kampanya 0'
-      : scanned < minScanned
-        ? `yalnız ${scanned}/${sources.length} kaynak taranabildi (eşik ${minScanned})`
-        : null
-  if (gateReason) {
+  // — Sağlık kapısı: şüpheli koşu VEYA nitelik düşüşü mevcut iyi veriyi EZMEZ —
+  const { block, reason } = evaluateHealthGate({
+    publishableCount: final.length,
+    scanned,
+    totalSources: sources.length,
+    minScannedRatio: MIN_SCANNED_RATIO,
+    llmOn: llmEnabled(),
+    prevEnriched: payloadIsEnriched(prev),
+    allowDowngrade: ALLOW_DOWNGRADE,
+  })
+  if (block) {
     console.warn(
-      `\n⚠ Sağlık kapısı: ${gateReason} — dosya yazılmadı, önceki veri korunuyor.` +
+      `\n⚠ Sağlık kapısı: ${reason} — dosya yazılmadı, önceki veri korunuyor.` +
         (STRICT ? '' : ' (CI/cron için --strict hata koduyla çıkar.)') +
         '\n',
     )
