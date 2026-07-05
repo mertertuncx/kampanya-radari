@@ -121,7 +121,11 @@ export function llmModel() {
  * sağlayıcı bunu 400/422 ile reddederse AYNI çağrı json_object ile yinelenir —
  * model değişiminde tüm LLM katmanının sessizce kapanmasını önleyen sigorta.
  */
-async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaName = 'sonuc' } = {}) {
+export async function chatJSON(
+  system,
+  user,
+  { maxTokens = 700, schema = null, schemaName = 'sonuc' } = {},
+) {
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) return null
   let useSchema = Boolean(schema)
@@ -209,7 +213,7 @@ async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaNa
 }
 
 /** ```json çitlerini ve baş/son gürültüyü tolere ederek JSON ayrıştırır. */
-function parseJsonLoose(s) {
+export function parseJsonLoose(s) {
   if (!s || typeof s !== 'string') return null
   let t = s.trim()
   const fence = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(t)
