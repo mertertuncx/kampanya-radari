@@ -56,13 +56,18 @@ export default function MotionProvider({ children }) {
 
   // Programatik kaydırma: Lenis aktifse onun üzerinden (virtual scroll'la
   // çakışmasın); değilse native (scroll-padding-top devrede).
-  const scrollToId = useCallback((id) => {
+  const scrollToId = useCallback((id, offset = SCROLL_OFFSET) => {
     if (typeof document === 'undefined') return
     const lenis = lenisRef.current
     if (lenis) {
-      lenis.scrollTo(`#${id}`, { offset: SCROLL_OFFSET })
+      lenis.scrollTo(`#${id}`, { offset })
     } else {
-      document.getElementById(id)?.scrollIntoView({ block: 'start' })
+      // Native yol: scroll-margin-top ile sticky başlık/araç çubuğu payını uygula
+      // (Lenis offset'inin eşdeğeri; offset negatif → margin pozitif).
+      const el = document.getElementById(id)
+      if (!el) return
+      el.style.scrollMarginTop = `${Math.max(0, -offset)}px`
+      el.scrollIntoView({ block: 'start' })
     }
   }, [])
 

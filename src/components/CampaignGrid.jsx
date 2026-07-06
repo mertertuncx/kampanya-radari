@@ -14,6 +14,7 @@ export default function CampaignGrid({ campaigns, onReset, hasFilters }) {
 
   return (
     <section
+      id="kampanyalar"
       className="container campaign-grid"
       aria-labelledby="kampanyalar-baslik"
     >

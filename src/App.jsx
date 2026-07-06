@@ -229,12 +229,20 @@ export default function App() {
   }, [filter, insurer, effectiveType, query])
 
   // Facet değişimleri View Transition koreografisiyle uygulanır; arama hariç
-  // (her tuş vuruşunda geçiş gürültü olur). Her facet değişiminden sonra
-  // filtre/sonuç bölgesine kaydırılır — aksi halde büyük ızgara küçülünce
-  // (ör. 31→1 sonuç) kaydırma konumu kullanıcıyı alt bölümlerde bırakıyor ve
-  // kampanyayı görmek için yukarı kaydırmak gerekiyordu. `#filtreler` ızgaranın
-  // ÜSTÜNDE olduğundan reflow'dan etkilenmez; hedef konumu hep doğru.
-  const scrollToResults = () => scrollToId('filtreler')
+  // (her tuş vuruşunda geçiş gürültü olur). Her facet değişiminden sonra SONUÇ
+  // IZGARASINA kaydırılır — aksi halde büyük ızgara küçülünce (ör. 31→1 sonuç)
+  // kaydırma konumu kullanıcıyı alt bölümlerde bırakıyordu. Araç çubuğu STICKY
+  // (ve mobilde panel açıkken UZUN) olduğu için `#filtreler`'e kaydırmak ilk kartı
+  // sabitlenmiş çubuğun ARKASINDA bırakıyordu (yalnız kartın altı görünüyordu).
+  // Bunun yerine ilk kartı sticky başlık+çubuğun HEMEN ALTINA getir: offset = o
+  // an sabitlenen yüksekliğin negatifi (panel açık/kapalı fark etmez).
+  const scrollToResults = () => {
+    const header = document.querySelector('header')
+    const toolbar = document.getElementById('filtreler')
+    const headerH = header ? header.getBoundingClientRect().height : 64
+    const toolbarH = toolbar ? toolbar.getBoundingClientRect().height : 0
+    scrollToId('kampanyalar', -(headerH + toolbarH + 20))
+  }
   const applyFilter = (v) => {
     withTransition(() => setFilter(v))
     scrollToResults()
