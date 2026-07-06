@@ -170,24 +170,25 @@
 .theme-bars__label {
   color: var(--text-faint);
 }
+/* TEK paylaşılan grid (satırlar display:contents ile katılır) → etiket sütunu
+   TÜM satırlarda aynı genişlik; barlar hep aynı x'te başlar ve eşit uzunlukta
+   olur (uzun "finansal okuryazarlık" etiketi artık kendi barını sağa itmez). */
 .theme-bars {
   display: grid;
-  gap: 0.7rem;
+  grid-template-columns: minmax(7rem, max-content) 1fr 2.2rem;
+  align-items: center;
+  gap: 0.7rem 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .theme-bar {
-  display: grid;
-  grid-template-columns: minmax(7rem, max-content) 1fr 2.2rem;
-  align-items: center;
-  gap: 0.8rem;
-  min-width: 0;
+  display: contents;
 }
 @media (max-width: 460px) {
-  .theme-bar {
+  .theme-bars {
     grid-template-columns: minmax(5.5rem, max-content) 1fr 1.8rem;
-    gap: 0.6rem;
+    column-gap: 0.6rem;
   }
 }
 .theme-bar__name {
@@ -226,9 +227,8 @@
   color: var(--text);
   font-weight: 700;
 }
-.theme-bar:first-child .theme-bar__track {
-  height: 12px;
-}
+/* Lider bar ARTIK diğerleriyle aynı yükseklikte (kullanıcı: "barlar hep eşit").
+   Vurgu yalnız isim kalınlığı + fill parlaması ile; boyut farkı YOK. */
 .theme-bar:first-child .theme-bar__fill {
   background: var(--aurora);
   box-shadow:
@@ -756,6 +756,12 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   padding: 0.22rem 0.5rem;
+  /* Tek satır → tüm çipler AYNI yükseklik (uzun "gelecek planlaması" artık 2
+     satıra sarıp pili büyütmez); taşarsa üç nokta, tam metin title yerine kısa. */
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition:
     background var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),

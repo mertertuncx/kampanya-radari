@@ -229,20 +229,28 @@ export default function App() {
   }, [filter, insurer, effectiveType, query])
 
   // Facet değişimleri View Transition koreografisiyle uygulanır; arama hariç
-  // (her tuş vuruşunda geçiş gürültü olur).
-  const applyFilter = (v) => withTransition(() => setFilter(v))
-  const applyInsurer = (v) => withTransition(() => setInsurer(v))
-  const applyType = (v) => withTransition(() => setType(v))
+  // (her tuş vuruşunda geçiş gürültü olur). Her facet değişiminden sonra
+  // filtre/sonuç bölgesine kaydırılır — aksi halde büyük ızgara küçülünce
+  // (ör. 31→1 sonuç) kaydırma konumu kullanıcıyı alt bölümlerde bırakıyor ve
+  // kampanyayı görmek için yukarı kaydırmak gerekiyordu. `#filtreler` ızgaranın
+  // ÜSTÜNDE olduğundan reflow'dan etkilenmez; hedef konumu hep doğru.
+  const scrollToResults = () => scrollToId('filtreler')
+  const applyFilter = (v) => {
+    withTransition(() => setFilter(v))
+    scrollToResults()
+  }
+  const applyInsurer = (v) => {
+    withTransition(() => setInsurer(v))
+    scrollToResults()
+  }
+  const applyType = (v) => {
+    withTransition(() => setType(v))
+    scrollToResults()
+  }
 
   // Radar kadranındaki veya Kapsam ağındaki bir şirkete tıklayınca: o şirkete
-  // filtrele + filtre/sonuç bölgesine kaydır (kaydırma davranışı base.css'te
-  // RM'de otomatik/anında).
-  const selectInsurer = (name) => {
-    applyInsurer(name)
-    // Lenis aktifse onun üzerinden kaydır (virtual scroll'la çakışmasın);
-    // RM/Lenis yoksa native scrollIntoView (scroll-padding-top devrede).
-    scrollToId('filtreler')
-  }
+  // filtrele + filtre/sonuç bölgesine kaydır (applyInsurer zaten kaydırır).
+  const selectInsurer = (name) => applyInsurer(name)
   const reset = () =>
     withTransition(() => {
       setFilter(DEFAULTS.filter)
