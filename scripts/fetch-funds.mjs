@@ -29,7 +29,7 @@ import {
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import { getEgmToken, getEgmReport } from './egm-rpc.mjs'
 import { parseEgmFundMeta, parseEgmFundFigk } from './official-parse.mjs'
-import { mapPool } from './core.mjs'
+import { mapPool, readJsonOr } from './core.mjs'
 
 // EGM fon-bazlı rapor GUID'leri (kurucu/portföy/faiz/segment + gider oranı).
 const EGM_FUND_META = '0f1e5d35-f589-496c-86e3-0f1f4166db43' // EGM-05-012
@@ -172,14 +172,32 @@ async function main() {
     if (done % 80 === 0) process.stdout.write('·')
     return d
   })
-  const funds = base.map((f, i) => ({
-    ...f,
-    category: details[i]?.category || f.category,
-    fundSize: details[i]?.fundSize ?? null,
-    investors: details[i]?.investors ?? null,
-  }))
-  const withSize = funds.filter((f) => typeof f.fundSize === 'number').length
-  console.log(` ${withSize}/${funds.length} büyüklük alındı`)
+  // Carry-forward: TEFAS detay bazı fonların büyüklüğünü bugün 0/null döndürebiliyor
+  // (kaynak boşluğu — ör. bir gün Anadolu/MetLife tüm fonları 0 geldi). Önceki
+  // pozitif değeri koru → geçici TEFAS boşluğu bir şirketi SIFIRLAMASIN.
+  const prevTable = await readJsonOr(OUT_TABLE, [])
+  const prevRows = Array.isArray(prevTable) ? prevTable : prevTable?.rows || prevTable?.funds || []
+  const prevByCode = new Map(prevRows.map((r) => [r.code, r]))
+  let carried = 0
+  const funds = base.map((f, i) => {
+    const d = details[i]
+    let fundSize = d?.fundSize ?? null
+    let investors = d?.investors ?? null
+    if (fundSize == null || fundSize <= 0) {
+      const p = prevByCode.get(f.code)
+      if (p && typeof p.fundSize === 'number' && p.fundSize > 0) {
+        fundSize = p.fundSize
+        if (investors == null && typeof p.investors === 'number') investors = p.investors
+        carried++
+      }
+    }
+    return { ...f, category: d?.category || f.category, fundSize, investors }
+  })
+  const withSize = funds.filter((f) => typeof f.fundSize === 'number' && f.fundSize > 0).length
+  console.log(
+    ` ${withSize}/${funds.length} büyüklük` +
+      (carried ? ` (${carried} önceki değerden korundu — TEFAS boşluğu)` : ''),
+  )
 
   // 3) EGM fon meta (kurucu/portföy/faiz/segment) + gider oranı — koda göre birleştir.
   process.stdout.write('→ EGM fon meta + gider oranı (Emakin RPC) ... ')
@@ -196,6 +214,11 @@ async function main() {
         f.faiz = m.faiz
         f.founder = m.founder
         f.portfolioManager = m.portfolioManager
+        // Slug'ı KURUCU (founder) ile YENİDEN eşle — fon UNVANINDAKİ ürün
+        // sözcükleri (KATILIM/ALTIN/DENGELİ…) yanlış eşlemeye yol açıyordu:
+        // ör. "TÜRKİYE HAYAT … KATILIM fonu" → 'katilim' (yanlış). founder temiz
+        // şirket adıdır ve otoriterdir; tracked değilse hiçbir firmaya atfetme.
+        if (m.founder) f.slug = matchCompanyToSlug(m.founder, TRACKED_INSURERS)
         enriched++
       }
       const fg = figk.get(f.code)

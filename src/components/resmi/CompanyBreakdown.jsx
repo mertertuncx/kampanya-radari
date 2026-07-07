@@ -11,7 +11,7 @@ import {
 const METRICS = [
   { id: 'participants', label: 'Katılımcı', fmt: formatCountTR, src: 'EGM' },
   { id: 'oksParticipants', label: 'OKS çalışan', fmt: formatCountTR, src: 'EGM' },
-  { id: 'fundSize', label: 'Fon büyüklüğü', fmt: formatTRYCompact, src: 'TEFAS' },
+  { id: 'voluntaryFund', label: 'Fon büyüklüğü', fmt: formatTRYCompact, src: 'EGM' },
   { id: 'bestR1y', label: 'En iyi 1Y getiri', fmt: formatPercentSigned, src: 'TEFAS' },
 ]
 
@@ -42,7 +42,7 @@ export default function CompanyBreakdown({
   const m = METRICS.find((x) => x.id === metric)
   const max = Math.max(1, ...sorted.map((r) => (Number.isFinite(r[metric]) ? r[metric] : 0)))
   const meta = (r) => {
-    if (metric === 'fundSize') return formatPercentTR(r.share)
+    if (metric === 'voluntaryFund') return formatPercentTR(r.voluntaryShare)
     if (metric === 'participants')
       return r.retirees != null ? `${formatCountTR(r.retirees)} emekli` : ''
     return r.fundCount ? `${r.fundCount} fon` : ''

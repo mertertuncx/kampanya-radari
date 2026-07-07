@@ -32,8 +32,21 @@ describe('parseDateRange', () => {
       endDate: '2026-06-30',
     })
   })
-  it("arşiv aralığı (bitiş < 2025) yok sayılır", () => {
-    expect(parseDateRange('01.01.2024 - 31.12.2024')).toEqual({})
+  it('süresi DOLMUŞ (geçmiş) tarih KORUNUR → expired filtresi arşivler', () => {
+    // Eski davranış bitiş<2025 tarihleri tümden atıyordu → 2022'de biten kampanya
+    // "tarihsiz/Güncel" görünüyordu (kullanıcı bug'ı). Artık geçerli geçmiş tarih tutulur.
+    expect(parseDateRange('Başlangıç ve Bitiş Tarihi: 03.06.2021 - 22.12.2022')).toEqual({
+      startDate: '2021-06-03',
+      endDate: '2022-12-22',
+    })
+    expect(parseDateRange('01.01.2024 - 31.12.2024')).toEqual({
+      startDate: '2024-01-01',
+      endDate: '2024-12-31',
+    })
+  })
+  it('AÇIKÇA hatalı yıl (mis-parse: <2015 / >2035) yok sayılır', () => {
+    expect(parseDateRange('01.01.1999 - 31.12.2003')).toEqual({})
+    expect(parseDateRange('01.01.2050 - 31.12.2099')).toEqual({})
   })
   it('paylaşılan-ay aralığı: "5-30 Haziran 2026"', () => {
     expect(parseDateRange('Kampanya 5-30 Haziran 2026 tarihleri arasında geçerli')).toEqual({

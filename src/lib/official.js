@@ -266,6 +266,11 @@ export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, total
     bySlug.set(slug, cur)
   }
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  // Gönüllü BES fon büyüklüğü toplamı (EGM otoriter) — pazar payı için.
+  const voluntaryTotal = [...bySlug.values()].reduce(
+    (s, c) => s + (Number.isFinite(c.voluntaryFund) ? c.voluntaryFund : 0),
+    0,
+  )
   return [...bySlug.values()]
     .map((c) => ({
       slug: c.slug,
@@ -276,6 +281,12 @@ export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, total
       retirees: num(c.retirees),
       contracts: num(c.contracts),
       voluntaryFund: num(c.voluntaryFund),
+      // Gönüllü BES fon büyüklüğünün sektör payı (EGM otoriter) — "Fon büyüklüğü"
+      // metriği artık bunu kullanır; TEFAS-toplamı per-şirket güvenilir değildi.
+      voluntaryShare:
+        voluntaryTotal > 0 && Number.isFinite(c.voluntaryFund)
+          ? (c.voluntaryFund / voluntaryTotal) * 100
+          : null,
       contributions: num(c.contributions),
       stateContribution: num(c.stateContribution),
       oksParticipants: num(c.oksParticipants),
@@ -283,13 +294,13 @@ export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, total
       oksEmployers: num(c.oksEmployers),
       oksFund: num(c.oksFund),
       oksStateFund: num(c.oksStateFund),
-      // TEFAS
+      // TEFAS (per-fon getiri için; per-şirket fon büyüklüğü artık EGM'den)
       fundSize: num(c.fundSize),
       share: total && typeof c.fundSize === 'number' ? (c.fundSize / total) * 100 : null,
       fundCount: c.fundCount ?? 0,
       bestR1y: num(c.bestR1y),
     }))
-    .sort((a, b) => (b.fundSize ?? -1) - (a.fundSize ?? -1))
+    .sort((a, b) => (b.voluntaryFund ?? -1) - (a.voluntaryFund ?? -1))
 }
 
 /** Bir dönem için en yüksek getiri (null değerler atlanır). Boşsa null. */

@@ -68,7 +68,13 @@ export function parseDateRange(text) {
     }
   }
   if (start && end && start > end) [start, end] = [end, start]
-  if (end && end.slice(0, 4) < '2025') return {} // arşiv tarih
+  // Yalnız AÇIKÇA hatalı yılları (mis-parse) ele; GEÇERLİ geçmiş tarih KORUNUR →
+  // böylece süresi dolmuş kampanya "tarihsiz/Güncel" görünmez, expired filtresiyle
+  // arşive taşınır. (Eski davranış end<2025'i tümden atıyordu → 2022'de biten
+  // kampanya tarihsiz kalıp "Güncel" görünüyordu — kullanıcı bug'ı.)
+  const yr = (d) => (d ? Number(d.slice(0, 4)) : null)
+  const bad = (y) => y != null && (y < 2015 || y > 2035)
+  if (bad(yr(end)) || bad(yr(start))) return {}
   const out = {}
   if (start) out.startDate = start
   if (end) out.endDate = end
