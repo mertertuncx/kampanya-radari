@@ -1,0 +1,83 @@
+/* Şirket özeti tablosu — sade, yüksek kontrast, sayılar sağa hizalı. */
+.insurers {
+  padding-block: var(--space-section-sm, 2.5rem);
+}
+
+.insurers__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.insurers__scroll:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.insurers__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.insurers__table th,
+.insurers__table td {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.insurers__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.insurers__table thead th {
+  background: var(--panel-2);
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.insurers__table tbody th {
+  font-weight: 500;
+  color: var(--text);
+  white-space: normal;
+  min-width: 12rem;
+}
+.insurers__table tbody tr:not([data-active]) {
+  color: var(--text-dim);
+}
+.insurers__table .num {
+  text-align: right;
+}
+
+.insurers__pick {
+  min-width: 2.5rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--accent-bright);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.insurers__pick:hover {
+  background: var(--panel-hi);
+  border-color: var(--accent);
+}
+.insurers__pick:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.insurers__idle {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.insurers__foot {
+  margin: 0.75rem 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  max-width: 90ch;
+}

@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 /* README'nin "Teknoloji" listesi elle yazılıyor; bağımlılık kaldırılınca
    (gsap, @gsap/react, motion — 2026-11) liste geride kaldı. Bu test belgeyi
@@ -61,15 +59,6 @@ export function undeclaredLibraries(text, installed) {
   )
 }
 
-/** All .js/.jsx/.mjs files under src/ (recursive). */
-function sourceFiles(dir = fileURLToPath(new URL('src/', ROOT))) {
-  return readdirSync(dir).flatMap((name) => {
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) return sourceFiles(full)
-    return /\.(jsx?|mjs)$/.test(name) ? [full] : []
-  })
-}
-
 const pkg = JSON.parse(read('package.json'))
 const INSTALLED = new Set([
   ...Object.keys(pkg.dependencies ?? {}),
@@ -104,20 +93,13 @@ describe('undeclaredLibraries', () => {
 })
 
 describe('README "Teknoloji" section matches package.json', () => {
-  it('exists and names the real 3D/motion stack', () => {
+  it('exists and documents the library-free, CSS-only motion', () => {
     expect(TECH).not.toBeNull()
-    expect(TECH).toMatch(/\bthree\.js\b/)
-    expect(TECH).toMatch(/\bLenis\b/)
-    expect(TECH).toMatch(/scroll-driven/)
+    expect(TECH).toMatch(/animasyon kütüphanesi yok/)
+    expect(TECH).not.toMatch(/\bthree\.js\b|\bLenis\b/)
   })
 
   it('names only libraries that are actually installed', () => {
     expect(undeclaredLibraries(TECH, INSTALLED)).toEqual([])
-  })
-
-  it('backs the "Lenis is lazy" claim: src never imports lenis statically', () => {
-    const staticImport = /^\s*import\s[^;]*?from\s+['"]lenis['"]/m
-    const offenders = sourceFiles().filter((file) => staticImport.test(readFileSync(file, 'utf8')))
-    expect(offenders).toEqual([])
   })
 })

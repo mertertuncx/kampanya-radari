@@ -2,22 +2,21 @@
 
 **Türkiye'deki BES (Bireysel Emeklilik Sistemi), hayat sigortası ve sigortacılık
 sadakat kampanyalarını şirket sayfalarından derleyen; bunu EGM, SEDDK ve TEFAS'ın
-RESMÎ sektör verisi ve firmaların sosyal medya nabzıyla zenginleştirip tek bir
-3D komuta panosunda gösteren statik web uygulaması.** Ödüller, katılım koşulları,
+RESMÎ sektör verisi ve firmaların sosyal medya nabzıyla zenginleştirip tek, sade
+bir sayfada gösteren statik web uygulaması.** Ödüller, katılım koşulları,
 son tarihler ve her zaman resmî kaynağa doğrudan bağlantı — yanında şirket başına
 katılımcı/fon büyüklüğü ve emeklilik fonu getirileri.
 
 <p>
   <img alt="React 19" src="https://img.shields.io/badge/React-19-087ea4?logo=react&logoColor=white" />
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
-  <img alt="three.js" src="https://img.shields.io/badge/three.js-3D-000000?logo=threedotjs&logoColor=white" />
   <img alt="Cloudflare Pages" src="https://img.shields.io/badge/Cloudflare%20Pages-deploy-f38020?logo=cloudflare&logoColor=white" />
   <img alt="Lisans" src="https://img.shields.io/badge/Lisans-MIT-1f6f5c" />
 </p>
 
 🔗 **Canlı demo:** https://kampanya.mertertunc.com
 
-![BES ve Hayat Sigortası Evreni — 3D konstelasyon](docs/screenshots/evren.png)
+![Kampanya Radarı — masaüstü](docs/screenshots/desktop.png)
 
 ---
 
@@ -61,15 +60,13 @@ kaynaktan (şirket sayfası, EGM/SEDDK/TEFAS, Instagram) türetilir ve kaynağı
 
 ## Öne çıkan özellikler
 
-- **3D "BES ve Hayat Sigortası Evreni"** (three.js) — sayfanın tepesinde, gerçek
-  bir konstelasyon: her **gezegen bir sigortacı** (sınırları belli daire; çapı =
-  ½·katılımcı + ½·fon büyüklüğü, otoriter EGM/TEFAS verisi), her **uydu bir aktif
-  kampanya** (üzerine gelince kampanya bilgisi). Sosyal nabız, ilgili penceredeki
-  gönderi sayısı kadar **genişleyen ping halkalarıyla** görünür. Sürükle-yörünge +
-  oto-dönüş; gezegene/uyduya tıkla → o firmanın kampanyalarına in.
-- **Obsidian Aurora arayüzü** — sinematik koyu fintech: OKLCH obsidyen palet,
-  irize lila→camgöbeği aksan, full-bleed bento düzen, View Transitions filtre
-  koreografisi, maks mikro-etkileşim (magnetic/cursor-glow/ripple/scramble).
+- **Bilgi önce, sade arayüz** — sayfa açılınca önce gerçek sayılar (aktif kampanya,
+  kampanyalı firma, en yüksek ödül, kategori dağılımı), hemen ardından filtrelenebilir
+  kampanya listesi. Dekoratif 3D/WebGL, aurora, imleç efektleri ve yumuşak-kaydırma
+  kütüphanesi yok; yalnız kısa CSS hover/odak geçişleri (reduced-motion'da kapalı).
+- **Şirketler tablosu** — izlenen her şirket tek satır: aktif kampanya sayısı (tıkla →
+  o şirketin kampanyaları), EGM gönüllü BES fon büyüklüğü ve sektör payı, katılımcı,
+  son 45 gün Instagram gönderisi.
 - **Resmî Sektör Verisi paneli** — EGM/SEDDK/TEFAS'tan:
   - **Kapsam göstergesi:** "resmî N emeklilik şirketinden M'sini izliyoruz" (SVG gauge).
   - **Sektör künyeleri:** toplam katılımcı, toplam fon büyüklüğü (EGM, as-of tarihli).
@@ -87,18 +84,19 @@ kaynaktan (şirket sayfası, EGM/SEDDK/TEFAS, Instagram) türetilir ve kaynağı
   segmenti, şirket ve tür filtreleri, canlı sonuç sayacı; **paylaşılabilir filtre
   linkleri** (`?kat=&firma=&tur=&q=`); **PDF rapor** dışa aktarımı.
 - **RSS + arşiv** — yeni kampanyalar `rss.xml`'de; süresi dolanlar 180 gün arşivde.
-- **Erişilebilir & duyarlı** — semantik HTML, klavye, görünür odak, tüm hareket
-  `prefers-reduced-motion` güvenli (RM'de 3D evren tek statik kare çizer, döngü yok;
-  hero aurora WebGL'i RM'de ve ≤480 px ekranda hiç kurulmaz), 320–1920 px akıcı.
+- **Erişilebilir & duyarlı** — semantik HTML, klavye, görünür odak (yapışkan başlığın
+  altında kalmaz — CSS `scroll-margin`), axe denetimli, 320–1920 px akıcı.
 - **Sıfır arka uç** — tamamen statik SPA; tüm veri derleme zamanında üretilip
   repoya commit edilir ("data-as-code").
 
 ## Ekran görüntüleri
 
-### Hero — Obsidian Aurora
-İrize aurora hero, dev kinetik "aktif kampanya" sayacı ve yalnız gerçek sayılardan KPI şeridi.
+### Masaüstü ve mobil
+Önce gerçek sayılar ve kampanya listesi; şirketler tablosu, sosyal nabız ve resmî veri altta.
 
-![Hero](docs/screenshots/hero.png)
+![Masaüstü](docs/screenshots/desktop.png)
+
+![Mobil](docs/screenshots/mobile.png)
 
 ### Resmî Sektör Verisi
 EGM kapsam gauge'i + sektör künyeleri, gönüllü/OKS karşılaştırması, şirket başına
@@ -128,7 +126,7 @@ Kampanya sayfaları   EGM · SEDDK · TEFAS        Instagram (resmî hesaplar)
        ▼                    ▼                             ▼
 campaigns.generated   official.generated         social.generated.json
       .json           funds(-table).generated
-       └─────────────────────┴────────────── <App/> (React 19 + three.js)
+       └─────────────────────┴────────────── <App/> (React 19)  
 ```
 
 - **Sağlık kapısı:** her çekme script'i "şüpheli koşu" (boş/banlı yanıt, eksik
@@ -213,18 +211,10 @@ cp .env.example .env
 
 - **React 19 + Vite 8** (JSX; TypeScript yok), **düz CSS** + OKLCH tasarım token'ları.
 - Tipografi: **Bricolage Grotesque** (display) + **Inter** (gövde) + **JetBrains Mono**.
-- Tasarım: **"Obsidian Aurora"** sinematik dark-fintech.
-- **3D & hareket:** **three.js** (3D evren konstelasyonu + hero aurora; ayrı lazy
-  chunk), **Lenis** (yumuşak kaydırma; dinamik import — dokunmatikte ve
-  reduced-motion'da hiç inmez), saf **CSS scroll-driven animation** + keyframe/geçişler
-  (hero çıkış scrub'ı, reveal'lar; desteklemeyen tarayıcıda olay-güdümlü JS geri
-  düşüşü) — ayrı bir animasyon kütüphanesi yok; tümü `prefers-reduced-motion` güvenli.
-  3B sahneler (evren + hero aurora) sürekli kare döngüsünü yalnız donanım GPU'da
-  çalıştırır: reduced-motion'da ve yazılım WebGL'de (SwiftShader, WARP "Microsoft
-  Basic Render Driver", llvmpipe/softpipe — `webgl-support.js` kademesi) ilk kareyi
-  (yazılım yolunda evrenin ~2 s'lik intro'su dahil) çizip durur, yalnız
-  etkileşim/boyut/odak değişiminde yeniden çizer; donanım GPU'da davranış aynı.
-  E2E döngü yolunu init-script ile seçer (`tests/e2e/gl-tier.js`; ürün bayrağı yok).
+- Tasarım: sade, yüksek kontrastlı koyu tema; dekorasyon yok, bilgi önce.
+- **Hareket:** animasyon kütüphanesi yok. Yalnız kısa CSS `transition`'lar (hover/odak);
+  `@keyframes` ve View Transitions kullanılmaz; kaydırma tarayıcının kendisidir
+  (`scroll-behavior` + `scroll-margin`). `prefers-reduced-motion`'da geçişler de kapanır.
 - Derleme zamanı çekme: **cheerio**, **pdf-parse**, **curl**/`fetch` (resmî API'ler),
   isteğe bağlı **Playwright** (bot korumalı sayfaların headless render'ı).
 - Test: **Vitest** (birim) + **Playwright** (E2E + axe). **ESLint** (düz yapılandırma).
