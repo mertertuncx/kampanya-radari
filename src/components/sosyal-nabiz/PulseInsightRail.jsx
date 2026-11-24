@@ -1,19 +1,10 @@
-import { useCountUp } from '../../hooks/useCountUp.js'
 
-/** Görünür alana girince 0→hedef sayan dürüst sayaç (reduced-motion'da anında).
- *  Sayaç kopyası aria-hidden; gerçek değer görünmez metin olarak hep DOM'da. */
+/** Gerçek sayı (prefix'li). Saf sunum. */
 function CountValue({ value, prefix = '', className }) {
-  const [ref, shown] = useCountUp(value)
   return (
     <span className={className}>
-      <span ref={ref} aria-hidden="true">
-        {prefix}
-        {shown}
-      </span>
-      <span className="visually-hidden">
-        {prefix}
-        {value}
-      </span>
+      {prefix}
+      {value}
     </span>
   )
 }

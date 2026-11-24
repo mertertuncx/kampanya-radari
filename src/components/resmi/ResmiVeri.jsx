@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { scheduleWhenIdle } from '../../hooks/useIdleFlag.js'
-import { useInView } from '../../hooks/useInView.js'
 import { isRestoredNavigation } from '../app/page-scroll.js'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { computeCoverage } from '../../lib/official.js'
@@ -83,8 +82,7 @@ function ResmiTable() {
 /**
  * "Resmî Sektör Verisi" — EGM BES sektör nabzı + resmî şirket evreni kapsamı +
  * TEFAS emeklilik fonu getirileri. Tamamı resmî kamu verisinden; uydurma yok.
- * Veri yoksa kendini gizler (SosyalNabiz/IntelDeck guard idiomu). Görünür alana
- * girince kademeli belirir (RM'de anında — CSS data-reveal sözleşmesi).
+ * Veri yoksa kendini gizler (SosyalNabiz/IntelDeck guard idiomu).
  * @param {{
  *   sector: object|null,
  *   companies: Array<{name:string,slug?:string|null}>,
@@ -107,7 +105,6 @@ export default function ResmiVeri({
   selectableSlugs,
   onSelectInsurer,
 }) {
-  const [ref, inView] = useInView()
   const bodyRef = useRef(null)
   const prerendered = useIdlePrerender(bodyRef)
   const hasOfficial = Boolean(sector) || companies.length > 0
@@ -123,8 +120,6 @@ export default function ResmiVeri({
       className="resmi"
       id="resmi"
       aria-labelledby="resmi-kicker"
-      ref={ref}
-      data-reveal={inView}
     >
       <div className="container resmi__inner">
         <div className="resmi__kickrow">

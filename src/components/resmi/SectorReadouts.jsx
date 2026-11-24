@@ -1,4 +1,3 @@
-import { useCountUp } from '../../hooks/useCountUp.js'
 import { formatDate } from '../../lib/campaigns.js'
 import {
   formatCountTR,
@@ -7,29 +6,13 @@ import {
 } from '../../lib/official.js'
 
 /**
- * Tek sektör künyesi — sayısalsa görünür alanda 0→değer sayar (tabular, CLS yok;
- * reduced-motion'da anında). `format`, ham sayıyı (count-up sırasında ara değeri)
- * okunur metne çevirir. Yüzde gibi ondalıklı/sayılamayan değerler statik gösterilir.
- * Sayaç kopyası aria-hidden; GERÇEK değer görünmez metin olarak hep DOM'dadır
- * (Masthead/OverviewSummary ile aynı sözleşme — ekran okuyucu, sayfa içi arama
- * ve kopyala "0" ya da ara değer görmez).
+ * Tek sektör künyesi — gerçek sayı, `format` ile okunur metne çevrilir.
  */
-function SectorStat({ value, format, label, sub, tone = 'default', countable = true }) {
+function SectorStat({ value, format, label, sub, tone = 'default' }) {
   const isNum = typeof value === 'number' && Number.isFinite(value)
-  const animate = countable && isNum
-  const [ref, shown] = useCountUp(animate ? Math.round(value) : 0, { durationMs: 900 })
   return (
     <div className="sector-stat" data-tone={tone}>
-      {animate ? (
-        <span className="sector-stat__value tabular">
-          <span ref={ref} aria-hidden="true">
-            {format(shown)}
-          </span>
-          <span className="visually-hidden">{format(value)}</span>
-        </span>
-      ) : (
-        <span className="sector-stat__value tabular">{isNum ? format(value) : '—'}</span>
-      )}
+      <span className="sector-stat__value tabular">{isNum ? format(value) : '—'}</span>
       <span className="sector-stat__label label">{label}</span>
       {sub && <span className="sector-stat__sub mono">{sub}</span>}
     </div>
@@ -68,7 +51,6 @@ export default function SectorReadouts({ sector }) {
       format: (n) => formatPercentTR(n, { signed: true }),
       label: 'aylık büyüme',
       tone: 'teal',
-      countable: false,
     })
 
   if (!stats.length) return null
@@ -89,7 +71,6 @@ export default function SectorReadouts({ sector }) {
             label={s.label}
             sub={s.sub}
             tone={s.tone}
-            countable={s.countable}
           />
         ))}
       </div>

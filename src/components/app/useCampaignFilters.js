@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CATEGORY_LABELS, TYPE_LABELS, filterByType, typesOf } from '../../lib/campaigns.js'
 import { insurerNameBySlug, liveFilterIndex, orderForGrid } from '../../lib/live-model.js'
 import {
@@ -9,7 +10,13 @@ import {
   sanitizeFilterState,
 } from '../../lib/url-state.js'
 import { categoryFacets, insurerFacets, normalizeFilters, resolveType, scopeChain } from './filter-model.js'
-import { withTransition } from './view-transition.js'
+
+/** Ayrık eylem: güncellemeyi SENKRON uygular, `after` (ör. sonuca kaydırma) güncel
+ *  DOM'a göre koşar. Animasyon yok. */
+function applyNow(update, after) {
+  flushSync(update)
+  after?.()
+}
 
 /** Arama yazılırken URL'e en geç bu kadar ms sonra yazılır (her tuşta değil). */
 export const QUERY_URL_DEBOUNCE_MS = 300
@@ -76,7 +83,7 @@ function useDerivedFilters(live, now, index, { filter, query, insurer, type }) {
 /** Mobil token şeridi (arama hariç — input'un kendi "temizle"si var). */
 function useActiveFilters(filter, insurer, type, commit) {
   return useMemo(() => {
-    const remove = (patch) => () => withTransition(() => commit(patch))
+    const remove = (patch) => () => applyNow(() => commit(patch))
     const list = []
     if (filter !== 'all') {
       list.push({ id: 'cat', label: CATEGORY_LABELS[filter] ?? filter, onRemove: remove({ filter: 'all' }) })
@@ -97,11 +104,10 @@ function useActiveFilters(filter, insurer, type, commit) {
  *
  * @param {Array} live  canlı (süresi dolmamış) kampanyalar
  * @param {Date} now
- * @param {{ onScrollToResults: () => void, onRevealResults?: () => ({ finish: () => void } | void),
+ * @param {{ onScrollToResults: () => void, onRevealResults?: () => void,
  *   onAfterReset?: () => void }} callbacks
- *   onRevealResults: "kampanyalarını listele" (kapsam ağı / Resmî / 3B) sonrası —
- *   sonuca kaydırır VE odağı sonuç başlığına taşır; bekleyen taşımayı döndürür
- *   (geçiş güncellemesi beklenirken gelen Tab'ı withTransition ona iletir).
+ *   onRevealResults: "kampanyalarını listele" (şirket tablosu / Resmî) sonrası —
+ *   sonuca kaydırır VE odağı sonuç başlığına taşır.
  */
 /**
  * Tek state nesnesi + `commit`: ayrık eylem önce GÖRÜNENİ sabitler, sonra yamayı
@@ -132,19 +138,17 @@ function useReconcileDrift({ drifted, query, live, index, setState }) {
   }, [drifted, query, live, index, setState])
 }
 
-/** Uygulayıcılar — çip/token/sıfırla/harita geçişli; select ve arama senkron. */
+/** Uygulayıcılar — çip/token/sıfırla/şirket seçimi ve select/arama. */
 function useFilterActions({ commit, setState, nameBySlug, index, onScrollToResults, onRevealResults, onAfterReset }) {
   return useMemo(() => {
     // "Kampanyalarını listele": düğümün vaat ettiği TÜM canlı kampanyalar — diğer
     // filtreler sıfırlanır (aksi hâlde aktif kategori/arama ızgarayı boşaltıyordu).
     const showInsurer = (name) =>
-      withTransition(() => setState({ ...FILTER_DEFAULTS, insurer: name }), onRevealResults ?? onScrollToResults)
+      applyNow(() => setState({ ...FILTER_DEFAULTS, insurer: name }), onRevealResults ?? onScrollToResults)
     return {
-      // Çip = açık eylem → geçiş + sonuca kaydırma.
-      applyFilter: (v) => withTransition(() => commit({ filter: v }), onScrollToResults),
-      // Select değişimi SENKRON (geçiş yok): ok tuşu her adımda change atar; ertelenen
-      // güncelleme kontrollü değeri eskiye döndürüp adım kaybettiriyordu. Kaydırma da
-      // yok (WCAG 3.2.2 — bağlam değişmez).
+      // Çip = açık eylem → sonuca kaydırma.
+      applyFilter: (v) => applyNow(() => commit({ filter: v }), onScrollToResults),
+      // Select değişimi: kaydırma yok (WCAG 3.2.2 — bağlam değişmez).
       applyInsurer: (v) => commit({ insurer: v }),
       applyType: (v) => commit({ type: v }),
       // Yazarken indirgeme YOK (ara tuşta tür düşmesin); duraksayınca useReconcileDrift.
@@ -157,7 +161,7 @@ function useFilterActions({ commit, setState, nameBySlug, index, onScrollToResul
         const resolved = resolveInsurer(name, index.insurers)
         if (resolved !== FILTER_DEFAULTS.insurer) showInsurer(resolved)
       },
-      reset: () => withTransition(() => setState({ ...FILTER_DEFAULTS }), onAfterReset),
+      reset: () => applyNow(() => setState({ ...FILTER_DEFAULTS }), onAfterReset),
     }
   }, [commit, setState, nameBySlug, index, onScrollToResults, onRevealResults, onAfterReset])
 }

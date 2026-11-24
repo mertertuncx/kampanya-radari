@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { useInView } from '../hooks/useInView.js'
 import { partnersOf } from '../lib/partners.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
 import './PartnerStrip.css'
@@ -8,11 +7,10 @@ import './PartnerStrip.css'
  * İş birlikleri — kampanyalarda adı geçen partner firmalar (banka/platform/marka).
  * Küçük, kompakt bir çip şeridi: her çip gerçek bir kampanyaya dayanır ve o
  * kampanyanın kaynağına bağlanır (doğrulanabilir, uydurma yok). Partner yoksa
- * (ör. örnek veri) bölüm hiç çizilmez. Görünür alana girince kademeli belirir.
+ * (ör. örnek veri) bölüm hiç çizilmez.
  * @param {{ campaigns: Array }} props
  */
 export default function PartnerStrip({ campaigns }) {
-  const [ref, inView] = useInView()
   const partners = useMemo(() => partnersOf(campaigns), [campaigns])
   if (partners.length === 0) return null
 
@@ -20,8 +18,6 @@ export default function PartnerStrip({ campaigns }) {
     <section
       className="partners"
       aria-labelledby="partners-title"
-      ref={ref}
-      data-reveal={inView}
     >
       <div className="container partners__inner">
         <header className="partners__head">

@@ -1,21 +1,18 @@
-import { useInView } from '../../hooks/useInView.js'
 import { withPossessiveAccusative } from '../../lib/tr-suffix.js'
 
 /**
  * Kapsam göstergesi — "resmî N şirketten M'sini izliyoruz" yarım-halka gauge.
  * Elde-yazılmış SVG arc (d3 yok); aurora gradient stroke. SVG aria-hidden,
- * gerçek değerler metin → ekran okuyucu için tam erişilebilir. Görünür alana
- * girince dolar; reduced-motion'da anında son hâl (CSS geçişi RM'de kapalı).
+ * gerçek değerler metin → ekran okuyucu için tam erişilebilir. 
  * @param {{coverage:{officialCount:number,matchedCount:number,matchedPct:number}}} props
  */
 export default function CoverageGauge({ coverage }) {
-  const [ref, inView] = useInView()
   const { officialCount, matchedCount, matchedPct } = coverage
-  // Yarım daire yay (pathLength=100 → yüzde dasharray). inView'da pct kadar dolar.
-  const offset = inView ? 100 - matchedPct : 100
+  // Yarım daire yay (pathLength=100 → yüzde dasharray), pct kadar dolu.
+  const offset = 100 - matchedPct
 
   return (
-    <div className="cov-gauge" ref={ref} data-reveal={inView}>
+    <div className="cov-gauge">
       <div className="cov-gauge__viz">
         <svg
           className="cov-gauge__svg"

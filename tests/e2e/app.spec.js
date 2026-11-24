@@ -182,12 +182,13 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     await expect(input).toBeFocused()
   })
 
-  test('reduced-motion: kartlar anında görünür (reveal bekletmez)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+  test('hareket: kartlarda ve bölümlerde çalışan animasyon yok', async ({ page }) => {
     await page.goto('/')
     const cards = page.locator('article.card')
     expect(await cards.count()).toBeGreaterThan(0)
-    await expect(page.locator('article.card[data-reveal="false"]')).toHaveCount(0)
+    await expect(cards.first()).toBeVisible()
+    const running = await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length)
+    expect(running).toBe(0)
   })
 
   test('arşiv defteri: varsa açılır ve satırları listeler', async ({ page }) => {
@@ -228,14 +229,9 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
 
   test('atlama bağlantısı (yumuşak kaydırma açık): ızgara yapışkan kromun HEMEN altına iner', async ({
     page,
-    isMobile,
   }) => {
     await page.addInitScript(trackFontCss)
     await page.goto('/')
-    // İnce işaretçide Lenis (dinamik chunk) yüklenir; dokunmatikte native yol ölçülür.
-    if (!isMobile) {
-      await page.waitForFunction(() => document.documentElement.classList.contains('lenis'))
-    }
     // Üstteki bölümler ilk görünür olduklarında (tembel görsel/3D, font takası) boy
     // değiştirir; kaydırma SIRASINDAKI bu kayma ayrı bir konu → sayfa bir kez gezilir,
     // font takası ve ızgaranın konumu oturana dek beklenir (hedef oturmuş yerleşimden).
@@ -244,11 +240,9 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     await page.evaluate(docTopStable, { id: 'kampanyalar', frames: STABLE_FRAMES })
     await page.keyboard.press('Tab')
     await page.getByRole('link', { name: 'Kampanya listesine atla' }).press('Enter')
-    // Odak, kaydırma DURDUKTAN sonra başlığa taşınır. Yükte (SwiftShader, 6 işçi)
-    // ~5.6k px'lik Lenis inişi 2.7–4.8 s sürdü ve uygulamanın kendi tavanı 5 s
-    // (page-scroll.js SMOOTH_SETTLE_MAX_MS) → varsayılan 5 s'lik bekleme onunla yarışıyordu.
+    // Odak hemen başlığa taşınır (preventScroll); kaydırma tarayıcının kendisidir.
     await expect(page.locator('#kampanyalar-baslik')).toBeFocused({ timeout: FOCUS_AFTER_GLIDE_TIMEOUT_MS })
-    // Tavan dolup odak iniş bitmeden taşındıysa ölçüm inişin SONUNDA yapılır.
+    // Ölçüm yumuşak inişin SONUNDA yapılır.
     await page.evaluate(scrollAtRest, STABLE_FRAMES)
     const m = await page.evaluate(() => {
       const bar = document.getElementById('filtreler')
@@ -260,10 +254,8 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
         stickyTop: parseFloat(getComputedStyle(bar).top),
       }
     })
-    // Çubuk YAPIŞIK (kendi sticky top'unda) ve ızgara HEMEN altında (sticky-chrome.js
-    // bandTopBelowChrome). Eski 16px nefes çubuğu yapışmadan önce durdurup boşluğu
-    // başlık ile çubuk ARASINA koyuyordu; eski CSS scroll-margin'i de Lenis yolunda
-    // ~140px fazladan pay ekliyordu.
+    // Çubuk YAPIŞIK (kendi sticky top'unda) ve ızgara HEMEN altında: base.css
+    // `#filtreler ~ #kampanyalar` scroll-margin-top = başlık + çubuk (nefes payı yok).
     expect(Math.abs(m.gridTop - m.toolbarBottom)).toBeLessThanOrEqual(4)
     expect(Math.abs(m.toolbarTop - m.stickyTop)).toBeLessThanOrEqual(2)
   })
@@ -358,14 +350,14 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     })
   })
 
-  test('kapsam düğümü "kampanyalarını listele": diğer filtreler sıfırlanır, odak sonuca geçer', async ({
+  test('şirket tablosu "kampanyalarını listele": diğer filtreler sıfırlanır, odak sonuca geçer', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     // Izgarayı boşaltan bir arama aktifken bile düğüm vaat ettiği kampanyaları listeler
     await page.goto('/?q=boylebirkampanyayok')
     await expect(page.locator('article.card')).toHaveCount(0)
-    const node = page.locator('button.node').first()
+    const node = page.locator('button.insurers__pick').first()
     const advertised = Number((await node.getAttribute('aria-label')).match(/(\d+)\s+(?:aktif\s+)?kampanya/)[1])
     await node.click()
     await expect(page.locator('#kampanyalar-baslik')).toBeFocused({ timeout: FOCUS_AFTER_GLIDE_TIMEOUT_MS })

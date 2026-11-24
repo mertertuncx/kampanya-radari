@@ -4,8 +4,6 @@ import { bentoSpans } from '../lib/bento.js'
 import { isRestoredNavigation } from './app/page-scroll.js'
 import CampaignCard from './CampaignCard.jsx'
 import EmptyState from './EmptyState.jsx'
-import Magnetic from '../motion/Magnetic.jsx'
-import Ripple from '../motion/Ripple.jsx'
 import './CampaignGrid.css'
 
 // Daraltılmış ızgarada gösterilen kart sayısı. 10 = bento ritminin TAM satırında
@@ -35,8 +33,6 @@ function statusText(total, shown) {
 function MoreToggle({ expanded, hidden, onToggle }) {
   return (
     <div className="campaign-grid__more">
-      <Magnetic strength={0.4}>
-        <Ripple>
           <button
             type="button"
             className="campaign-grid__more-btn"
@@ -48,8 +44,6 @@ function MoreToggle({ expanded, hidden, onToggle }) {
               {expanded ? '↑' : '↓'}
             </span>
           </button>
-        </Ripple>
-      </Magnetic>
     </div>
   )
 }
@@ -97,7 +91,6 @@ export default function CampaignGrid({ campaigns, now, onReset, hasFilters }) {
               <CampaignCard
                 key={c.id}
                 campaign={c}
-                index={i}
                 now={now}
                 featured={i === 0}
                 span={spans[i]}

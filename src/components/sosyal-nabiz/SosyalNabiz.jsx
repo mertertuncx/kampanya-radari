@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { formatDate } from '../../lib/campaigns.js'
 import { freshnessOf } from '../../lib/live-model.js'
-import { useInView } from '../../hooks/useInView.js'
 import {
   insurerMapFrom,
   socialAnchorMs,
@@ -58,7 +57,6 @@ function PulseMeta({ accountCount, generatedAt, freshness }) {
  * @param {{accounts:Array, meta?:object}} props
  */
 export default function SosyalNabiz({ accounts = [], meta }) {
-  const [ref, inView] = useInView()
   // Pencere ZİYARET anına değil verinin DERLEME anına sabitlenir: gönderiler
   // build'de çekilir; ziyaret anına göre kayan 45 günlük pencere birkaç hafta
   // sonra bölümü tamamen boşaltıyordu. Derleme anı yoksa mount anı kullanılır.
@@ -139,8 +137,6 @@ export default function SosyalNabiz({ accounts = [], meta }) {
       className="pulse"
       id="nabiz"
       aria-labelledby="pulse-kicker"
-      ref={ref}
-      data-reveal={inView}
     >
       <div className="container pulse__inner">
         <div className="pulse__kickrow">

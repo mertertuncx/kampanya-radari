@@ -9,7 +9,6 @@ import {
 import { getStatus } from '../lib/card-status.js'
 import { bankChannelOf } from '../lib/channels.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
-import { useInView } from '../hooks/useInView.js'
 import InsurerBadge from './InsurerBadge.jsx'
 import './CampaignCard.css'
 
@@ -43,7 +42,6 @@ function participationDates({ startDate, endDate }) {
  */
 export default function CampaignCard({
   campaign,
-  index = 0,
   featured = false,
   span = 'normal',
   now = new Date(),
@@ -67,41 +65,15 @@ export default function CampaignCard({
   const undated = !campaign.startDate && !campaign.endDate
   const channel = bankChannelOf(campaign)
   const sourceHref = safeHttpUrl(campaign.sourceUrl)
-  // Reveal'ı kart görünüme GİRMEDEN ~%20 önce tetikle (pozitif alt rootMargin)
-  // → scroll'da kart, ulaşılmadan dolmuş olur (eski -%12 görünüme girdikten SONRA
-  // tetikliyordu, geç hissettiriyordu).
-  const [ref, inView] = useInView('0px 0px 20% 0px')
-  const indexLabel = String(index + 1).padStart(2, '0')
-
-  // Cursor-takipli aurora spotlight — imleç konumunu CSS değişkenine yazar
-  // (state YOK → re-render yok; transform YOK → viewTransitionName/FLIP güvenli).
-  const onPointer = (e) => {
-    const el = e.currentTarget
-    const r = el.getBoundingClientRect()
-    el.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`)
-    el.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`)
-  }
 
   return (
     <article
-      ref={ref}
-      onPointerMove={onPointer}
       className="card"
       data-category={campaign.category}
       data-featured={featured}
       data-span={span === 'wide' || span === 'full' ? span : undefined}
       data-tone={status.tone}
-      data-reveal={inView}
-      /* Stagger SATIR-bazlı (index%3) — fold-altı kartlar tetiklendikten sonra
-         en çok 2×stagger (~140ms) bekler, eski min(index,11)=770ms gecikme yerine;
-         scroll'da kart geç dolmaz. 3 sütunda satır cascade'i birebir hizalı.
-         viewTransitionName: filtre koreografisinde kart yeni konumuna morph olur. */
-      style={{ '--i': index % 3, viewTransitionName: `c-${campaign.id}` }}
     >
-      <span className="card__id mono" aria-hidden="true">
-        {indexLabel}
-      </span>
-
       <h3 className="card__title">{heading}</h3>
 
       <header className="card__head">

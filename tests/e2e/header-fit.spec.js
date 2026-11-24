@@ -99,28 +99,3 @@ test.describe('başlık satırı sığması', () => {
     await expect(page.getByRole('link', { name: /^Kampanya Radarı/ })).toBeVisible()
   })
 })
-
-// Giriş animasyonu son karesini TUTMAMALI: `both` + `to {opacity:1}` izlemedeki
-// düğümlerin 0.72 opaklığını ve hover kalkışını süresiz eziyordu.
-test.describe('kapsam ağı: reveal bitince gerçek stil', () => {
-  test('izlemedeki düğüm söner, animasyon kalmaz, hover kalkışı çalışır', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'hover yalnız masaüstünde')
-    await page.goto('/')
-    const coverage = page.locator('.coverage')
-    await coverage.scrollIntoViewIfNeeded()
-    await expect(coverage).toHaveAttribute('data-reveal', 'true')
-    const idle = page.locator('.coverage .node:not([data-active])').first()
-    await expect
-      .poll(() => idle.evaluate((n) => n.getAnimations().length))
-      .toBe(0)
-    expect(Number(await idle.evaluate((n) => getComputedStyle(n).opacity))).toBeCloseTo(0.72, 2)
-    const active = page.locator('.coverage button.node').first()
-    await active.hover()
-    await expect
-      .poll(() => active.evaluate((n) => new DOMMatrixReadOnly(getComputedStyle(n).transform).m42))
-      .toBeCloseTo(-2, 1)
-  })
-})

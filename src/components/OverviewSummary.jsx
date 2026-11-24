@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { useCountUp } from '../hooks/useCountUp.js'
-import { useInView } from '../hooks/useInView.js'
 import { TYPE_LABELS, formatDate } from '../lib/campaigns.js'
 import { canCountRecentStarts, freshnessOf } from '../lib/live-model.js'
 import { generatedAt as PAYLOAD_GENERATED_AT } from '../data/campaigns.js'
@@ -51,19 +49,11 @@ function emphasize(text, names) {
   return parts
 }
 
-// Tek künye — görünür alana girince 0→değer sayar (tabular, CLS yok;
-// reduced-motion'da anında). Saf sunum (useCountUp gerçek değere oturur).
-// Sayaç kopyası aria-hidden; gerçek değer görünmez metin olarak hep DOM'da.
+// Tek künye — gerçek sayı (tabular). Saf sunum.
 function CountFact({ value, label, kind }) {
-  const [ref, shown] = useCountUp(value, { durationMs: 760 })
   return (
     <li className="ai-overview__fact" data-kind={kind}>
-      <strong className="tabular">
-        <span ref={ref} aria-hidden="true">
-          {shown}
-        </span>
-        <span className="visually-hidden">{value}</span>
-      </strong>
+      <strong className="tabular">{value}</strong>
       <span className="ai-overview__fact-label">{label}</span>
     </li>
   )
@@ -128,7 +118,6 @@ export default function OverviewSummary({
   freshness = null,
   generatedAt = PAYLOAD_GENERATED_AT,
 }) {
-  const [ref, inView] = useInView()
   const [mountedAt] = useState(() => new Date())
   if (!text && !facts) return null
   const fresh = freshness ?? freshnessOf(generatedAt, mountedAt)
@@ -140,8 +129,6 @@ export default function OverviewSummary({
     <section
       className="ai-overview"
       aria-labelledby="ai-overview-eyebrow"
-      ref={ref}
-      data-reveal={inView}
     >
       <div className="container">
         <div className="ai-overview__panel">

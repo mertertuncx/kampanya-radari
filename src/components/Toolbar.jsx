@@ -1,5 +1,3 @@
-import Magnetic from '../motion/Magnetic.jsx'
-import Ripple from '../motion/Ripple.jsx'
 import { useFilterPanel } from './app/useFilterPanel.js'
 import './Toolbar.css'
 import './Toolbar.compact.css'
@@ -61,8 +59,8 @@ function CategorySeg({ categories, filter, onFilter }) {
   return (
     <div className="seg" role="group" aria-label="Kategori filtresi">
       {categories.map((c) => (
-        <Ripple key={c.id}>
           <button
+            key={c.id}
             type="button"
             className="seg__chip"
             data-id={c.id}
@@ -75,7 +73,6 @@ function CategorySeg({ categories, filter, onFilter }) {
             <span className="seg__chip-label">{c.label}</span>
             <span className="seg__count tabular">{c.count}</span>
           </button>
-        </Ripple>
       ))}
     </div>
   )
@@ -234,25 +231,17 @@ export default function Toolbar({
         {/* Sıfır sonuçta kurtarma tetiği — grid'in altındaki EmptyState'i
             beklemeden, sayacın hemen yanında */}
         {resultCount === 0 && (activeCount > 0 || query) && (
-          <Magnetic strength={0.4}>
-            <Ripple>
               <button type="button" className="toolbar__clear toolbar__reset" onClick={onReset}>
                 filtreleri sıfırla
               </button>
-            </Ripple>
-          </Magnetic>
         )}
 
-        <Magnetic strength={0.4}>
-          <Ripple>
             {/* Erişilebilir ad görünür metni İÇERİR (WCAG 2.5.3 label-in-name) */}
             <button type="button" className="toolbar__export" onClick={onExport}>
               <DownloadIcon />
               PDF rapor
               <span className="visually-hidden"> — tam sektör raporunu yazdır ya da PDF olarak kaydet</span>
             </button>
-          </Ripple>
-        </Magnetic>
       </div>
     </section>
   )

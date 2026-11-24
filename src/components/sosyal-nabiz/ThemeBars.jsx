@@ -1,7 +1,5 @@
 /**
- * Tema dağılımı veri-görseli (Graft: Dir C/B) — IntelDeck `.bar` grameri.
- * İlk N tema, @property --pct ile çizilen yatay bar; lider bar sweep-senkron
- * parlar (imza hareket). Bölüm `data-reveal` çizimi tetikler (CSS, §8).
+ * Tema dağılımı — ilk N tema, payına göre genişleyen düz yatay bar (--pct-to).
  * @param {{themes:Array<{theme,count,pct}>, totalUnique:number}} props
  */
 export default function ThemeBars({ themes, totalUnique }) {

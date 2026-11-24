@@ -1,17 +1,35 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
-import { useMotion } from '../../motion/motion-context.js'
 import { focusBeforeAlert, restoreFocusFromAlert } from './alert-focus.js'
 import { printReportLoadFailures, subscribeLoadState } from './print-loader.js'
 import './print-pending.css'
 
+const OVERLAY_VAR = '--bottom-overlay-h'
+
 /**
- * Uyarının ref'i: alttaki katman ölçümü (bottomOverlayRef) + odak geri dönüşü.
+ * Alttaki sabit uyarının yüksekliğini html'e yazar (--bottom-overlay-h): base.css
+ * bunu `scroll-padding-bottom` ve belge sonu payı olarak kullanır, böylece
+ * tarayıcının kendi odak kaydırması uyarının arkasında kalmaz. Temizlik döner.
+ */
+function measureBottomOverlay(node) {
+  const root = document.documentElement
+  const write = () => root.style.setProperty(OVERLAY_VAR, `${Math.ceil(node.getBoundingClientRect().height)}px`)
+  write()
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(write)
+  ro?.observe(node)
+  return () => {
+    ro?.disconnect()
+    root.style.removeProperty(OVERLAY_VAR)
+  }
+}
+
+/**
+ * Uyarının ref'i: alttaki katman ölçümü + odak geri dönüşü.
  * Bağlanırken o anki odak saklanır; kapanırken odak uyarının İÇİNDEYSE "PDF rapor"
  * tetiğine (yoksa saklanan öğeye) taşınır — Kapat düğmesi DOM'dan kalkınca odak
  * <body>'ye düşmesin. Uyarı kendiliğinden kalkarsa (yeniden deneme başardı) ref
  * temizliği aynı geri dönüşü dener (odak hâlâ içerideyse).
  */
-function useAlertFocusReturn(bottomOverlayRef) {
+function useAlertFocusReturn() {
   const nodeRef = useRef(null)
   const priorRef = useRef(null)
   const attach = useCallback(
@@ -19,14 +37,14 @@ function useAlertFocusReturn(bottomOverlayRef) {
       if (!node) return undefined
       nodeRef.current = node
       priorRef.current = focusBeforeAlert(node)
-      const release = bottomOverlayRef(node)
+      const release = measureBottomOverlay(node)
       return () => {
         restoreFocusFromAlert(node, priorRef.current)
         nodeRef.current = null
-        release?.()
+        release()
       }
     },
-    [bottomOverlayRef],
+    [],
   )
   const restore = useCallback(() => restoreFocusFromAlert(nodeRef.current, priorRef.current), [])
   return { attach, restore }
@@ -51,8 +69,7 @@ export default function PrintPending() {
   )
   // Kapatılan uyarı, YENİ bir başarısızlık gelene kadar kapalı kalır.
   const [dismissedAt, setDismissedAt] = useState(0)
-  const { bottomOverlayRef } = useMotion()
-  const { attach: attachAlert, restore: restoreFocus } = useAlertFocusReturn(bottomOverlayRef)
+  const { attach: attachAlert, restore: restoreFocus } = useAlertFocusReturn()
   const failed = failures > 0
   const dismiss = () => {
     restoreFocus() // uyarı henüz DOM'dayken: odak içerideyse dışarı taşınır
@@ -84,10 +101,8 @@ export default function PrintPending() {
         )}
       </div>
       {failed && failures > dismissedAt ? (
-        // data-bottom-overlay + bottomOverlayRef (MotionProvider): uyarı bağlandığı
-        // commit'te ve boyu değiştikçe örtüsü ölçülür (--bottom-overlay-h → belge
-        // sonu payı) ve ZATEN odakta olan öğe (Enter'a basılan "PDF rapor") uyarının
-        // arkasında kaldıysa üstüne kaydırılır; sonraki odaklar focusin'le düzeltilir.
+        // Uyarı bağlandığı commit'te ve boyu değiştikçe ölçülür (--bottom-overlay-h →
+        // scroll-padding-bottom + belge sonu payı).
         <div
           ref={attachAlert}
           className="print-alert"
