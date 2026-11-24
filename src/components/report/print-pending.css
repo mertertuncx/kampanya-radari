@@ -24,13 +24,6 @@
   border-left: 3px solid var(--amber);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
-  animation: print-alert-in var(--dur) var(--ease) both;
-}
-@keyframes print-alert-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 .print-alert__text {
   flex: 1 1 16rem;
@@ -83,11 +76,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .print-alert {
-    animation: none;
-  }
-}
 
 /* ── Baskı notu (chunk yoksa raporun yerine basılır) ── */
 @media print {
@@ -120,10 +108,8 @@
 
 /* Uyarı açıkken sayfanın EN ALTINDAKİ odaklanabilir öğeler (altbilgi bağlantıları)
    uyarının arkasında kalmasın: belge sonuna uyarının ÖLÇÜLEN örtüsü + nefes kadar
-   kaydırma payı eklenir (MotionProvider --bottom-overlay-h'yi yazar; revealFocused
-   odağı uyarının üstüne taşır, bu pay oraya kaydırılabilmesini sağlar). Kapatınca
-   :has() düşer → pay kalkar. body::after KULLANILMAZ: o base.css'teki sabit grain
-   katmanıdır (position:fixed miras alınır, pay oluşmaz ve katman kırpılırdı). */
+   pay eklenir (PrintPending --bottom-overlay-h'yi yazar; html scroll-padding-bottom
+   tarayıcının odak kaydırmasını uyarının üstünde tutar). Kapatınca :has() düşer. */
 @media screen {
   body:has(.print-alert) {
     padding-block-end: calc(var(--bottom-overlay-h) + var(--sticky-gap));

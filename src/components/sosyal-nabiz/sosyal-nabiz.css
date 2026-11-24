@@ -1,20 +1,8 @@
 /* ============================================================
-   SOSYAL NABIZ — "Canlı Sinyal Akışı + Piyasa Brifingi"
-   OBSIDIAN AURORA showpiece: tam-genişlik aurora-tintli bant,
-   editöryel dev başlık, hero brifing şeridi, cam (glass) kartlar.
-   Üstte AI piyasa brifingi (tema barı + içgörü rayı + sentez),
-   altında firmalar-arası önem-sıralı görsel akış. Ton aksanı POST
-   düzeyinde; renk SEMANTİK (süs renk yok) — %65 bilgilendirici NÖTR
-   kalır, yalnız anlam taşıyan sinyaller parlar.
-
-   SÖZLEŞME: reveal yalnız CSS (`.pulse[data-reveal]`) ile sürülür;
-   tema barı çizimi @property --pct + lider barda TEK --flash parlaması.
-   SONSUZ döngü YOK: canlı nokta ve lider-bar parlaması yalnız bölüm görünür
-   alana girince oynar ve ≤5 sn içinde biter (WCAG 2.2.2 — duraklatma denetimi
-   gerektirmez; ekran dışında ana iş parçacığı boşta kalır). Eskiden 2.4 sn'lik
-   yanıp sönme ve 7 sn'lik --flash (box-shadow → her karede stil hesabı)
-   sayfa açık kaldıkça çalışıyordu.
-   Hareket reduced-motion'da global blanket + yerel gate ile susar.
+   SOSYAL NABIZ — Instagram akışı + AI piyasa brifingi.
+   Üstte brifing (tema barları + içgörü rayı + sentez), altında
+   firmalar-arası önem-sıralı kart akışı. Renk SEMANTİK; animasyon
+   yok, yalnız kısa hover geçişleri (reduced-motion'da kapalı).
    Kart stilleri: pulse-card.css (PulseCard.jsx).
    ============================================================ */
 
@@ -25,39 +13,8 @@
   isolation: isolate;
   border-block: 1px solid var(--hairline);
   padding-block: var(--space-section);
-  background:
-    radial-gradient(
-      120% 80% at 84% -10%,
-      color-mix(in oklch, var(--accent) 7%, transparent) 0%,
-      transparent 52%
-    ),
-    radial-gradient(
-      100% 70% at 8% 110%,
-      color-mix(in oklch, var(--accent-2) 6%, transparent) 0%,
-      transparent 55%
-    ),
-    linear-gradient(180deg, var(--bg-deep) 0%, oklch(10% 0.015 286) 100%);
+  background: var(--bg);
 }
-/* Atmosfer — bandın arkasında yumuşak aurora ışıma (compositor-dostu) */
-.pulse::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      60% 50% at 78% 6%,
-      color-mix(in oklch, var(--accent) 10%, transparent) 0%,
-      transparent 60%
-    );
-  opacity: 0;
-  transition: opacity var(--dur-slow) var(--ease);
-}
-.pulse[data-reveal='true']::before {
-  opacity: 1;
-}
-
 .pulse__inner {
   display: grid;
   gap: clamp(1.8rem, 1.2rem + 2.4vw, 3rem);
@@ -81,7 +38,7 @@
   content: '';
   width: 1.9rem;
   height: 1px;
-  background: linear-gradient(90deg, var(--accent), transparent);
+  background: var(--accent);
 }
 /* Canlı pill — camgöbeği nabız noktası + cam hap (toolbar komut-bar dili) */
 .pulse__meta {
@@ -103,9 +60,6 @@
   font-size: 0.7em;
   line-height: 1;
   text-shadow: 0 0 8px color-mix(in oklch, var(--accent-2) 60%, transparent);
-}
-.pulse[data-reveal='true'] .pulse__meta:not([data-tone='stale']) .pulse__meta-dot {
-  animation: pulse-meta-blink 2.4s var(--ease) 2;
 }
 /* Bayat görüntü: "canlı" iddiası yok — amber, içi boş, durağan nokta (başlıktaki
    bayat-veri çipiyle aynı dil). */
@@ -130,15 +84,6 @@
 .pulse__stale-note strong {
   color: var(--amber);
   font-weight: 500;
-}
-@keyframes pulse-meta-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
 }
 .pulse__foot {
   font-size: var(--text-xs);
@@ -243,11 +188,9 @@
 .theme-bar__fill {
   display: block;
   height: 100%;
-  width: calc(var(--pct, 0) * 1%);
+  width: calc(var(--pct-to, 0) * 1%);
   border-radius: 99px;
-  /* Aurora gradient dolgu — lila→camgöbeği imza */
-  background: var(--aurora);
-  box-shadow: 0 0 12px -3px oklch(82% 0.13 250 / 0.55);
+  background: var(--accent);
 }
 .theme-bar__count {
   font-size: var(--text-sm);
@@ -255,7 +198,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* Lider tema — ölçek/parlaklık kontrastı + sweep parlama (renk değil, yoğunluk) */
+/* Lider tema — kalın ad + parlak dolgu (boyut farkı yok) */
 .theme-bar:first-child .theme-bar__name {
   color: var(--text);
   font-weight: 700;
@@ -263,10 +206,7 @@
 /* Lider bar ARTIK diğerleriyle aynı yükseklikte (kullanıcı: "barlar hep eşit").
    Vurgu yalnız isim kalınlığı + fill parlaması ile; boyut farkı YOK. */
 .theme-bar:first-child .theme-bar__fill {
-  background: var(--aurora);
-  box-shadow:
-    0 0 calc(12px + var(--flash, 0) * 20px) -3px var(--accent-bright),
-    0 0 calc(6px + var(--flash, 0) * 10px) -2px var(--accent-2);
+  background: var(--accent-bright);
 }
 .theme-bars__more {
   font-size: var(--text-xs);
@@ -306,17 +246,8 @@
     box-shadow var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease-spring);
 }
-/* Üst kenarda ince aksan dudak — hap'ı "yaşatan" iç ışık */
-.pulse-stat::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent-soft), transparent);
-  opacity: 0.5;
-}
+
 .pulse-stat:hover {
-  transform: translateY(-2px);
   border-color: var(--hairline-bright);
   box-shadow: var(--shadow-2);
 }
@@ -374,7 +305,6 @@
   width: 4px;
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   background: var(--aurora);
-  box-shadow: 0 0 16px -2px var(--accent-soft);
 }
 .pulse-synth__label {
   color: var(--accent-bright);
@@ -444,7 +374,7 @@
   background: var(--accent-wash);
   border-color: var(--accent);
   color: var(--accent-bright);
-  box-shadow: 0 0 0 1px var(--accent-wash), var(--glow-accent);
+  box-shadow: 0 0 0 1px var(--accent-wash);
 }
 .pulse__chip:active {
   scale: 0.96;
@@ -598,60 +528,6 @@
   transform: translateY(2px);
 }
 
-/* ===== Reveal & imza hareketi (yalnız CSS — data-reveal sözleşmesi) ===== */
-.pulse[data-reveal='false'] .pulse-card {
-  opacity: 0;
-  transform: translateY(16px);
-  filter: blur(2px);
-}
-.pulse[data-reveal='true'] .pulse-card {
-  animation: pulse-card-enter var(--dur-slow) var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
-}
-@keyframes pulse-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-
-/* Tema barı çizimi (@property --pct) + lider barda çizimden hemen sonra TEK
-   --flash parlaması (sonsuz 7 sn döngü yerine; bkz. dosya başı sözleşme). */
-.pulse[data-reveal='false'] .theme-bar__fill {
-  --pct: 0;
-}
-.pulse[data-reveal='true'] .theme-bar__fill {
-  animation: pulse-bar-draw var(--dur-slow) var(--ease) 0.15s both;
-}
-.pulse[data-reveal='true'] .theme-bar:first-child .theme-bar__fill {
-  animation:
-    pulse-bar-draw var(--dur-slow) var(--ease) 0.15s both,
-    theme-flash var(--dur-count) var(--ease-out-expo) calc(0.15s + var(--dur-slow)) 1 both;
-}
-@keyframes pulse-bar-draw {
-  from {
-    --pct: 0;
-  }
-  to {
-    --pct: var(--pct-to, 0);
-  }
-}
-@keyframes theme-flash {
-  0%,
-  100% {
-    --flash: 0;
-  }
-  30% {
-    --flash: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pulse__more-arrow,
   .pulse-stat {
@@ -659,8 +535,5 @@
   }
   .pulse-stat:hover {
     transform: none;
-  }
-  .pulse::before {
-    transition: none;
   }
 }

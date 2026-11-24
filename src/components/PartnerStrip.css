@@ -105,7 +105,6 @@
   cursor: pointer;
 }
 .partner[href]:hover {
-  transform: translateY(-2px);
   background: var(--panel-hi);
   border-color: var(--line-bright);
   box-shadow: var(--shadow-2);
@@ -125,25 +124,3 @@
 }
 
 /* ===== Reveal — kademeli belirme (RM'de anında) ===== */
-.partners[data-reveal='false'] .partner {
-  opacity: 0;
-  transform: translateY(8px);
-}
-.partners[data-reveal='true'] .partner {
-  /* Tek gecikme — çipler birlikte belirir (stagger ana ızgaraya ayrılır).
-     Dolgu `backwards`: gecikmede gizli başlar, bitince son kare TUTULMAZ — `both`
-     transform'u tutup :hover kalkışını ezer ve bölümde scroll anchoring'i kapatırdı
-     (bkz. resmi.css reveal notu). */
-  animation: partner-rise var(--dur) var(--ease-out-expo) backwards;
-  animation-delay: 60ms;
-}
-@keyframes partner-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}

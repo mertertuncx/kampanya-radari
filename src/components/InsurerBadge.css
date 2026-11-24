@@ -20,7 +20,6 @@
   color: oklch(86% 0.13 var(--h));
   background: oklch(27% 0.06 var(--h));
   border: 1px solid oklch(52% 0.1 var(--h) / 0.45);
-  box-shadow: 0 0 16px -8px oklch(72% 0.16 var(--h) / 0.7);
 }
 
 /* Logo varyantı — açık "logo tile": logolar koyu zemine gömülmez */

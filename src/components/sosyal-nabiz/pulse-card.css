@@ -60,7 +60,6 @@
 }
 .pulse-card:hover,
 .pulse-card:focus-within {
-  transform: translateY(-5px);
   border-color: var(--sig);
   box-shadow:
     0 22px 52px -20px oklch(0% 0 0 / 0.8),
@@ -75,11 +74,9 @@
     aspect-ratio: 16 / 10;
   }
 }
-/* Spotlight: öne çıkan kart aurora-tintli iç ışıma kazanır */
+/* Spotlight: öne çıkan kart yükseltilmiş yüzey */
 .pulse-card[data-featured='true'] {
-  background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in oklch, var(--accent) 7%, transparent), transparent 55%),
-    oklch(15% 0.018 287 / 0.74);
+  background: var(--panel);
   box-shadow: var(--shadow-2);
 }
 
@@ -115,19 +112,6 @@
 .pulse-card:hover .pulse-card__img {
   transform: scale(1.05);
 }
-.pulse-card__ph {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-.pulse-card__ph-mono {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  letter-spacing: var(--track-tight);
-  color: oklch(78% 0.07 var(--badge-hue, 240));
-}
 .pulse-card__scrim {
   position: absolute;
   inset: 0;
@@ -147,6 +131,12 @@
   border: 1px solid var(--amber);
   border-radius: var(--radius-sm);
   padding: 0.18em 0.55em;
+}
+.pulse-card__flag--inline {
+  position: static;
+  align-self: flex-start;
+  margin: 0.85rem 0 0 0.9rem;
+  backdrop-filter: none;
 }
 .pulse-card__type {
   position: absolute;

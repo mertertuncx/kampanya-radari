@@ -79,7 +79,6 @@
 .campaign-grid__more-btn:hover {
   background: var(--accent-wash);
   border-color: var(--accent);
-  transform: translateY(-2px);
 }
 .campaign-grid__more-btn:active {
   transform: scale(0.97);

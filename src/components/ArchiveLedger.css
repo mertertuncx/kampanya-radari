@@ -14,32 +14,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* Fold-altı imza: arşiv görünür alana girerken üst dikiş soldan sağa teal
-   çizilir — gerçek scroll-driven (view() timeline). @supports + no-preference
-   çift kapısı: desteksiz/RM yalnız statik dikişi görür (zarif düşüş). */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .archive__details::before {
-      content: '';
-      position: absolute;
-      inset: -1px 0 auto 0;
-      height: 1px;
-      background: var(--teal);
-      box-shadow: var(--glow-teal);
-      transform: scaleX(0);
-      transform-origin: left center;
-      animation: archive-seam-draw auto linear both;
-      animation-timeline: view();
-      animation-range: entry 8% entry 64%;
-    }
-  }
-}
-@keyframes archive-seam-draw {
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .archive__summary {
   display: flex;
   align-items: center;

@@ -323,7 +323,7 @@
   border-radius: inherit;
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   box-shadow: var(--glow-accent);
 }
 .fund-row__val {
@@ -549,7 +549,7 @@
   border-radius: inherit;
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   box-shadow: var(--glow-accent);
 }
 .co-row__val {
@@ -596,7 +596,6 @@
     box-shadow var(--dur-fast) var(--ease);
 }
 .resmi__table-toggle:hover {
-  transform: translateY(-2px);
   border-color: var(--accent);
   box-shadow: var(--glow-accent);
 }
@@ -628,56 +627,14 @@
    Yükselme yalnız başlık + giriş paragrafında (gövdenin atası değiller). Dolgu
    `backwards`: bitince son kare TUTULMAZ (doğal stil zaten görünür hâl).
    Canlı: tests/e2e/scroll-anchoring.spec.js; sözleşme: tests/reveal-fill.test.js. */
-.resmi[data-reveal='false'] .resmi__inner {
-  opacity: 0;
-}
-.resmi[data-reveal='false'] :is(.resmi__kickrow, .resmi__lede) {
-  transform: translateY(12px);
-}
-.resmi[data-reveal='true'] .resmi__inner {
-  animation: resmi-fade var(--dur) var(--ease-out-expo) backwards;
-}
-.resmi[data-reveal='true'] :is(.resmi__kickrow, .resmi__lede) {
-  animation: resmi-rise var(--dur) var(--ease-out-expo) backwards;
-}
 /* Yükselen başlık/giriş scroll anchor ADAYI olmasın: görünürken Chrome bunlardan
    birini çapa seçip (transform koşuyor) anchoring'i atlıyordu → yukarıdaki ızgara
    açılınca görünüm ~1.4k px sıçradı (yükte 24 denemenin 9'u). Çapa başka içerikten seçilir. */
 .resmi :is(.resmi__kickrow, .resmi__lede) {
   overflow-anchor: none;
 }
-@keyframes resmi-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes resmi-rise {
-  from {
-    transform: translateY(12px);
-  }
-  to {
-    transform: none;
-  }
-}
 /* Barlar soldan büyür (compositor-dostu); RM/desteksizde son genişlikte oturur. */
-.resmi[data-reveal='false'] .fund-row__bar,
-.resmi[data-reveal='false'] .co-row__bar {
-  transform: scaleX(0);
-}
-.resmi[data-reveal='true'] .fund-row__bar,
-.resmi[data-reveal='true'] .co-row__bar {
-  transition: transform var(--dur-count) var(--ease-out-expo);
-}
 @media (prefers-reduced-motion: reduce) {
-  .resmi[data-reveal='false'] .resmi__inner {
-    opacity: 1;
-  }
-  .resmi[data-reveal='false'] :is(.resmi__kickrow, .resmi__lede) {
-    transform: none;
-  }
   .cov-gauge__fill,
   .fund-row__bar,
   .co-row__bar {

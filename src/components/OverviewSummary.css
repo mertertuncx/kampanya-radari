@@ -156,7 +156,7 @@
   border-radius: inherit;
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   box-shadow: var(--glow-accent);
 }
 .ai-overview__dist-count {
@@ -168,12 +168,6 @@
 }
 /* Reveal — barlar görünür alana girince soldan büyür (compositor-dostu scaleX);
    RM'de/desteksizde panel zaten anında görünür → bar son genişlikte oturur. */
-.ai-overview[data-reveal='false'] .ai-overview__dist-bar {
-  transform: scaleX(0);
-}
-.ai-overview[data-reveal='true'] .ai-overview__dist-bar {
-  transition: transform var(--dur-count) var(--ease-out-expo);
-}
 @media (prefers-reduced-motion: reduce) {
   .ai-overview__dist-bar {
     transition: none;
@@ -199,20 +193,3 @@
 }
 
 /* ===== Reveal — görünür alana girince panel yumuşak yükselir (RM'de anında) ===== */
-.ai-overview[data-reveal='false'] .ai-overview__panel {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.ai-overview[data-reveal='true'] .ai-overview__panel {
-  /* `backwards` + yalnız `from`: panel kendi hesaplanan stiline iner, bitince
-     animasyon katmanı kalkar. Eski `both` + `to {opacity:1; transform:none}` son
-     kareyi süresiz tutuyor, panelin kendi (önemsiz-olmayan) opacity/transform
-     bildirimlerini animasyon katmanının altında bırakıyordu. */
-  animation: ai-overview-rise var(--dur) var(--ease-out-expo) backwards;
-}
-@keyframes ai-overview-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}

@@ -50,48 +50,6 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Atmosfer — sabit, kompozit-dostu: irize aurora hâlesi (lila üst-sol,
-   camgöbeği üst-sağ, mor diple). Radyal ışık modeli; içeriğin altında
-   (z 0), kaydırmayla sabit kalır. Obsidyen taban en altta. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      110% 75% at 12% -12%,
-      color-mix(in oklch, var(--accent) 12%, transparent) 0%,
-      transparent 55%
-    ),
-    radial-gradient(
-      100% 70% at 88% -6%,
-      color-mix(in oklch, var(--accent-2) 8%, transparent) 0%,
-      transparent 52%
-    ),
-    radial-gradient(
-      120% 70% at 50% 118%,
-      oklch(78% 0.14 320 / 0.06) 0%,
-      transparent 60%
-    ),
-    var(--bg-deep);
-}
-
-/* İnce film grain — sinematik doku (çok hafif, hareketsiz, kompozit-dostu).
-   feTurbulence fractalNoise data-URI; üzerinde overlay karışım. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
 #root {
   position: relative;
   z-index: 1;
@@ -199,16 +157,29 @@ ul {
 }
 
 /* ===== Yapışkan krom payı (WCAG 2.4.11 — odak örtülmez) =====
-   Tarayıcının KENDİ odak kaydırması bu payı kullanır (MotionProvider'ın
-   revealFocused'ı aynı ölçümle sayısal hizalar; bu katman onun altındaki yerel
-   güvence). Değerler CANLI ölçümdür (app/page-scroll.js → html'e satır içi):
-   --sticky-header-h, --sticky-toolbar-h (çubuk yapışkansa; mobil panel açıkken
-   büyür). Kaydırıcı geneli scroll-padding YERİNE öğe başına scroll-margin:
-   sticky başlığın/araç çubuğunun KENDİ kontrolleri padding bandına düştüğü için
-   odaklanınca sayfayı 450–520px yukarı zıplatıyordu; onların payı 0.
-   Araç çubuğundan SONRAKİ bölümlerde çubuk yapışıktır → pay ona göre büyür.
-   Kaydırma HEDEFİ bölümlere ([id]) pay verilmez: programatik kaydırma payı JS
-   ölçer, Lenis eleman hedefinde CSS scroll-margin'i ayrıca ekler (çift sayım). */
+   Kaydırma tamamen tarayıcınındır (smooth-scroll kütüphanesi yok). Tarayıcının
+   odak kaydırması, hash çapaları ve scrollIntoView bu payları kullanır. Değerler
+   CANLI ölçümdür (app/page-scroll.js useStickyChromeVars → html'e satır içi):
+   --sticky-header-h, --sticky-toolbar-h (çubuk yapışkansa). Kaydırıcı geneli
+   scroll-padding-top YERİNE öğe başına scroll-margin: yapışkan çubuğun KENDİ
+   kontrolleri padding bandına düşüp odakta sayfayı zıplatıyordu; onların payı 0.
+   Araç çubuğundan SONRAKİ öğelerde çubuk yapışıktır → pay ona göre büyür.
+   Alttaki sabit uyarı (PDF rapor hatası) açıkken --bottom-overlay-h alt paydır. */
+html {
+  scroll-padding-bottom: calc(var(--bottom-overlay-h) + var(--sticky-gap));
+}
+main [id] {
+  scroll-margin-top: calc(var(--sticky-header-h) + var(--sticky-gap));
+}
+#filtreler ~ [id],
+#filtreler ~ * [id] {
+  scroll-margin-top: calc(var(--sticky-header-h) + var(--sticky-toolbar-h) + var(--sticky-gap));
+}
+/* Sonuç ızgarası çubuğun HEMEN altındadır: nefes payı yok → iniş çubuğu tam
+   yapışık konumuna getirir, ızgara onun altında başlar. */
+#filtreler ~ #kampanyalar {
+  scroll-margin-top: calc(var(--sticky-header-h) + var(--sticky-toolbar-h));
+}
 :is(main, footer) :is(a[href], button, input, select, textarea, summary, [tabindex]) {
   scroll-margin-top: calc(var(--sticky-header-h) + var(--sticky-gap));
 }
@@ -328,28 +299,30 @@ ul {
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
 }
 
-/* ===== Filtre koreografisi — View Transitions ===== */
-::view-transition-group(*) {
-  animation-duration: var(--dur-filter);
-  animation-timing-function: var(--ease-spring);
+
+/* ===== Ortak bölüm başlığı (sade: başlık + kısa açıklama) ===== */
+.section-head {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
 }
-::view-transition-old(*) {
-  animation-duration: calc(var(--dur-filter) / 2);
+.section-head__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: var(--track-head);
+  line-height: 1.15;
+  color: var(--text);
 }
-::view-transition-new(*) {
-  animation-duration: var(--dur-filter);
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
+.section-head__lede {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--text-dim);
+  font-size: var(--text-base);
 }

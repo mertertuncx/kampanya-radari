@@ -1,8 +1,7 @@
 /* ============================================================
-   Sinyal karosu (CampaignCard) — koyu panel + sol kategori aksanı,
-   dev neon ödül, gerçek süre çubuğu (@property çizim) + son tarih
-   sayacı, kaynak linki. Hover: kategori renginde lift + hâle. Reveal:
-   blur+translateY (make-interfaces split & stagger). Renk semantik.
+   Kampanya kartı — koyu panel + sol kategori aksanı, ödül, gerçek süre
+   çubuğu + son tarih, kaynak linki. Hover: kısa kenarlık/yüzey geçişi.
+   Animasyon yok. Renk semantik.
    ============================================================ */
 .card {
   position: relative;
@@ -45,84 +44,12 @@
   width: 4px;
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   background: var(--cat, var(--line-bright));
-  transition: box-shadow var(--dur-fast) var(--ease);
-}
-.card:hover::before,
-.card:focus-within::before {
-  box-shadow: 0 0 14px var(--cat);
 }
 
-/* Reveal — görünür alana girince yüksel (blur+translateY); backwards fill →
-   bitince base stile döner (hover transform'u serbest). RM'de anında. */
-.card[data-reveal='false'] {
-  opacity: 0;
-  transform: translateY(16px);
-  filter: blur(2px);
-}
-.card[data-reveal='true'] {
-  animation: card-enter var(--dur-slow) var(--ease) backwards;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
-}
-@keyframes card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: blur(0);
-  }
-}
-
-/* Hover/odak: lift + kategori renginde kenar + hâle */
-/* Normal hover — hafif kalkış + kategori kenarı + hâle (3D tilt KALDIRILDI). */
+/* Hover/odak: yalnız kategori renginde kenar (hareket yok). */
 .card:hover,
 .card:focus-within {
-  transform: translateY(-2px);
   border-color: var(--cat, var(--line-bright));
-  box-shadow:
-    0 18px 44px -18px oklch(0% 0 0 / 0.75),
-    0 0 0 1px var(--cat, var(--line-bright)),
-    0 0 38px -16px var(--cat, transparent);
-}
-
-/* Cursor-takipli aurora spotlight — imleci izleyen yumuşak ışıma (transform YOK;
-   üstte screen-blend, pointer-events:none → metin/tıklama etkilenmez). */
-.card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 50%),
-    var(--accent-wash),
-    transparent 56%
-  );
-  mix-blend-mode: screen;
-  transition: opacity var(--dur) var(--ease);
-}
-.card:hover::after {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .card::after {
-    transition: none;
-  }
-}
-
-/* Sinyal id — sağ üst mono numara. Opaklık kısılmaz: text-faint panel üstünde
-   ~5,9:1 (AA); eskiden 0.55 opaklıkla ~2,7:1'e düşüyordu. */
-.card__id {
-  position: absolute;
-  top: 1rem;
-  right: 1.1rem;
-  font-size: var(--text-xs);
-  color: var(--text-faint);
 }
 
 /* Görsel sıra: künye → ödül → başlık. DOM'da başlık (h3) önce gelir (bkz.
@@ -257,7 +184,7 @@
    metni kartı patlatmaz, kısa ödülle aynı görsel ağırlık. */
 .card__reward {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 1.05rem + 1.6vw, 2.25rem);
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: var(--track-head);
@@ -322,7 +249,7 @@
   cursor: help;
 }
 
-/* Süre çubuğu — gerçek geçen oran (@property çizim) + % sayaç */
+/* Süre çubuğu — gerçek geçen oran (statik genişlik) + % sayaç */
 .card__progress {
   display: flex;
   align-items: center;
@@ -341,10 +268,9 @@
 .card__progress-fill {
   display: block;
   height: 100%;
-  width: calc(var(--pct, 0) * 1%);
+  width: calc(var(--pct-to, 0) * 1%);
   border-radius: 99px;
   background: var(--cat, var(--teal));
-  box-shadow: 0 0 10px -1px var(--cat, var(--teal));
 }
 .card__progress-fill[data-soon='true'] {
   background: var(--amber);
@@ -354,21 +280,6 @@
   flex: none;
   font-size: var(--text-xs);
   color: var(--text-faint);
-}
-.card[data-reveal='false'] .card__progress-fill {
-  --pct: 0;
-}
-.card[data-reveal='true'] .card__progress-fill {
-  animation: card-progress var(--dur-slow) var(--ease) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger) + 0.35s);
-}
-@keyframes card-progress {
-  from {
-    --pct: 0;
-  }
-  to {
-    --pct: var(--pct-to, 0);
-  }
 }
 
 .card__undated {
@@ -432,21 +343,10 @@ a.card__source {
   transform: translateX(4px);
 }
 
-/* Öne çıkan (ilk) kart — bento SPOTLIGHT (grid span'i CampaignGrid.css'te).
-   Aurora hâle + dev ödül; masaüstünde 2-satır yüksekliğini doldurur. */
+/* Öne çıkan (ilk) kart — bento SPOTLIGHT (grid span'i CampaignGrid.css'te):
+   daha büyük ödül; masaüstünde 2-satır yüksekliğini doldurur. */
 .card[data-featured='true'] {
-  background:
-    radial-gradient(
-      130% 130% at 0% 0%,
-      color-mix(in oklch, var(--accent) 16%, transparent) 0%,
-      transparent 54%
-    ),
-    radial-gradient(
-      120% 120% at 100% 100%,
-      color-mix(in oklch, var(--accent-2) 10%, transparent) 0%,
-      transparent 52%
-    ),
-    var(--panel);
+  background: var(--panel);
   border-color: color-mix(in oklch, var(--accent), transparent 60%);
 }
 @media (min-width: 1024px) {
@@ -459,7 +359,7 @@ a.card__source {
     line-clamp: 3;
   }
   .card[data-featured='true'] .card__reward {
-    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
+    font-size: clamp(1.4rem, 1.15rem + 1vw, 1.9rem);
     max-inline-size: 22ch;
   }
   .card[data-featured='true'] .card__summary {
@@ -479,12 +379,8 @@ a.card__source {
   .card__head {
     padding-right: 1.7rem;
   }
-  .card__id {
-    top: 0.85rem;
-    right: 0.9rem;
-  }
   .card__reward {
-    font-size: clamp(1.2rem, 4.5vw, 1.5rem);
+    font-size: clamp(1.1rem, 4vw, 1.3rem);
     line-height: 1.12;
   }
   .card__foot {
