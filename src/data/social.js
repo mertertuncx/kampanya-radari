@@ -19,8 +19,9 @@
  * @property {string} shortcode
  * @property {string} permalink
  * @property {string} caption
- * @property {string|null} mediaUrl     tam görsel (fbcdn — SÜRELİ URL)
- * @property {string|null} thumbnailUrl küçük görsel (fbcdn — SÜRELİ URL)
+ * @property {string|null} mediaUrl     tam görsel (null olabilir; dış fbcdn adresi
+ *   CSP'ce engellenir ve süresi dolar → UI istemez, yer tutucu çizer — mediaSrcOf)
+ * @property {string|null} thumbnailUrl küçük görsel (aynı kural)
  * @property {string|null} timestamp    ISO 8601
  * @property {'image'|'carousel'|'video'} type
  * @property {boolean} isVideo
@@ -46,7 +47,8 @@ const generated = Object.values(generatedModules)[0]?.default ?? null
 /** Sosyal hesaplar (her biri posts[] + analiz). Veri yoksa boş dizi. */
 export const socialAccounts = generated?.accounts ?? []
 
-/** Sosyal verinin derlenme anı (ISO) — yoksa null. */
+/** Sosyal verinin derlenme anı (ISO) — yoksa null. Sosyal pencerenin referans
+ *  anıdır (socialAnchorMs): Sosyal Nabız, PDF, kozmos ve aurora aynı anı kullanır. */
 export const socialGeneratedAt = generated?.generatedAt ?? null
 
 /** Sosyal veri (en az bir hesap) var mı? */
@@ -69,8 +71,5 @@ export const socialMeta = {
   postCount: socialPostCount,
   campaignPostCount: socialCampaignPostCount,
 }
-
-/** Gerçek sosyal veri yok mu? (bölüm kendini gizler) */
-export const isSampleSocial = !hasSocialData
 
 export default socialAccounts

@@ -39,9 +39,6 @@ export const licensedCompanies = generated?.licensedCompanies ?? []
  */
 export const companyStats = generated?.companyStats ?? []
 
-/** Resmî verinin derlenme anı (ISO) — yoksa null. */
-export const officialGeneratedAt = generated?.generatedAt ?? null
-
 /** Sektör künyesi VEYA şirket listesi var mı? (yoksa bölüm gizlenir) */
 export const hasOfficialData = Boolean(officialSector) || licensedCompanies.length > 0
 

@@ -13,7 +13,9 @@ const generated = Object.values(generatedModules)[0]?.default ?? null
 
 /** Tüm EMK fonları (kırpılmamış). Yoksa boş dizi. */
 export const allFunds = generated?.funds ?? []
+
+/** Tablo verisinin TEFAS günü (YYYY-MM-DD) — yoksa null. Taşınan alanlar
+ *  satır bazında `carried`/`carriedFrom` ile işaretlidir (bkz. lib/official.js). */
 export const allFundsAsOf = generated?.asOf ?? null
-export const hasAllFunds = allFunds.length > 0
 
 export default allFunds

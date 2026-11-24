@@ -28,12 +28,9 @@ export const fundsByInsurer = generated?.byInsurer ?? {}
 /** TEFAS sektör çapraz-kontrol toplamları (fon büyüklüğü/yatırımcı) — yoksa null. */
 export const fundsTotals = generated?.totals ?? null
 
-/** Fon verisi derlenme anı / as-of — yoksa null. */
-export const fundsGeneratedAt = generated?.generatedAt ?? null
+/** Fon verisinin ait olduğu gün (TEFAS as-of, YYYY-MM-DD) — yoksa null.
+ *  Ekranda (Fonlar) ve PDF raporunda "X itibarıyla" olarak gösterilir. */
 export const fundsAsOf = generated?.asOf ?? null
-
-/** En az bir fon var mı? (yoksa fon görünümü gizlenir) */
-export const hasFundData = funds.length > 0
 
 /** TEFAS kaynak künyesi (atıf için). */
 export const fundsSource = generated?.source ?? {
