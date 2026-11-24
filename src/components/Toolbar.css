@@ -1,7 +1,7 @@
 /* ============================================================
    Komut satırı (Toolbar) — koyu terminal araç şeridi. Sticky, camsı
    zemin. Altı çizili arama, terminal filtre çipleri (aktiflik teal
-   çizilir + dolar), geri çekilen select'ler, tek parlak buton (export).
+   çizilir + dolar), geri çekilen select'ler, tek birincil buton (export).
    make-interfaces: press'te scale(0.96), tam özellik geçişleri.
    ============================================================ */
 .toolbar {
@@ -56,7 +56,6 @@
   bottom: -1px;
   height: 2px;
   background: var(--teal);
-  box-shadow: var(--glow-teal);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--dur-fast) var(--ease);
@@ -186,22 +185,19 @@
   color: var(--text-faint);
 }
 
-/* Aktif çip: teal dolgu + hâle */
+/* Aktif çip: teal dolgu */
 .seg__chip[data-active='true'] {
   color: var(--bg-deep);
   background: var(--teal);
-  box-shadow: var(--glow-teal);
 }
 .seg__chip[data-active='true'] .seg__count {
   color: oklch(20% 0.04 200);
 }
 .seg__chip[data-id='hayat'][data-active='true'] {
   background: var(--coral);
-  box-shadow: var(--glow-coral);
 }
 .seg__chip[data-id='marka'][data-active='true'] {
   background: var(--violet);
-  box-shadow: var(--glow-violet);
 }
 
 /* ── İkincil: geri çekilen select alanları ─────────────────── */
@@ -275,7 +271,7 @@
   color: var(--text-faint);
 }
 
-/* ── Tek parlak buton: aurora export ───────────────────────── */
+/* ── Birincil buton: PDF export ──────────────────────────── */
 .toolbar__export {
   display: inline-flex;
   align-items: center;
@@ -287,10 +283,9 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--bg-deep);
-  background: var(--aurora);
+  background: var(--accent);
   border: none;
   border-radius: var(--radius-sm);
-  box-shadow: var(--glow-accent);
   transition:
     filter var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),

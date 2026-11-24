@@ -18,14 +18,13 @@
   box-shadow: var(--shadow-2);
   overflow: hidden;
 }
-/* sol aurora anahtar çizgisi + hafif hâle */
+/* sol aksan çizgisi */
 .ai-overview__panel::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  background: var(--aurora);
-  box-shadow: var(--glow-accent);
+  background: var(--accent);
 }
 
 .ai-overview__head {
@@ -50,10 +49,9 @@
   letter-spacing: var(--track-label-sm);
   line-height: 1;
   color: var(--bg-deep);
-  background: var(--aurora);
+  background: var(--accent);
   padding: 0.28em 0.5em 0.22em;
   border-radius: var(--radius-sm);
-  box-shadow: var(--glow-accent);
 }
 
 .ai-overview__text {
@@ -157,7 +155,6 @@
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
   background: var(--accent);
-  box-shadow: var(--glow-accent);
 }
 .ai-overview__dist-count {
   font-family: var(--font-display);

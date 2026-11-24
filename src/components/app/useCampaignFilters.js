@@ -83,7 +83,7 @@ function useDerivedFilters(live, now, index, { filter, query, insurer, type }) {
 /** Mobil token şeridi (arama hariç — input'un kendi "temizle"si var). */
 function useActiveFilters(filter, insurer, type, commit) {
   return useMemo(() => {
-    const remove = (patch) => () => applyNow(() => commit(patch))
+    const remove = (patch) => () => commit(patch)
     const list = []
     if (filter !== 'all') {
       list.push({ id: 'cat', label: CATEGORY_LABELS[filter] ?? filter, onRemove: remove({ filter: 'all' }) })
@@ -94,21 +94,6 @@ function useActiveFilters(filter, insurer, type, commit) {
   }, [filter, insurer, type, commit])
 }
 
-/**
- * Kampanya filtre durumu — TEK state nesnesi (arama → şirket → kategori → tür),
- * CANLI kümeye karşı doğrulanmış etkin değerler, URL senkronu ve uygulayıcılar.
- *
- * Gizli seçim yok: ayrık her eylem durumu önce kullanıcının GÖRDÜĞÜ hâle indirger
- * (normalizeFilters), sonra değişikliği uygular. Yazarken kapsam dışı kalan tür,
- * yazma duraksayınca (URL yazımıyla aynı anda) düşer — URL ne diyorsa state odur.
- *
- * @param {Array} live  canlı (süresi dolmamış) kampanyalar
- * @param {Date} now
- * @param {{ onScrollToResults: () => void, onRevealResults?: () => void,
- *   onAfterReset?: () => void }} callbacks
- *   onRevealResults: "kampanyalarını listele" (şirket tablosu / Resmî) sonrası —
- *   sonuca kaydırır VE odağı sonuç başlığına taşır.
- */
 /**
  * Tek state nesnesi + `commit`: ayrık eylem önce GÖRÜNENİ sabitler, sonra yamayı
  * uygular, sonra yeniden indirger (gizli seçim yamayla geri dirilmez).
@@ -139,7 +124,7 @@ function useReconcileDrift({ drifted, query, live, index, setState }) {
 }
 
 /** Uygulayıcılar — çip/token/sıfırla/şirket seçimi ve select/arama. */
-function useFilterActions({ commit, setState, nameBySlug, index, onScrollToResults, onRevealResults, onAfterReset }) {
+function useFilterActions({ commit, setState, nameBySlug, onScrollToResults, onRevealResults, onAfterReset }) {
   return useMemo(() => {
     // "Kampanyalarını listele": düğümün vaat ettiği TÜM canlı kampanyalar — diğer
     // filtreler sıfırlanır (aksi hâlde aktif kategori/arama ızgarayı boşaltıyordu).
@@ -157,15 +142,26 @@ function useFilterActions({ commit, setState, nameBySlug, index, onScrollToResul
         const name = nameBySlug.get(slug)
         if (name) showInsurer(name)
       },
-      selectInsurerByName: (name) => {
-        const resolved = resolveInsurer(name, index.insurers)
-        if (resolved !== FILTER_DEFAULTS.insurer) showInsurer(resolved)
-      },
       reset: () => applyNow(() => setState({ ...FILTER_DEFAULTS }), onAfterReset),
     }
-  }, [commit, setState, nameBySlug, index, onScrollToResults, onRevealResults, onAfterReset])
+  }, [commit, setState, nameBySlug, onScrollToResults, onRevealResults, onAfterReset])
 }
 
+/**
+ * Kampanya filtre durumu — TEK state nesnesi (arama → şirket → kategori → tür),
+ * CANLI kümeye karşı doğrulanmış etkin değerler, URL senkronu ve uygulayıcılar.
+ *
+ * Gizli seçim yok: ayrık her eylem durumu önce kullanıcının GÖRDÜĞÜ hâle indirger
+ * (normalizeFilters), sonra değişikliği uygular. Yazarken kapsam dışı kalan tür,
+ * yazma duraksayınca (URL yazımıyla aynı anda) düşer — URL ne diyorsa state odur.
+ *
+ * @param {Array} live  canlı (süresi dolmamış) kampanyalar
+ * @param {Date} now
+ * @param {{ onScrollToResults: () => void, onRevealResults?: () => void,
+ *   onAfterReset?: () => void }} callbacks
+ *   onRevealResults: "kampanyalarını listele" (şirket tablosu / Resmî) sonrası —
+ *   sonuca kaydırır VE odağı sonuç başlığına taşır.
+ */
 export function useCampaignFilters(live, now, callbacks) {
   const index = useMemo(() => liveFilterIndex(live), [live])
   const nameBySlug = useMemo(() => insurerNameBySlug(live), [live])
@@ -184,7 +180,7 @@ export function useCampaignFilters(live, now, callbacks) {
     effectiveInsurer !== FILTER_DEFAULTS.insurer ||
     effectiveType !== FILTER_DEFAULTS.type
 
-  const actions = useFilterActions({ commit, setState, nameBySlug, index, ...callbacks })
+  const actions = useFilterActions({ commit, setState, nameBySlug, ...callbacks })
   const activeFilters = useActiveFilters(state.filter, effectiveInsurer, effectiveType, commit)
 
   return {

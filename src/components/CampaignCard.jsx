@@ -28,11 +28,9 @@ function participationDates({ startDate, endDate }) {
 }
 
 /**
- * Sinyal karosu — koyu panel, sol kategori aksanı, dev neon ödül, gerçek süre
- * çubuğu + son tarih sayacı, kaynak linki. Hover'da kategori renginde lift+hâle.
- * Reveal: görünür alana girince blur+translateY ile yükselir (make-interfaces
- * split & stagger; her kart bir chunk). E2E hook'ları korunur (article.card,
- * data-category/featured/tone/reveal, kaynak linki target=_blank rel=noopener).
+ * Kampanya kartı — koyu panel, sol kategori aksanı, ödül, gerçek süre çubuğu +
+ * son tarih, kaynak linki. Animasyon yok. E2E hook'ları korunur (article.card,
+ * data-category/featured/tone, kaynak linki target=_blank rel=noopener).
  *
  * DOM sırası: başlık (h3) İLK — ekran okuyucuda H ile her kart başlığına inen
  * kullanıcı firma/durum/ödülü başlığın ALTINDA duyar (önceki kartın başlığına

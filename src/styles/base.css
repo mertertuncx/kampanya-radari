@@ -1,8 +1,7 @@
 /* ============================================================
-   Temel — reset, obsidyen zemin, tipografi, atmosfer.
-   "OBSIDIAN AURORA": derin obsidyen zemin + üstte irize aurora
-   hâlesi (lila→camgöbeği) + ince film grain. Mono veri etiketleri,
-   tabular sayılar her yüzeyde. Tüm hareket reduced-motion'da söner.
+   Temel — reset, düz koyu zemin, tipografi. Mono veri etiketleri,
+   tabular sayılar her yüzeyde. Dekorasyon yok; kısa geçişler
+   reduced-motion'da söner.
    ============================================================ */
 *,
 *::before,
@@ -195,7 +194,7 @@ main [id] {
    İlk karede tüm 11–15k px'lik belgenin stil+yerleşimi tek uzun görevde
    yapılıyordu. Bu gövdeler görünüme yaklaşınca çizilir; `auto` ölçü bir kez
    çizilince hatırlanır. YALNIZ sonuç ızgarası ve SONRASI: ızgaradan ÖNCE gelen
-   bölümler (kapsam ağı, Sosyal Nabız) tahmini yükseklikle #kampanyalar kaydırma
+   bölümler tahmini yükseklikle #kampanyalar kaydırma
    hedefini ve görünüm tetiklerini kaydırırdı. Tahminler bilerek KÜÇÜK:
    gerçek ölçü büyük çıkarsa sonraki tetikler ERKEN ateşler (görünmez kalmaz).
    Bu gövdelerde position:fixed alt öğe yok (contain: layout onları hapsederdi).

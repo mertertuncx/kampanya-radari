@@ -6,8 +6,7 @@
    Kart stilleri: pulse-card.css (PulseCard.jsx).
    ============================================================ */
 
-/* — Tam-genişlik bant (full-bleed): obsidyene aurora-tintli zemin +
-     üst/alt hairline + ambient aurora hâlesi. İç içerik .container'da. — */
+/* — Tam-genişlik bant: düz zemin + üst/alt hairline. İç içerik .container'da. — */
 .pulse {
   position: relative;
   isolation: isolate;
@@ -53,13 +52,11 @@
   border-radius: 999px;
   padding: 0.32rem 0.85rem;
 }
-/* Canlı nabız noktası — camgöbeği aksan + yumuşak hâle. Bölüm görünür alana
-   girince 2 kez nabız atar (2 × 2.4 sn = 4.8 sn < 5 sn) ve DURUR. */
+/* Canlı nabız noktası — camgöbeği aksan, statik. */
 .pulse__meta-dot {
   color: var(--accent-2);
   font-size: 0.7em;
   line-height: 1;
-  text-shadow: 0 0 8px color-mix(in oklch, var(--accent-2) 60%, transparent);
 }
 /* Bayat görüntü: "canlı" iddiası yok — amber, içi boş, durağan nokta (başlıktaki
    bayat-veri çipiyle aynı dil). */
@@ -126,7 +123,7 @@
   text-wrap: balance;
   max-width: 18ch;
 }
-/* "nabzı" kelimesi aurora gradient ile vurgulanmaz (tek <h3>); bunun yerine
+/* "nabzı" kelimesi gradyanla vurgulanmaz (tek <h3>); bunun yerine
    son kelimeye atmosferik bir aksan altçizgisi vermeden bütünü güçlü tutarız. */
 .pulse__lede {
   font-size: var(--text-base);
@@ -244,7 +241,7 @@
   transition:
     border-color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease-spring);
+    transform var(--dur-fast) var(--ease);
 }
 
 .pulse-stat:hover {
@@ -285,7 +282,7 @@
   color: var(--text-faint);
 }
 
-/* — AI sentez cümlesi (aurora sol-aksan cam kart) — */
+/* — AI sentez cümlesi (sol aksanlı kart) — */
 .pulse-synth {
   position: relative;
   display: grid;
@@ -304,7 +301,7 @@
   inset: 0 auto 0 0;
   width: 4px;
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-  background: var(--aurora);
+  background: var(--accent);
 }
 .pulse-synth__label {
   color: var(--accent-bright);
@@ -363,7 +360,7 @@
     border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
-    scale var(--dur-micro) var(--ease-spring);
+    scale var(--dur-micro) var(--ease);
 }
 .pulse__chip:hover {
   background: var(--surface-2);
@@ -509,13 +506,12 @@
     border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
     box-shadow var(--dur-fast) var(--ease),
-    scale var(--dur-micro) var(--ease-spring);
+    scale var(--dur-micro) var(--ease);
 }
 .pulse__more-btn:hover {
   background: var(--accent-wash);
   border-color: var(--accent);
   color: var(--accent-bright);
-  box-shadow: var(--glow-accent);
 }
 .pulse__more-btn:active {
   scale: 0.96;

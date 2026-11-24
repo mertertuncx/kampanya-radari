@@ -2,8 +2,7 @@
    Tasarım jetonları — sade, bilgi-önce koyu tema.
    Grafit yüzeyler, yüksek kontrastlı metin, tek aksan (lila) yalnız
    etkileşim/odak/öne çıkan sayı için. Gradyan, parıltı (glow) ve
-   dekoratif hareket YOK: --aurora* düz renge, --glow-* none'a eşlenir
-   (eski adlar bileşenler kırılmasın diye korunur).
+   dekoratif hareket YOK.
 
    Renk SEMANTİK: --bes (camgöbeği), --hayat (sıcak gül), --marka (mor),
    --amber (aciliyet).
@@ -18,19 +17,17 @@
    içerik-fit noktaları kasıtlı istisnadır — kullanıldıkları yerde yorumlanır.) */
 :root {
   /* ===== Yüzeyler — obsidyen (OKLCH, çok hafif soğuk-mor tint) ===== */
-  --bg-deep: oklch(9% 0.014 285); /* en derin — radyal aurora dibi */
+  --bg-deep: oklch(9% 0.014 285); /* en derin zemin */
   --bg: oklch(11% 0.015 285); /* taban zemin */
   --panel: oklch(14% 0.017 287); /* panel / kart yüzeyi (= --surface) */
   --panel-2: oklch(17.5% 0.019 287); /* yükseltilmiş yüzey (= --surface-2) */
   --panel-hi: oklch(22% 0.021 288); /* hover yüzeyi (= --surface-hi) */
   --line: oklch(100% 0 0 / 0.08); /* ince ayraç — düşük-alpha beyaz */
   --line-bright: oklch(100% 0 0 / 0.16); /* belirgin çizgi / aktif kenar */
-  --grid-line: oklch(100% 0 0 / 0.02); /* arka plan doku çizgisi (kullanılırsa) */
 
   /* Yeni, daha okunur yüzey adları (yeni bileşenler bunları kullanır) */
   --surface: var(--panel);
   --surface-2: var(--panel-2);
-  --surface-hi: var(--panel-hi);
   --hairline: var(--line);
   --hairline-bright: var(--line-bright);
 
@@ -47,18 +44,13 @@
   /* ===== İMZA AKSAN — irize lila → camgöbeği ===== */
   --accent: oklch(80% 0.15 295); /* birincil — lila */
   --accent-bright: oklch(87% 0.14 300);
-  --accent-2: oklch(86% 0.11 205); /* ikincil — camgöbeği (aurora ucu) */
+  --accent-2: oklch(86% 0.11 205); /* ikincil — camgöbeği  */
   --accent-soft: oklch(80% 0.15 295 / 0.5);
   --accent-wash: oklch(80% 0.15 295 / 0.12); /* aktif dolgu / ince ring */
-  --glow-accent: none;
   --focus-ring: var(--accent); /* tek odak-halkası kaynağı (tüm bileşenler) */
 
-  /* ===== Aurora gradyanları (hero poster, ambient, gradient metin) ===== */
-  --aurora: var(--accent); /* düz renk — gradyan dekorasyon yok */
-  --aurora-soft: var(--accent-wash);
   /* Hero kelimesi için: her iki durak da ≥86% L → koyu üstünde AA güvenli;
      -webkit-background-clip ile sürülür, color: fallback ile birlikte. */
-  --aurora-text: linear-gradient(var(--text), var(--text)); /* metin-klip yolları düz metin rengi */
 
   /* ===== Anlamsal kategori renkleri (obsidyene akortlu, ayırt edilir) ===== */
   --bes: oklch(82% 0.13 200); /* camgöbeği-teal */
@@ -85,19 +77,11 @@
   --coral-wash: oklch(78% 0.15 18 / 0.1);
   --violet-wash: oklch(77% 0.14 318 / 0.1);
 
-  /* Hâle — eski neon yerine yumuşak hacimsel glow (obsidyen derinliği) */
-  --glow-teal: none;
-  --glow-amber: none;
-  --glow-coral: none;
-  --glow-violet: none;
-
   /* ===== Derinlik — hacimsel gölge + 1px iç ışık halkası ===== */
   --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.55), 0 0 0 1px oklch(100% 0 0 / 0.04),
     inset 0 1px 0 oklch(100% 0 0 / 0.03);
   --shadow-2: 0 16px 40px -16px oklch(0% 0 0 / 0.7),
     0 0 0 1px oklch(100% 0 0 / 0.06), inset 0 1px 0 oklch(100% 0 0 / 0.04);
-  --shadow-lift: 0 28px 64px -20px oklch(0% 0 0 / 0.8),
-    0 0 0 1px var(--accent-wash), inset 0 1px 0 oklch(100% 0 0 / 0.05);
 
   /* ===== Tipografi — Bricolage (display) · Inter (gövde) · JetBrains (mono) ===== */
   --font-display: 'Bricolage Grotesque', 'Space Grotesk', system-ui,
@@ -116,7 +100,6 @@
   --text-xl: clamp(1.4rem, 1.1rem + 1.3vw, 2.1rem);
   --text-2xl: clamp(1.9rem, 1.3rem + 2.6vw, 3.2rem);
   --text-section-title: clamp(1.8rem, 1.3rem + 2.2vw, 2.8rem); /* tüm bölüm başlıkları (tutarlı) */
-  --text-mega: var(--text-2xl); /* hero display başlık/sayaç — YALNIZ hero */
 
   /* İz aralığı */
   --track-label: 0.2em; /* mono küçük-kapital etiket */
@@ -129,41 +112,26 @@
   --radius-sm: 5px;
   --radius: 10px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
   --container: 1280px;
   --header-h: 60px;
   /* Yapışkan krom — App ResizeObserver ile html'e CANLI değerleri yazar
      (app/page-scroll.js); bunlar yalnız JS öncesi varsayılanlar. */
   --sticky-header-h: var(--header-h);
   --sticky-toolbar-h: 0px;
-  --sticky-h: var(--header-h); /* başlık + araç çubuğu (bilgi amaçlı toplam) */
-  --sticky-gap: 16px; /* kromun altında nefes — motion/sticky-chrome.js FOCUS_GAP_PX ile eşleşir */
+  --sticky-gap: 16px; /* kromun altında nefes (scroll-margin payı) */
   /* Görünümün altına sabitlenen katmanın (PDF yükleme uyarısı) ölçülen örtüsü —
-     MotionProvider html'e CANLI yazar (bu yalnız varsayılan); belge sonu payı
+     PrintPending html'e CANLI yazar (bu yalnız varsayılan); scroll-padding-bottom ve belge sonu payı
      report/print-pending.css'te bundan + --sticky-gap'ten hesaplanır. */
   --bottom-overlay-h: 0px;
   --space-section: clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem);
 
-  /* ===== Hareket ===== */
+  /* ===== Hareket (yalnız kısa hover/odak geçişleri; RM'de kapalı) ===== */
   --dur-micro: 110ms;
   --dur-fast: 180ms;
   --dur: 340ms;
-  --dur-slow: 680ms;
   /* Etkileşim/hover/durum geçişleri — yumuşak EASE-IN-OUT (sert giriş/çıkış yok);
      kart, buton, düğüm, çip vb. tüm geçişler bu eğriyi paylaşır. */
   --ease: cubic-bezier(0.45, 0, 0.55, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  /* linear() yay — bounce ≈ 0 (üretim), bounce-soft tek keyifli an için */
-  --ease-spring: linear(
-    0, 0.007, 0.029 2.2%, 0.118 5%, 0.256 8.1%, 0.557 14.3%, 0.69, 0.799, 0.887,
-    0.954 26.2%, 0.98, 1 31.3%, 1.013, 1.02 37.5%, 1.019, 1.013 45.1%,
-    1.001 53.4%, 0.998, 0.999 71.2%, 1
-  );
-  --ease-spring-soft: linear(
-    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.583 12.9%, 0.723, 0.844,
-    0.938 19.9%, 1.001, 1.05, 1.07 26.2%, 1.069, 1.053 32.6%, 1.013 41.4%,
-    0.998 47.6%, 0.997, 1.001 65.5%, 1
-  );
 
   /* — İkon (mask/bg olarak; obsidyen üstünde okunur açık stroke) — */
   --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3aecb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");

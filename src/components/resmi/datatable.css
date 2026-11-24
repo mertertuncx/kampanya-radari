@@ -1,6 +1,6 @@
 /* ============================================================
    "Tüm resmî veri" tablosu (lazy). Sticky başlık + sticky ilk
-   kolon, yatay scroll, sıralanabilir başlıklar. Obsidian Aurora.
+   kolon, yatay scroll, sıralanabilir başlıklar.
    ============================================================ */
 /* Tek kolon minmax(0,1fr): örtük "auto" kolon, sarılmayan sekme hapı ve geniş
    tablonun min-content'iyle büyüyüp 320px'te sayfayı yana kaydırıyordu (WCAG
@@ -102,7 +102,6 @@
 }
 .dtable-wrap__csv:hover {
   border-color: var(--accent);
-  box-shadow: var(--glow-accent);
 }
 
 /* ===== Tablo (kaydırılabilir) ===== */

@@ -107,7 +107,6 @@ export default function PrintPending() {
           ref={attachAlert}
           className="print-alert"
           role="alert"
-          data-bottom-overlay=""
         >
           <p className="print-alert__text">
             <strong className="print-alert__title">PDF raporu yüklenemedi.</strong> Bağlantı

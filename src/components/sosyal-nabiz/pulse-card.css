@@ -1,14 +1,12 @@
 /* ============================================================
    SOSYAL NABIZ — akış kartı (PulseCard). sosyal-nabiz.css'ten ayrıldı
-   (dosya 800 satır sınırını aşıyordu). Kart reveal/enter animasyonu bölüm
-   sözleşmesine (.pulse[data-reveal]) bağlı olduğu için sosyal-nabiz.css'te.
+   (dosya 800 satır sınırını aşıyordu). Animasyon yok.
    ============================================================ */
 
-/* ===== Akış kartı — cam tile, ton aksanlı, hacimsel lift ===== */
+/* ===== Akış kartı — ton aksanlı panel ===== */
 .pulse-card {
   --sig: var(--hairline-bright); /* NÖTR varsayılan — %65 bilgilendirici parlamaz */
   --sig-wash: oklch(100% 0 0 / 0.04);
-  --sig-glow: color-mix(in oklch, var(--accent) 40%, transparent);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -24,29 +22,25 @@
   box-shadow: var(--shadow-1);
   overflow: hidden;
   transition:
-    transform var(--dur) var(--ease-spring),
+    transform var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease),
     border-color var(--dur) var(--ease);
 }
 .pulse-card[data-signal='amber'] {
   --sig: var(--amber);
   --sig-wash: var(--amber-wash);
-  --sig-glow: oklch(84% 0.13 80 / 0.42);
 }
 .pulse-card[data-signal='teal'] {
   --sig: var(--bes);
   --sig-wash: var(--teal-wash);
-  --sig-glow: oklch(82% 0.13 200 / 0.45);
 }
 .pulse-card[data-signal='coral'] {
   --sig: var(--hayat);
   --sig-wash: var(--coral-wash);
-  --sig-glow: oklch(78% 0.15 18 / 0.42);
 }
 .pulse-card[data-signal='violet'] {
   --sig: var(--marka);
   --sig-wash: var(--violet-wash);
-  --sig-glow: oklch(77% 0.14 318 / 0.42);
 }
 /* Sol ton aksanı — görselin üstünde okunur */
 .pulse-card::before {
@@ -61,10 +55,6 @@
 .pulse-card:hover,
 .pulse-card:focus-within {
   border-color: var(--sig);
-  box-shadow:
-    0 22px 52px -20px oklch(0% 0 0 / 0.8),
-    0 0 0 1px var(--sig),
-    0 0 44px -16px var(--sig-glow);
 }
 @media (min-width: 1280px) {
   .pulse-card[data-featured='true'] {
@@ -85,12 +75,7 @@
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  /* placeholder ZEMİN her zaman altta (görsel yüklenmese de tasarlanmış kapak) */
-  background: linear-gradient(
-    140deg,
-    oklch(32% 0.05 var(--badge-hue, 240)),
-    oklch(17% 0.03 var(--badge-hue, 240))
-  );
+  background: var(--panel-2);
 }
 @media (min-width: 600px) {
   .pulse-card__media {
@@ -104,13 +89,10 @@
   display: block;
   box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.08); /* make-interfaces: görsel ince outline */
   opacity: 0;
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease-spring);
+  transition: opacity var(--dur) var(--ease);
 }
 .pulse-card__img[data-loaded] {
   opacity: 1;
-}
-.pulse-card:hover .pulse-card__img {
-  transform: scale(1.05);
 }
 .pulse-card__scrim {
   position: absolute;
@@ -360,7 +342,7 @@
 }
 .pulse-card__source-arrow {
   flex: none;
-  transition: transform var(--dur-fast) var(--ease-spring);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .pulse-card__source:hover .pulse-card__source-arrow,
 .pulse-card__source:focus-visible .pulse-card__source-arrow {
@@ -374,8 +356,5 @@
   .pulse-card__source-arrow,
   .pulse-card__img {
     transition: none;
-  }
-  .pulse-card:hover .pulse-card__img {
-    transform: none;
   }
 }

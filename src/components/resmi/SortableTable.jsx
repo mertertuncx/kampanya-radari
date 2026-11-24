@@ -254,13 +254,11 @@ export default function SortableTable({ columns: allColumns, rows, initialSort, 
 
   return (
     // Kaydırılabilir bölge klavyeyle odaklanır (tabIndex) → adı olmalı (region).
-    // data-lenis-prevent: Lenis yumuşak kaydırması tablonun kendi tekerini yutmasın.
     <div
       className="dtable__scroll"
       tabIndex={0}
       role="region"
       aria-label={label}
-      data-lenis-prevent=""
       onFocus={onScrollBoxFocus}
     >
       <table className="dtable">

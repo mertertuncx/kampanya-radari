@@ -8,14 +8,13 @@
   background: var(--panel);
   padding-block: clamp(2.2rem, 1.6rem + 2vw, 3.5rem);
 }
-/* Üstte aurora colophon anahtar çizgisi + hâle */
+/* Üstte aksan çizgisi */
 .site-footer::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: var(--aurora);
-  box-shadow: var(--glow-accent);
+  background: var(--accent);
 }
 
 .site-footer__inner {
@@ -30,13 +29,12 @@
   align-items: center;
   gap: 0.6rem;
 }
-/* Marka tiki — küçük aurora monogram (self-contained) */
+/* Marka tiki — küçük aksan monogram (self-contained) */
 .site-footer__brand .wordmark__mark {
   width: 14px;
   height: 14px;
   border-radius: var(--radius-sm);
-  background: var(--aurora);
-  box-shadow: var(--glow-accent);
+  background: var(--accent);
   filter: none;
 }
 .site-footer__name {

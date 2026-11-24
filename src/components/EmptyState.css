@@ -79,7 +79,7 @@
   scale: 0.96;
 }
 .empty__reset-arrow {
-  transition: transform var(--dur) var(--ease-spring);
+  transition: transform var(--dur) var(--ease);
 }
 .empty__reset:hover .empty__reset-arrow,
 .empty__reset:focus-visible .empty__reset-arrow {

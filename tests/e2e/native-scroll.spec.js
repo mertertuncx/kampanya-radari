@@ -35,6 +35,12 @@ test.describe('yerel kaydırma ve yapışkan krom', () => {
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
   })
 
+  test('bozuk %-kodlu hash uygulamayı çökertmez', async ({ page }) => {
+    await page.goto('/#%E0')
+    await expect(page.locator('article.card').first()).toBeVisible()
+    await expect(page.locator('.app-crash')).toHaveCount(0)
+  })
+
   test('şirket tablosundan seçim: ızgara görünür, odak sonuç başlığında', async ({ page }) => {
     await page.goto('/')
     const pick = page.locator('button.insurers__pick').first()

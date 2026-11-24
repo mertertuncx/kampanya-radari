@@ -68,7 +68,7 @@ export default function InsurerTable({ campaigns, now, onSelectInsurer, scannedA
         </header>
 
         <div className="insurers__scroll" role="region" aria-labelledby="insurers-title" tabIndex={0}>
-          <table className="insurers__table">
+          <table className="insurers__table" aria-labelledby="insurers-title">
             <thead>
               <tr>
                 <th scope="col">Şirket</th>

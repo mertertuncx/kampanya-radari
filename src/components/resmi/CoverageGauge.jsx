@@ -2,7 +2,7 @@ import { withPossessiveAccusative } from '../../lib/tr-suffix.js'
 
 /**
  * Kapsam göstergesi — "resmî N şirketten M'sini izliyoruz" yarım-halka gauge.
- * Elde-yazılmış SVG arc (d3 yok); aurora gradient stroke. SVG aria-hidden,
+ * Elde-yazılmış SVG arc (d3 yok), düz aksan stroke. SVG aria-hidden,
  * gerçek değerler metin → ekran okuyucu için tam erişilebilir. 
  * @param {{coverage:{officialCount:number,matchedCount:number,matchedPct:number}}} props
  */
@@ -20,12 +20,6 @@ export default function CoverageGauge({ coverage }) {
           aria-hidden="true"
           focusable="false"
         >
-          <defs>
-            <linearGradient id="cov-grad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="var(--accent)" />
-              <stop offset="100%" stopColor="var(--accent-2)" />
-            </linearGradient>
-          </defs>
           {/* zemin yay */}
           <path
             className="cov-gauge__track"

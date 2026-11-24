@@ -13,8 +13,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--aurora);
-  box-shadow: var(--glow-accent);
+  background: var(--accent);
 }
 .app-crash__title {
   font-size: var(--text-xl);

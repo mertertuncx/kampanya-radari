@@ -27,8 +27,7 @@ export function horizontalRevealDelta(rect, visibleLeft, visibleRight) {
 /**
  * Kaydırma kutusundaki odaklanan öğeyi (yapışkan olmayan hücredeyse) görünür
  * banda kaydırır. Yapışkan kolonun kendi öğeleri hep görünür → dokunulmaz.
- * YALNIZ klavye odağı (:focus-visible) düzeltilir — MotionProvider.revealFocused
- * ile aynı kural. Fare/dokunuş odağı tarayıcıya bırakılır: mousedown düğmeyi
+ * YALNIZ klavye odağı (:focus-visible) düzeltilir. Fare/dokunuş odağı tarayıcıya bırakılır: mousedown düğmeyi
  * odaklar, bir sonraki karedeki kaydırma onu imlecin altından çekerse mouseup
  * başka öğeye düşer ve `click` hiç oluşmaz (kenardaki sıralama başlığı tıklaması
  * kaybolurdu); ortadan tıklamada da tablo boşuna yana zıplardı.

@@ -1,6 +1,6 @@
 /* Şirket özeti tablosu — sade, yüksek kontrast, sayılar sağa hizalı. */
 .insurers {
-  padding-block: var(--space-section-sm, 2.5rem);
+  padding-block: var(--space-section);
 }
 
 .insurers__scroll {

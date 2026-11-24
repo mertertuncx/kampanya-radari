@@ -2,9 +2,9 @@
    "PDF raporu yüklenemedi" uyarısı kapanınca odağın gideceği yer. Kapat düğmesi
    DOM'dan kalkınca odak <body>'ye düşüyordu (sonraki Tab belgenin başından/
    sonundan başlar). Sıra: uyarıyı doğuran eylem ("PDF rapor" tetiği) → uyarı
-   belirmeden önce odakta olan öğe. Odak `preventScroll` ile taşınır: görünür alana
-   alma MotionProvider'ın klavye odağı kuralıyla yapılır (yapışık araç çubuğunda
-   kaydırma yok; ekran dışındaysa en küçük kaydırmayla bandın içine).
+   belirmeden önce odakta olan öğe. Odak `preventScroll` ile taşınır: tetik yapışkan
+   araç çubuğundadır (Toolbar.css position: sticky) → zaten görünür. Çubuk yapışkan
+   olmaktan çıkarsa burada görünür alana kaydırma eklenmeli.
    ============================================================ */
 
 /** Uyarıyı açan eylem — Toolbar'ın "PDF rapor" düğmesi. */

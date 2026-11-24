@@ -1,6 +1,6 @@
 /* ============================================================
-   Komuta çubuğu (Header) — obsidyen sticky bar, aurora monogram
-   wordmark, statik canlı gösterge, okuma ilerlemesi aurora hairline.
+   Komuta çubuğu (Header) — sticky bar, aksan monogram
+   wordmark, veri durumu çipi, sinyal sayısı.
    Kaydırınca camsı blur + alt çizgi güçlenir.
    ============================================================ */
 .site-header {
@@ -28,22 +28,6 @@
   box-shadow: 0 8px 24px -16px oklch(0% 0 0 / 0.8);
 }
 
-/* Okuma ilerlemesi — aurora ipliği, scaleX (kompozit, CLS yok) */
-.site-header__progress {
-  position: absolute;
-  inset: auto 0 -1px 0;
-  height: 2px;
-  background: var(--aurora);
-  box-shadow: var(--glow-accent);
-  transform-origin: left center;
-  transform: scaleX(var(--scroll-progress, 0));
-  opacity: 0;
-  transition: opacity var(--dur-micro) var(--ease);
-  pointer-events: none;
-}
-.site-header[data-scrolled='true'] .site-header__progress {
-  opacity: 1;
-}
 @media (prefers-reduced-motion: reduce) {
   .site-header__progress {
     transition: none;
@@ -57,7 +41,7 @@
   min-height: var(--header-h);
 }
 
-/* — Aurora monogram wordmark — */
+/* — Monogram wordmark — */
 /* Veri çipi büzülmez (tarihin tamamı = bayatlık uyarısı). Satıra sığma aşağıdaki
    kademeli sadeleşmeyle sağlanır; wordmark'ın "…" ile kısalması yalnız SON ÇARE
    (öngörülmeyen genişlik) — sayfa yine de yana kaymaz (WCAG 1.4.10). */
@@ -77,14 +61,11 @@
   height: 26px;
   flex: none;
   border-radius: 8px;
-  background: var(--aurora);
+  background: var(--accent);
   box-shadow:
     inset 0 1px 0 oklch(100% 0 0 / 0.35),
     inset 0 0 0 1px oklch(100% 0 0 / 0.12);
-  transition: transform var(--dur-fast) var(--ease-spring);
-}
-.wordmark:hover .wordmark__mark {
-  transform: rotate(-8deg) scale(1.06);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .wordmark__text {
   min-width: 0;
@@ -119,7 +100,6 @@
   height: 7px;
   border-radius: 50%;
   background: var(--teal);
-  box-shadow: var(--glow-teal);
 }
 .site-header__status[data-tone='sample'],
 .site-header__status[data-tone='stale'] {
@@ -130,7 +110,6 @@
 .site-header__status[data-tone='sample'] .site-header__status-dot,
 .site-header__status[data-tone='stale'] .site-header__status-dot {
   background: var(--amber);
-  box-shadow: var(--glow-amber);
 }
 /* Bayat veri: nokta "canlı" gibi parlamaz — içi boş halka (durağan, yayında değil) */
 .site-header__status[data-tone='stale'] .site-header__status-dot {
@@ -211,7 +190,7 @@
   }
 }
 /* ≤352px VIEWPORT (bilinçli tasarım kararı, sığma eşiği değil → media query):
-   "Kampanya Ra…" diye kırpılmış marka yerine yalnız aurora monogramı — bağlantının
+   "Kampanya Ra…" diye kırpılmış marka yerine yalnız monogram — bağlantının
    adı aria-label'da ("Kampanya Radarı — ana sayfa"); hero başlığı markayı hemen
    altta tam yazar. Çip (veri tarihi) tam kalır. 353px'te 17px klasik kaydırma
    çubuğuyla bile kompakt satır sığar (içerik ~302px ≥ ~299px gereken). */

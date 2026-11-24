@@ -48,7 +48,7 @@ const generated = Object.values(generatedModules)[0]?.default ?? null
 export const socialAccounts = generated?.accounts ?? []
 
 /** Sosyal verinin derlenme anı (ISO) — yoksa null. Sosyal pencerenin referans
- *  anıdır (socialAnchorMs): Sosyal Nabız, PDF, kozmos ve aurora aynı anı kullanır. */
+ *  anıdır (socialAnchorMs): Sosyal Nabız, PDF ve şirket tablosu aynı anı kullanır. */
 export const socialGeneratedAt = generated?.generatedAt ?? null
 
 /** Sosyal veri (en az bir hesap) var mı? */

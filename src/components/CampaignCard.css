@@ -113,7 +113,6 @@
   background: var(--teal);
   padding: 0.14em 0.5em;
   border-radius: var(--radius-sm);
-  box-shadow: var(--glow-teal);
 }
 /* Banka-kanalı provenance çipi — sigortacının kendi sayfasında değil bir banka
    hub'ında bulunduğunu şeffafça gösterir. Nötr/silik outline pill. */
@@ -150,14 +149,12 @@
   color: var(--teal);
 }
 .card__status[data-tone='active'] .card__status-dot {
-  box-shadow: var(--glow-teal);
 }
 .card__status[data-tone='soon'] {
   color: var(--amber);
 }
 .card__status[data-tone='soon'] .card__status-dot {
   background: var(--amber);
-  box-shadow: var(--glow-amber);
 }
 /* Yakında — henüz başlamadı: aksan rengi + içi boş halka (aktif gibi parlamaz) */
 .card__status[data-tone='upcoming'] {
@@ -274,7 +271,6 @@
 }
 .card__progress-fill[data-soon='true'] {
   background: var(--amber);
-  box-shadow: var(--glow-amber);
 }
 .card__progress-meta {
   flex: none;
@@ -336,7 +332,7 @@ a.card__source {
   text-transform: none;
 }
 .card__source-arrow {
-  transition: transform var(--dur-fast) var(--ease-spring);
+  transition: transform var(--dur-fast) var(--ease);
 }
 .card__source:hover .card__source-arrow,
 .card__source:focus-visible .card__source-arrow {

@@ -168,7 +168,7 @@ export default function OverviewSummary({
           {/* Teknik katman — kampanya türlerinin tam dağılımı (deterministik) */}
           {facts?.typeCounts && <TypeDistribution typeCounts={facts.typeCounts} />}
 
-          {/* Haftalık hareket — count-up künyeler. "Bitiyor" bilinen bitiş
+          {/* Haftalık hareket — gerçek sayı künyeleri. "Bitiyor" bilinen bitiş
               tarihlerinden sayılır (bayat veride de geçerli); "başladı" değil. */}
           {facts && (
             <ul className="ai-overview__facts">

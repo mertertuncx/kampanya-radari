@@ -1,24 +1,13 @@
 /* ============================================================
    "Resmî Sektör Verisi" bölümü — EGM nabzı + kapsam gauge +
    resmî şirket evreni + TEFAS fon getirileri.
-   Obsidian Aurora dili; reveal yalnız CSS (data-reveal sözleşmesi);
-   tüm hareket prefers-reduced-motion güvenli. d3 yok — SVG arc +
-   CSS bar (compositor-dostu scaleX).
+   Animasyon yok. d3 yok — SVG arc + CSS bar.
    ============================================================ */
 
 .resmi {
   position: relative;
   padding-block: var(--space-section);
   border-top: 1px solid var(--hairline);
-}
-/* İnce aurora yıkaması — bölümü üstten ışıkla ayırır (süs değil, derinlik). */
-.resmi::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: var(--aurora);
-  opacity: 0.5;
 }
 
 /* Bölüm ritmi tek kuraldan: başlık/giriş (__inner) ile ertelenen gövde (__body,
@@ -54,7 +43,6 @@
 .resmi__meta-dot {
   color: var(--accent-2);
   font-size: 0.7em;
-  filter: drop-shadow(0 0 6px var(--accent-2));
 }
 .resmi__lede {
   max-inline-size: 62ch;
@@ -109,10 +97,8 @@
   stroke: var(--hairline-bright);
 }
 .cov-gauge__fill {
-  stroke: url(#cov-grad);
+  stroke: var(--accent);
   stroke-dasharray: 100;
-  filter: drop-shadow(0 0 10px var(--accent-soft));
-  transition: stroke-dashoffset var(--dur-slow) var(--ease-out-expo);
 }
 .cov-gauge__center {
   position: absolute;
@@ -128,11 +114,7 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: var(--track-tight);
-  background: var(--aurora-text);
-  -webkit-background-clip: text;
-  background-clip: text;
   color: var(--accent-bright);
-  -webkit-text-fill-color: transparent;
 }
 .cov-gauge__count {
   font-family: var(--font-mono);
@@ -324,7 +306,6 @@
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
   background: var(--accent);
-  box-shadow: var(--glow-accent);
 }
 .fund-row__val {
   font-family: var(--font-display);
@@ -550,7 +531,6 @@
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
   background: var(--accent);
-  box-shadow: var(--glow-accent);
 }
 .co-row__val {
   font-family: var(--font-display);
@@ -597,7 +577,6 @@
 }
 .resmi__table-toggle:hover {
   border-color: var(--accent);
-  box-shadow: var(--glow-accent);
 }
 .resmi__table-toggle:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -617,23 +596,6 @@
   color: var(--text-faint);
 }
 
-/* ===== Reveal — bölüm belirir, başlığı yumuşak yükselir (RM'de anında) =====
-   SCROLL ANCHORING SÖZLEŞMESİ: bölüm sarmalayıcısında (tüm içeriğin atası)
-   transform ANİMASYONU YOK — yalnız opacity. Atasında transform'u değişen (koşan)
-   ya da tutulan (fill: both) bir animasyon varsa Chrome o içerik için scroll
-   anchoring'i KAPATIR: sayfanın dibine inip yukarı çıkarken (ya da dipte yenileyip
-   açılırken) ertelenmiş (content-visibility) kampanya ızgarası gerçek boyuna
-   açılınca görünüm ~1.4k px sıçrıyor, klavye odağı ekran dışına itiliyordu.
-   Yükselme yalnız başlık + giriş paragrafında (gövdenin atası değiller). Dolgu
-   `backwards`: bitince son kare TUTULMAZ (doğal stil zaten görünür hâl).
-   Canlı: tests/e2e/scroll-anchoring.spec.js; sözleşme: tests/reveal-fill.test.js. */
-/* Yükselen başlık/giriş scroll anchor ADAYI olmasın: görünürken Chrome bunlardan
-   birini çapa seçip (transform koşuyor) anchoring'i atlıyordu → yukarıdaki ızgara
-   açılınca görünüm ~1.4k px sıçradı (yükte 24 denemenin 9'u). Çapa başka içerikten seçilir. */
-.resmi :is(.resmi__kickrow, .resmi__lede) {
-  overflow-anchor: none;
-}
-/* Barlar soldan büyür (compositor-dostu); RM/desteksizde son genişlikte oturur. */
 @media (prefers-reduced-motion: reduce) {
   .cov-gauge__fill,
   .fund-row__bar,

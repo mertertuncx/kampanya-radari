@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { prefersReducedMotionNow } from '../../hooks/usePrefersReducedMotion.js'
+import { onWebFontsChange } from '../../lib/fonts.js'
 
 /**
  * Sayfa düzeyi kaydırma — yalnız tarayıcının KENDİ kaydırması (smooth-scroll
@@ -12,14 +13,14 @@ import { prefersReducedMotionNow } from '../../hooks/usePrefersReducedMotion.js'
 const HEADER_SELECTOR = '.site-header'
 const TOOLBAR_ID = 'filtreler'
 const HEADER_FALLBACK_PX = 60
-const CHROME_VARS = ['--sticky-header-h', '--sticky-toolbar-h', '--sticky-h']
+const CHROME_VARS = ['--sticky-header-h', '--sticky-toolbar-h']
 
 const heightOf = (el) => (el ? el.getBoundingClientRect().height : 0)
 const isSticky = (el) => Boolean(el) && getComputedStyle(el).position === 'sticky'
 
 /**
- * html'e satır içi: --sticky-header-h, --sticky-toolbar-h (yapışkan değilse 0),
- * --sticky-h (toplam). Senkron ölçer — kaydırmadan hemen önce de çağrılır
+ * html'e satır içi: --sticky-header-h, --sticky-toolbar-h (yapışkan değilse 0).
+ * Senkron ölçer — kaydırmadan hemen önce de çağrılır
  * (filtre değişimi çubuğu büyütebilir; ResizeObserver bunu ancak sonra görür).
  */
 function writeStickyChromeVars() {
@@ -30,7 +31,6 @@ function writeStickyChromeVars() {
   const toolbarH = Math.round(isSticky(toolbar) ? heightOf(toolbar) : 0)
   root.style.setProperty('--sticky-header-h', `${headerH}px`)
   root.style.setProperty('--sticky-toolbar-h', `${toolbarH}px`)
-  root.style.setProperty('--sticky-h', `${headerH + toolbarH}px`)
 }
 
 /** Yapışkan krom değişkenlerini canlı tutar (panel aç/kapa, kırılım, token şeridi). */
@@ -90,13 +90,15 @@ const HASH_ID = /^[A-Za-z][\w-]*$/
 /**
  * Soğuk yüklemede `/#resmi` gibi çapaya iner. Tarayıcının kendi çapa kaydırması
  * SPA'da hedef henüz çizilmeden koşar; burada çizimden sonra bir kez, sonra
- * `load` ve web fontları oturunca (yerleşim kayabilir) yeniden hizalanır. Kullanıcı
+ * `load`'da ve her web fontu stylesheet/yüz durumu değişiminde (font takası
+ * yerleşimi kaydırır; document.fonts.ready stylesheet'ten ÖNCE çözülebilir) yeniden hizalanır. Kullanıcı
  * bu arada kendisi kaydırırsa (tekerlek/dokunuş/tuş) yeniden hizalama yapılmaz.
  * Yenileme / geri-ileri gezinmede tarayıcının konum geri yüklemesine dokunulmaz.
  */
 export function useInitialHashScroll() {
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1))
+    // Çözme yok: HASH_ID yalnız ASCII kimlik kabul eder; bozuk %-dizisi URIError atmasın.
+    const id = window.location.hash.slice(1)
     if (!HASH_ID.test(id) || isRestoredNavigation()) return undefined
     let userMoved = false
     const onUser = () => {
@@ -109,9 +111,10 @@ export function useInitialHashScroll() {
     for (const type of inputs) window.addEventListener(type, onUser, { passive: true, once: true })
     align()
     if (document.readyState !== 'complete') window.addEventListener('load', align, { once: true })
-    document.fonts?.ready.then(align)
+    const stopFonts = onWebFontsChange(align)
     return () => {
       userMoved = true
+      stopFonts()
       window.removeEventListener('load', align)
       for (const type of inputs) window.removeEventListener(type, onUser)
     }

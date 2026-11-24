@@ -5,12 +5,8 @@
    (3/satır). Span'ler lib/bento.js'ten: son eksik satır tamamlanır (tek kart
    tam genişlik, iki kart 3+3) → hiçbir satırda boş hücre kalmaz.
    Bölüm (#kampanyalar) = başlık + durum + `__cells` ızgarası. Bölüm üstü
-   kaydırma HEDEFİdir: scroll-margin VERİLMEZ — pay JS'te ölçülür (scrollToId),
-   Lenis eleman hedefinde CSS scroll-margin'i AYRICA eklediği için eski
-   `calc(--header-h + 5rem)` payı ızgarayı kromun ~140px altına düşürüyordu.
-   Dikey boşluk `__cells`te: başlık bölümün tepesinde kalır (hedefle aynı
-   nokta) ve ertelenen kutunun boya kırpması (base.css) kartların kalkış
-   gölgesine üstte/altta yer bırakır.
+   kaydırma HEDEFİdir; payı base.css `#filtreler ~ #kampanyalar`
+   scroll-margin-top verir (başlık + yapışık araç çubuğu).
    ============================================================ */
 .campaign-grid__cells {
   display: grid;
@@ -50,7 +46,7 @@
   }
 }
 
-/* Daha fazla göster — tüm satırı kaplar, ortalı, aurora tetiği */
+/* Daha fazla göster — tüm satırı kaplar, ortalı */
 .campaign-grid__more {
   grid-column: 1 / -1;
   display: flex;
@@ -74,7 +70,7 @@
     background var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease-spring);
+    transform var(--dur-fast) var(--ease);
 }
 .campaign-grid__more-btn:hover {
   background: var(--accent-wash);

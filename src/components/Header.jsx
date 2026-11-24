@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatDate } from '../lib/campaigns.js'
 import './Header.css'
 
@@ -39,9 +39,8 @@ function StatusChip({ isSampleData, freshness, generatedAt }) {
 }
 
 /**
- * Komuta çubuğu — radar glif wordmark'ı + veri durumu çipi + sinyal sayısı +
- * okuma ilerlemesi hairline'ı. Nabız YOK (statik tik). Scroll konumu
- * --scroll-progress'i besler (yalnız sayfa konumu, veri değil).
+ * Yapışkan başlık — wordmark + veri durumu çipi + sinyal sayısı. Kaydırılınca
+ * (data-scrolled) yalnız alt kenarlık belirginleşir.
  */
 export default function Header({
   isSampleData,
@@ -51,19 +50,12 @@ export default function Header({
   signalTitle = null,
 }) {
   const [scrolled, setScrolled] = useState(false)
-  const headerRef = useRef(null)
 
   useEffect(() => {
-    const el = headerRef.current
     let raf = 0
     const update = () => {
       raf = 0
-      const y = window.scrollY
-      setScrolled(y > 2)
-      const doc = document.documentElement
-      const max = doc.scrollHeight - doc.clientHeight
-      const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
-      if (el) el.style.setProperty('--scroll-progress', String(progress))
+      setScrolled(window.scrollY > 2)
     }
     const onScroll = () => {
       if (raf) return
@@ -80,8 +72,7 @@ export default function Header({
   }, [])
 
   return (
-    <header className="site-header" data-scrolled={scrolled} ref={headerRef}>
-      <span className="site-header__progress" aria-hidden="true" />
+    <header className="site-header" data-scrolled={scrolled}>
       <div className="container site-header__inner">
         {/* Erişilebilir ad görünür metinle BAŞLAR (WCAG 2.5.3): "Kampanya Radarı". */}
         <a className="wordmark" href="/" aria-label="Kampanya Radarı — ana sayfa">
