@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
-import { sortFundsByReturn, formatPercentSigned } from '../../lib/official.js'
+import {
+  carriedInfo,
+  oldestCarriedFrom,
+  sortFundsByReturn,
+  formatPercentSigned,
+} from '../../lib/official.js'
+import { formatDate } from '../../lib/campaigns.js'
 
 const PERIODS = [
   { id: 'r1y', label: '1 Yıl' },
@@ -13,10 +19,14 @@ const TOP_N = 8
  * Resmî emeklilik (EMK) fonu getirileri — TEFAS'tan. Seçili döneme (1y/3y/5y)
  * göre en yüksek getirili fonlar; izlenen sigortacı etiketli (eşleşmeyen → "Diğer").
  * CSS bar (compositor-dostu scaleX), gerçek getiri yüzdesi metin (bar aria-hidden).
- * VERİ KAHRAMAN: yalnız TEFAS gerçek getirisi; atıf zorunlu. Fon yoksa null.
- * @param {{funds:Array}} props
+ * VERİ KAHRAMAN: yalnız TEFAS gerçek getirisi; atıf + veri tarihi zorunlu.
+ * Bilinmeyen getiri (null) listeye girmez; hiçbir yerde 0 olarak gösterilmez.
+ * TEFAS'ın yayın gününde boş döndürdüğü getiri önceki yayından TAŞINMIŞSA
+ * (`carried`) satır "*" ile işaretlenir ve not, değerin hangi güne ait olduğunu
+ * söyler — eski değer güncel "itibarıyla" tarihinin altında işaretsiz durmaz.
+ * @param {{funds:Array, asOf?:string|null}} props
  */
-export default function FundPerformance({ funds = [] }) {
+export default function FundPerformance({ funds = [], asOf = null }) {
   const [period, setPeriod] = useState('r1y')
   const shortBySlug = useMemo(
     () => new Map(TRACKED_INSURERS.map((i) => [i.slug, i.short])),
@@ -33,6 +43,8 @@ export default function FundPerformance({ funds = [] }) {
   if (!funds.length) return null
   const max = Math.max(1, ...top.map((f) => f[period] || 0))
   const periodLabel = PERIODS.find((p) => p.id === period)?.label ?? ''
+  const carriedFrom = oldestCarriedFrom(top, period)
+  const anyCarried = top.some((f) => carriedInfo(f, period))
 
   return (
     <div className="fund-perf">
@@ -56,6 +68,7 @@ export default function FundPerformance({ funds = [] }) {
         {top.map((f, i) => {
           const tag = f.slug ? shortBySlug.get(f.slug) : null
           const w = Math.max(0, (f[period] || 0) / max)
+          const carried = carriedInfo(f, period)
           return (
             <li key={f.code} className="fund-row" data-tracked={Boolean(tag)}>
               <span className="fund-row__rank mono">{i + 1}</span>
@@ -66,14 +79,52 @@ export default function FundPerformance({ funds = [] }) {
               <span className="fund-row__track" aria-hidden="true">
                 <span className="fund-row__bar" style={{ '--w': w }} />
               </span>
-              <span className="fund-row__val tabular">{formatPercentSigned(f[period])}</span>
+              <span className="fund-row__val tabular">
+                {formatPercentSigned(f[period])}
+                {carried && (
+                  <>
+                    <span className="fund-row__carried" aria-hidden="true">
+                      *
+                    </span>
+                    <span className="visually-hidden">
+                      {' '}
+                      ({carried.from ? `${formatDate(carried.from)} verisi` : 'önceki gün verisi'})
+                    </span>
+                  </>
+                )}
+              </span>
             </li>
           )
         })}
       </ol>
       <p className="fund-perf__note">
-        TEFAS verisine göre en yüksek {periodLabel.toLocaleLowerCase('tr')} getirili{' '}
-        {top.length} emeklilik fonu. Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.
+        TEFAS verisine göre
+        {asOf ? (
+          <>
+            {' '}
+            (<time dateTime={asOf}>{formatDate(asOf)}</time> itibarıyla)
+          </>
+        ) : null}{' '}
+        en yüksek {periodLabel.toLocaleLowerCase('tr')} getirili {top.length} emeklilik
+        fonu.
+        {anyCarried && (
+          <>
+            {' '}
+            <span className="fund-row__carried" aria-hidden="true">
+              *
+            </span>{' '}
+            İşaretli fonların getirisi TEFAS’ın bu gün boş döndürdüğü veri yerine
+            önceki yayından taşındı
+            {carriedFrom ? (
+              <>
+                {' '}
+                (<time dateTime={carriedFrom}>{formatDate(carriedFrom)}</time> verisi)
+              </>
+            ) : null}
+            .
+          </>
+        )}{' '}
+        Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.
       </p>
     </div>
   )

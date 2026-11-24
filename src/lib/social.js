@@ -4,6 +4,7 @@
  * Tasarım kararları gerçek veriden türedi (bkz. tasarım spec'i §0): tonların
  * %65'i "bilgilendirici" → nötr; renk yalnız anlam taşıyan sinyallerde parlar.
  */
+import { withPossessive } from './tr-suffix.js'
 
 /** Ton → sinyal renk token'ı (TEK KAYNAK). Yalnız anlam taşıyan tonlar parlar;
  *  tanımsız ton = NÖTR (kart sol-aksanı --line-bright kalır). */
@@ -66,6 +67,62 @@ export function filterByWindow(posts, days = WINDOW_DAYS, nowMs = Date.now()) {
     const t = Date.parse(p.timestamp)
     return Number.isNaN(t) || t >= cutoff
   })
+}
+
+/**
+ * Pencerenin referans anı: sosyal verinin DERLENME anı (yoksa/bozuksa şimdi).
+ * Gönderiler build'de çekilir; pencere ziyaret anına göre kayarsa birkaç hafta
+ * sonra bölüm tamamen boşalıyordu. Derleme anı gelecekteyse (saat kayması)
+ * şimdiye kırpılır.
+ * @param {string|null|undefined} generatedAt
+ * @param {number} [nowMs]
+ * @returns {number}
+ */
+export function socialAnchorMs(generatedAt, nowMs = Date.now()) {
+  const t = Date.parse(generatedAt ?? '')
+  return Number.isNaN(t) ? nowMs : Math.min(t, nowMs)
+}
+
+/**
+ * Bölümün GERÇEKTEN gösterdiği gönderiler: hesaplar düzleştirilir ve derleme
+ * anına sabitli pencereye kırpılır. Sosyal Nabız, PDF raporu ve başlıktaki
+ * sinyal sayacı aynı kümeyi bu fonksiyondan alır (sayılar birbirini tutar).
+ * @param {ReadonlyArray<object>} accounts
+ * @param {Map<string,{name:string,short:string}>} insurerMap
+ * @param {number} anchorMs  socialAnchorMs(...)
+ * @param {number} [days]
+ * @returns {Array<object>}
+ */
+export function windowPosts(accounts, insurerMap, anchorMs, days = WINDOW_DAYS) {
+  return filterByWindow(flattenPosts(accounts, insurerMap), days, anchorMs)
+}
+
+/** Görsel çekmeye izin verilen ek origin'ler (CSP img-src ile hizalı; şu an
+ *  yalnız aynı origin — fbcdn imzalı URL'leri CSP engeller ve süreleri dolar). */
+export const MEDIA_ALLOWED_ORIGINS = Object.freeze([])
+
+/**
+ * Gönderi görselinin YÜKLENEBİLİR adresi ya da null. Dış (ör. fbcdn) adres CSP
+ * tarafından engellenir ve imzası zamanla geçersizleşir → istek hiç atılmaz,
+ * kart monogram yer tutucusuna düşer. Aynı origin (self-hosted küçük görsel) ve
+ * `data:` görselleri kullanılır.
+ * @param {{thumbnailUrl?:string|null, mediaUrl?:string|null}} post
+ * @param {string} origin  ör. window.location.origin
+ * @returns {string|null}
+ */
+export function mediaSrcOf(post, origin) {
+  const src = post?.thumbnailUrl || post?.mediaUrl
+  if (typeof src !== 'string' || !src.trim()) return null
+  if (src.startsWith('data:image/')) return src
+  try {
+    const url = new URL(src, origin)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    if (url.origin === origin || MEDIA_ALLOWED_ORIGINS.includes(url.origin)) return url.href
+    return null
+  } catch {
+    // Ayrıştırılamayan adres: görsel isteği atılmaz, yer tutucu çizilir.
+    return null
+  }
 }
 
 /** insurers.js TRACKED_INSURERS → Map(slug → {name, short}). */
@@ -302,20 +359,46 @@ export function synthesisFacts(posts, nowMs = Date.now()) {
 
 /**
  * Deterministik şablon sentez cümlesi (runtime LLM YOK). Eksik olguda zarif kısalır.
+ *
+ * Veri bayatsa (`asOf` verilir) cümle GEÇMİŞ zamana geçer ve "en aktif" iddiası
+ * derleme tarihine bağlanır: "en aktif" = derleme anından geriye 7 gün
+ * (synthesisFacts) — aylar sonra şimdiki zamanla söylenirse canlı bir iddia gibi
+ * okunuyordu.
+ * @param {ReturnType<typeof synthesisFacts>|null} facts
+ * @param {{asOf?: string|null}} [opts]  bayat veride derleme tarihi (ör. "28 Haz 2026")
  * @returns {string}
  */
-export function synthesisSentence(facts) {
+export function synthesisSentence(facts, { asOf = null } = {}) {
   if (!facts || !facts.totalPosts) return ''
-  const parts = [`${facts.totalPosts} gönderiden ${facts.campaignCount}'i kampanya sinyali.`]
-  if (facts.topAccounts?.length === 2) {
-    parts.push(`${facts.topAccounts[0]} ve ${facts.topAccounts[1]} en aktif.`)
-  } else if (facts.topAccounts?.length === 1) {
-    parts.push(`${facts.topAccounts[0]} en aktif.`)
+  const past = Boolean(asOf)
+  const parts = [
+    `${facts.totalPosts} gönderiden ${withPossessive(facts.campaignCount)} kampanya ${
+      past ? 'sinyaliydi' : 'sinyali'
+    }.`,
+  ]
+  const accounts = (facts.topAccounts ?? []).slice(0, 2)
+  if (accounts.length > 0) {
+    const who = accounts.join(' ve ')
+    parts.push(past ? `${asOf} öncesindeki haftada ${who} en aktifti.` : `${who} en aktif.`)
   }
+  // Tema sayımı tüm pencereyi kapsar (yalnız "bu hafta" değil) — iddia buna göre.
   if (facts.topTheme) {
-    parts.push(`Bu hafta en çok “${facts.topTheme.theme}” konuşuluyor.`)
+    const theme = `Dönemin en çok konuşulan teması “${facts.topTheme.theme}”`
+    parts.push(past ? `${theme} oldu.` : `${theme}.`)
   }
   return parts.join(' ')
+}
+
+/**
+ * Hesap (slug) başına gönderi sayısı — verilen kümeden (ör. windowPosts çıktısı),
+ * böylece tablo sütunları başlıktaki pencereli toplamla aynı kümeyi sayar.
+ * @param {ReadonlyArray<{slug:string}>} posts
+ * @returns {Map<string, number>}
+ */
+export function countPostsBySlug(posts) {
+  const counts = new Map()
+  for (const p of posts) counts.set(p.slug, (counts.get(p.slug) ?? 0) + 1)
+  return counts
 }
 
 const FOLLOWERS_FMT = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 })

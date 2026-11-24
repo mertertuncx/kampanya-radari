@@ -1,6 +1,6 @@
 /* ============================================================
    Kampanya Evreni — sahne veri modeli (SAF, three.js'siz).
-   Gerçek veriyi (kampanyalar + EGM katılımcı + TEFAS fon + Instagram nabzı)
+   Gerçek veriyi (kampanyalar + EGM katılımcı/gönüllü BES fonu + Instagram nabzı)
    konstelasyon yapısına eşler: hub (sigortacı gezegeni) + uydu (kampanya).
    Konumlar düz {x,y,z} olarak üretilir; bileşen bunları THREE.Vector3'e çevirir.
    Uydurma yok: sosyal verisi olmayan firmada sparkline null döner (gizlenir).
@@ -11,10 +11,12 @@ import {
   flattenPosts,
   filterByWindow,
   insurerMapFrom,
+  socialAnchorMs,
   themeFrequency,
   WINDOW_DAYS,
 } from '../../lib/social.js'
-import { socialAccounts } from '../../data/social.js'
+import { socialAccounts, socialGeneratedAt } from '../../data/social.js'
+import { mergeCompanyRows } from '../../lib/official.js'
 import { companyStats } from '../../data/official.js'
 import { fundsByInsurer } from '../../data/funds.js'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
@@ -33,7 +35,7 @@ export const COLORS = {
 }
 /* CATEGORY_LABELS ile aynı kanonik anahtar kümesi (bes/hayat/marka). Beklenmedik
  * bir kategori COLORS.accent'e (= marka moru) düşer → renk/etiket tutarlı kalır. */
-export const CAT_COLOR = {
+const CAT_COLOR = {
   bes: COLORS.bes,
   hayat: COLORS.hayat,
   marka: COLORS.marka,
@@ -41,7 +43,7 @@ export const CAT_COLOR = {
 
 /* On-brand "Obsidian Aurora" gezegen renk çiftleri (koyu→parlak). Hub'lara
  * stabil sırayla (insurersOf ad-sıralı) atanır → her firma hep aynı renk. */
-export const AURORA_PAIRS = [
+const AURORA_PAIRS = [
   ['#8a5cff', '#c5a9ff'],
   ['#1f9bd8', '#34dde5'],
   ['#d14fb8', '#ff8c93'],
@@ -55,7 +57,7 @@ export const AURORA_PAIRS = [
 ]
 
 /** Sahne ölçeği (dünya birimi). */
-export const SPHERE_R = 26
+const SPHERE_R = 26
 const BODY_MIN = 5.0 // en küçük gezegen çapı
 const BODY_SPAN = 10.0 // çap aralığı (min..min+span)
 const BODY_GAMMA = 0.8 // büyüklük sıkıştırma (firma farkı dairesel olarak belirgin)
@@ -67,119 +69,184 @@ const DAY_MS = 86400000
 
 /**
  * Gerçek veriden konstelasyon modeli kurar.
- * @param {Array} campaigns tüm kampanya evreni
+ * Zaman iki saatle okunur: kampanya etkinliği (uydu = isCurrent) ZİYARET anına
+ * (`now`) göre; sosyal "son N gün" penceresi ise sosyal GÖRÜNTÜNÜN derlenme anına
+ * (socialAnchorMs) göre — görüntü pencereden eskiyse nabız katmanı boşalmasın.
+ * @param {Array} campaigns canlı kampanya evreni
  * @param {Date} now
- * @returns {{ hubs:Array, sats:Array, maxRecent:number }}
+ * @returns {{ hubs:Array, sats:Array }}
  */
 export function buildCosmosModel(campaigns, now) {
   const nowMs = now.getTime()
-
-  // ---- Sosyal sayımlar (slug → toplam / pencere-içi / gönderiler)
-  const allPosts = flattenPosts(socialAccounts, insurerMapFrom(TRACKED_INSURERS))
-  const recentPosts = filterByWindow(allPosts, WINDOW_DAYS, nowMs)
-  const totalPostBySlug = countBySlug(allPosts)
-  const recentPostBySlug = countBySlug(recentPosts)
-  const postsBySlug = groupBySlug(allPosts)
-
-  // ---- Kampanya sayımları
-  const campaignsBySlug = groupCampaignsBySlug(campaigns)
+  const social = socialIndex(socialAnchorMs(socialGeneratedAt, nowMs), nowMs)
   const insurers = insurersOf(campaigns)
-  const maxCount = Math.max(1, ...insurers.map((i) => i.count))
+  const sizes = officialSizesFrom(companyStats, fundsByInsurer)
+  const sizeMetricOf = officialSizeMetric(insurers, sizes)
+  const hubs = insurers.map((ins, idx) =>
+    hubOf(ins, { idx, total: insurers.length, sm: sizeMetricOf(ins.slug, ins.count) }, social, sizes),
+  )
+  // ---- Uydular: her hub'ın ŞU AN geçerli kampanyaları (ziyaret saati)
+  const campaignsBySlug = groupCampaignsBySlug(campaigns)
   const activeAll = campaigns.filter((c) => isCurrent(c, now))
   const maxReward = Math.max(1, ...activeAll.map((c) => rewardAmount(c)))
+  const sats = hubs.flatMap((hub) =>
+    satellitesOf(
+      hub,
+      (campaignsBySlug.get(hub.slug) ?? []).filter((c) => isCurrent(c, now)),
+      maxReward,
+    ),
+  )
+  return { hubs, sats }
+}
 
-  // ---- Gezegen büyüklüğü = 0.5·katılımcı + 0.5·fon (otoriter EGM/TEFAS verisi)
-  const participantsBySlug = new Map(
-    companyStats
-      .filter((c) => typeof c.participants === 'number')
-      .map((c) => [c.slug, c.participants]),
-  )
-  const fundSizeBySlug = new Map(
-    Object.entries(fundsByInsurer)
-      .filter(([, v]) => typeof v?.fundSize === 'number')
-      .map(([slug, v]) => [slug, v.fundSize]),
-  )
-  const maxParticipants = Math.max(1, ...participantsBySlug.values())
-  const maxFundSize = Math.max(1, ...fundSizeBySlug.values())
-  const hasOfficialSize = participantsBySlug.size > 0 || fundSizeBySlug.size > 0
-  const sizeMetricOf = (slug, count) => {
+/** Sosyal sayımlar (slug → toplam / pencere-içi / gönderiler), görüntü çapasına
+ *  göre + görüntünün TAZELİĞİ: çapa ziyaret gününden eskiyse pencere sonu tarihi
+ *  (asOfMs) etiketlenir; pencere tümüyle geçmişte kaldıysa (live=false) "canlı
+ *  etkinlik" çağrıştıran ping halkaları çizilmez — eski veri güncel görünmez. */
+function socialIndex(socialMs, nowMs) {
+  const lagMs = nowMs - socialMs
+  const allPosts = flattenPosts(socialAccounts, insurerMapFrom(TRACKED_INSURERS))
+  const recentPostBySlug = countBySlug(filterByWindow(allPosts, WINDOW_DAYS, socialMs))
+  return {
+    socialMs,
+    totalPostBySlug: countBySlug(allPosts),
+    recentPostBySlug,
+    postsBySlug: groupBySlug(allPosts),
+    maxRecent: Math.max(1, ...recentPostBySlug.values()),
+    asOfMs: lagMs > DAY_MS ? socialMs : null,
+    live: lagMs <= WINDOW_DAYS * DAY_MS,
+  }
+}
+
+/**
+ * Gezegen büyüklüğü = 0.5·katılımcı + 0.5·gönüllü BES fon büyüklüğü — İKİSİ DE
+ * EGM (otoriter; tooltip'teki "Fon büyüklüğü" ve Resmî Veri bölümüyle aynı
+ * temel). TEFAS fon toplamı (OKS dâhil, farklı ölçü) büyüklüğe KARIŞTIRILMAZ.
+ * EGM verisi hiç yoksa kampanya sayısı.
+ * @param {Array<{count:number}>} insurers
+ * @param {{bySlug:Map<string,number>, voluntaryBySlug:Map<string,number>}} sizes
+ * @returns {(slug:string, count:number) => number} 0..1
+ */
+export function officialSizeMetric(insurers, sizes) {
+  const maxCount = Math.max(1, ...insurers.map((i) => i.count))
+  const maxParticipants = Math.max(1, ...sizes.bySlug.values())
+  const maxVoluntary = Math.max(1, ...sizes.voluntaryBySlug.values())
+  const hasOfficialSize = sizes.bySlug.size > 0 || sizes.voluntaryBySlug.size > 0
+  return (slug, count) => {
     if (!hasOfficialSize) return count / maxCount
-    const p = (participantsBySlug.get(slug) ?? 0) / maxParticipants
-    const f = (fundSizeBySlug.get(slug) ?? 0) / maxFundSize
+    const p = (sizes.bySlug.get(slug) ?? 0) / maxParticipants
+    const f = (sizes.voluntaryBySlug.get(slug) ?? 0) / maxVoluntary
     return clamp(0.5 * p + 0.5 * f, 0, 1)
   }
+}
 
-  const maxRecent = Math.max(1, ...recentPostBySlug.values())
-  const N = insurers.length
+const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v)
 
-  const hubs = insurers.map((ins, idx) => {
-    const sm = sizeMetricOf(ins.slug, ins.count)
-    const recent = recentPostBySlug.get(ins.slug) ?? 0
-    const diam = BODY_MIN + Math.pow(sm, BODY_GAMMA) * BODY_SPAN
-    const pair = AURORA_PAIRS[idx % AURORA_PAIRS.length]
-    const ownPosts = postsBySlug.get(ins.slug) ?? []
+/**
+ * Resmî büyüklük haritaları (slug → değer). Satırlar Resmî Veri bölümüyle AYNI
+ * birleştiriciden (`mergeCompanyRows`) gelir → gönüllü BES fonu + sektör payı
+ * ekrandaki "Fon büyüklüğü / Sektör payı" ile birebir aynıdır.
+ * - bySlug: EGM gönüllü BES katılımcı
+ * - voluntaryBySlug / shareBySlug: EGM gönüllü BES fon büyüklüğü (TL) + sektör payı (%)
+ * - tefasBySlug: TEFAS fon toplamı (OKS dâhil; yalnız EGM değeri yoksa, AYRI etiketle)
+ * @param {Array<object>} stats EGM companyStats
+ * @param {Record<string, object>} byInsurer TEFAS byInsurer agregatı
+ */
+export function officialSizesFrom(stats, byInsurer) {
+  const rows = mergeCompanyRows(stats, byInsurer, TRACKED_INSURERS, null)
+  const mapOf = (field) =>
+    new Map(rows.filter((r) => isFiniteNum(r[field])).map((r) => [r.slug, r[field]]))
+  return {
+    bySlug: mapOf('participants'),
+    voluntaryBySlug: mapOf('voluntaryFund'),
+    shareBySlug: mapOf('voluntaryShare'),
+    tefasBySlug: mapOf('fundSize'),
+  }
+}
+
+/**
+ * Hub tooltip'inin fon istatistiği — etiket ve kaynak birlikte taşınır ki TEFAS
+ * toplamı asla EGM etiketiyle ("Fon büyüklüğü") görünmesin.
+ * @returns {{source:'egm', value:number, share:number|null}
+ *   | {source:'tefas', value:number, share:null} | null}
+ */
+export function hubFundStat(slug, sizes) {
+  if (sizes.voluntaryBySlug.has(slug)) {
     return {
-      idx,
-      slug: ins.slug,
-      name: ins.insurer,
-      short: brandLabel(ins.slug, ins.insurer),
-      count: ins.count,
-      participants: participantsBySlug.get(ins.slug) ?? null,
-      fund: fundSizeBySlug.get(ins.slug) ?? null,
-      totalPosts: totalPostBySlug.get(ins.slug) ?? 0,
-      recent,
-      pulse: clamp(recent / maxRecent, 0, 1),
-      diam,
-      prad: diam / 2,
-      colA: pair[0],
-      colB: pair[1],
-      accent: pair[1],
-      pos: fibonacciPoint(idx, N, SPHERE_R),
-      themeDist: themeFrequency(ownPosts, DIST_TOP_N),
-      series: sparklineSeries(ownPosts, nowMs),
+      source: 'egm',
+      value: sizes.voluntaryBySlug.get(slug),
+      share: sizes.shareBySlug.get(slug) ?? null,
+    }
+  }
+  if (sizes.tefasBySlug.has(slug)) {
+    return { source: 'tefas', value: sizes.tefasBySlug.get(slug), share: null }
+  }
+  return null
+}
+
+/** Tek hub (sigortacı gezegeni). sm = 0..1 büyüklük metriği. */
+function hubOf(ins, { idx, total, sm }, social, sizes) {
+  const recent = social.recentPostBySlug.get(ins.slug) ?? 0
+  const diam = BODY_MIN + Math.pow(sm, BODY_GAMMA) * BODY_SPAN
+  const pair = AURORA_PAIRS[idx % AURORA_PAIRS.length]
+  const ownPosts = social.postsBySlug.get(ins.slug) ?? []
+  return {
+    idx,
+    slug: ins.slug,
+    name: ins.insurer,
+    short: brandLabel(ins.slug, ins.insurer),
+    count: ins.count,
+    participants: sizes.bySlug.get(ins.slug) ?? null,
+    fundStat: hubFundStat(ins.slug, sizes),
+    totalPosts: social.totalPostBySlug.get(ins.slug) ?? 0,
+    recent,
+    pulse: clamp(recent / social.maxRecent, 0, 1),
+    pulseLive: social.live,
+    pulseAsOfMs: social.asOfMs,
+    diam,
+    prad: diam / 2,
+    colA: pair[0],
+    colB: pair[1],
+    accent: pair[1],
+    pos: fibonacciPoint(idx, total, SPHERE_R),
+    themeDist: themeFrequency(ownPosts, DIST_TOP_N),
+    series: sparklineSeries(ownPosts, social.socialMs),
+  }
+}
+
+/** Hub'ın aktif kampanyaları → çevresinde deterministik uydu bulutu. */
+function satellitesOf(hub, active, maxReward) {
+  const rnd = mulberry(seedFromStr(hub.slug))
+  return active.map((c) => {
+    const a = rnd() * 6.283
+    const b = Math.acos(rnd() * 2 - 1)
+    const dir = {
+      x: Math.sin(b) * Math.cos(a),
+      y: Math.sin(b) * Math.sin(a),
+      z: Math.cos(b),
+    }
+    const dist = hub.prad * 1.55 + 1.2 + rnd() * hub.prad * 0.8
+    const reward = rewardAmount(c)
+    const rewardScore = clamp(reward / maxReward, 0, 1)
+    return {
+      hubIdx: hub.idx,
+      slug: hub.slug,
+      insurer: c.insurer,
+      name: c.name || c.title || 'Kampanya',
+      category: c.category,
+      type: c.type,
+      color: CAT_COLOR[c.category] || COLORS.accent,
+      reward,
+      rewardText: c.reward || '',
+      endDate: c.endDate || null,
+      size: SAT_MIN + Math.sqrt(rewardScore) * SAT_SPAN,
+      pos: {
+        x: hub.pos.x + dir.x * dist,
+        y: hub.pos.y + dir.y * dist,
+        z: hub.pos.z + dir.z * dist,
+      },
     }
   })
-
-  // ---- Uydular: her hub'ın AKTİF kampanyaları, çevresinde deterministik bulut
-  const sats = []
-  hubs.forEach((hub) => {
-    const active = (campaignsBySlug.get(hub.slug) ?? []).filter((c) =>
-      isCurrent(c, now),
-    )
-    const rnd = mulberry(seedFromStr(hub.slug))
-    active.forEach((c) => {
-      const a = rnd() * 6.283
-      const b = Math.acos(rnd() * 2 - 1)
-      const dir = {
-        x: Math.sin(b) * Math.cos(a),
-        y: Math.sin(b) * Math.sin(a),
-        z: Math.cos(b),
-      }
-      const dist = hub.prad * 1.55 + 1.2 + rnd() * hub.prad * 0.8
-      const reward = rewardAmount(c)
-      const rewardScore = clamp(reward / maxReward, 0, 1)
-      sats.push({
-        hubIdx: hub.idx,
-        slug: hub.slug,
-        insurer: c.insurer,
-        name: c.name || c.title || 'Kampanya',
-        category: c.category,
-        type: c.type,
-        color: CAT_COLOR[c.category] || COLORS.accent,
-        reward,
-        rewardText: c.reward || '',
-        endDate: c.endDate || null,
-        size: SAT_MIN + Math.sqrt(rewardScore) * SAT_SPAN,
-        pos: {
-          x: hub.pos.x + dir.x * dist,
-          y: hub.pos.y + dir.y * dist,
-          z: hub.pos.z + dir.z * dist,
-        },
-      })
-    })
-  })
-
-  return { hubs, sats, maxRecent }
 }
 
 /* ============================================================
@@ -267,7 +334,7 @@ function seedFromStr(str) {
 }
 
 /** mulberry32 — deterministik PRNG (rastgele değil → her render aynı yerleşim). */
-function mulberry(seed) {
+export function mulberry(seed) {
   let s = seed >>> 0
   return () => {
     s = (s + 0x6d2b79f5) >>> 0

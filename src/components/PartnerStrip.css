@@ -50,12 +50,14 @@
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--hairline);
   border-radius: 999px;
-  background: oklch(14% 0.017 287 / 0.6);
+  background: var(--glass);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
   color: inherit;
   text-decoration: none;
-  white-space: nowrap;
+  /* Dar ekranda (≤360px) çip satırı taşırmasın: içerik sarılır, çip kutuya sığar */
+  flex-wrap: wrap;
+  max-width: 100%;
   transition: transform var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
     background var(--dur-fast) var(--ease),
@@ -128,8 +130,11 @@
   transform: translateY(8px);
 }
 .partners[data-reveal='true'] .partner {
-  /* Tek gecikme — çipler birlikte belirir (stagger ana ızgaraya ayrılır) */
-  animation: partner-rise var(--dur) var(--ease-out-expo) both;
+  /* Tek gecikme — çipler birlikte belirir (stagger ana ızgaraya ayrılır).
+     Dolgu `backwards`: gecikmede gizli başlar, bitince son kare TUTULMAZ — `both`
+     transform'u tutup :hover kalkışını ezer ve bölümde scroll anchoring'i kapatırdı
+     (bkz. resmi.css reveal notu). */
+  animation: partner-rise var(--dur) var(--ease-out-expo) backwards;
   animation-delay: 60ms;
 }
 @keyframes partner-rise {

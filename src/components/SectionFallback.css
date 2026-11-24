@@ -1,0 +1,73 @@
+/* ============================================================
+   Bölüm yedeği — lazy chunk / alt-ağaç hatasında küçük, dürüst not.
+   Panel yüzeyi + amber anahtar şeridi (aciliyet semantiği; alarm değil).
+   ============================================================ */
+.section-fallback {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-block: 1.5rem;
+  margin-inline: auto;
+  max-width: min(var(--container), calc(100% - 2rem));
+  padding: 1rem 1.2rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius);
+}
+.section-fallback[data-compact] {
+  margin-block: 0.75rem;
+  max-width: none;
+}
+.section-fallback__mark {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: var(--glow-amber);
+}
+.section-fallback__body {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.section-fallback__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+.section-fallback__text {
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+.section-fallback__action {
+  margin-left: auto;
+  flex: none;
+  padding: 0.4rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line-bright);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.section-fallback__action:hover {
+  color: var(--amber-bright);
+  border-color: var(--amber);
+}
+.section-fallback__action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .section-fallback {
+    flex-wrap: wrap;
+  }
+  .section-fallback__action {
+    margin-left: 0;
+  }
+}

@@ -1,27 +1,19 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.js'
 import ErrorBoundary from '../ErrorBoundary.jsx'
+// Ortak, bellekli yoklama (deneme bağlamını bırakır) — Kampanya Evreni ile aynı kaynak.
+import { animates3D, webglSupported, webglTier } from '../cosmos/webgl-support.js'
 
 const AuroraField = lazy(() => import('./AuroraField.jsx'))
-
-function webglSupported() {
-  if (typeof document === 'undefined') return false
-  try {
-    const canvas = document.createElement('canvas')
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext('webgl2') || canvas.getContext('webgl'))
-    )
-  } catch {
-    return false
-  }
-}
 
 /**
  * Hero aurora arka planı: KALICI CSS poster (LCP/fallback) + üstüne KOŞULLU
  * lazy WebGL canvas. Canvas yalnız (reduced-motion DEĞİL + WebGL var + hero
  * viewport'a yakın) ise mount edilir; mount, ilk boyamayı (LCP/TBT) geçsin diye
  * requestIdleCallback ile ertelenir. Hata olursa ErrorBoundary poster'a düşer.
+ * Yazılım rasterleştiricide (SwiftShader/WARP/llvmpipe) canvas yine kurulur ama
+ * sürekli döngü yok: ilk kare (animasyonlu yolun ilk karesiyle aynı) çizilip
+ * park eder, yalnız boyut/DPR değişiminde yeniden çizer (webgl-support.js).
  *
  * Poster'ın görsel stili Masthead.css `.masthead__aurora` üzerindedir; bu
  * bileşen o sınıfı taşır ve canvas'ı çocuk olarak ekler.
@@ -71,7 +63,10 @@ export default function AuroraBackdrop({ intensity = 0.6 }) {
       {show && !reduced && (
         <ErrorBoundary fallback={null}>
           <Suspense fallback={null}>
-            <AuroraField intensity={intensity} />
+            <AuroraField
+              intensity={intensity}
+              animate={animates3D({ reduced, tier: webglTier() })}
+            />
           </Suspense>
         </ErrorBoundary>
       )}

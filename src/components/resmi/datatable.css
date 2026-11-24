@@ -2,8 +2,12 @@
    "Tüm resmî veri" tablosu (lazy). Sticky başlık + sticky ilk
    kolon, yatay scroll, sıralanabilir başlıklar. Obsidian Aurora.
    ============================================================ */
+/* Tek kolon minmax(0,1fr): örtük "auto" kolon, sarılmayan sekme hapı ve geniş
+   tablonun min-content'iyle büyüyüp 320px'te sayfayı yana kaydırıyordu (WCAG
+   1.4.10). Artık kolon kaba sığar; tablo kendi kutusunda kayar. */
 .dtable-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem;
   margin-top: 1rem;
 }
@@ -16,9 +20,12 @@
 }
 .dtable-wrap__tabs {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  /* sarılınca (dar ekran) hap yerine yumuşak dikdörtgen — iki satırlık "hap" garip */
+  border-radius: 18px;
   background: var(--surface-2);
   border: 1px solid var(--hairline);
 }
@@ -37,15 +44,21 @@
 .dtable-wrap__tab:hover {
   color: var(--text);
 }
-.dtable-wrap__tab[aria-selected='true'] {
+.dtable-wrap__tab[aria-pressed='true'] {
   color: var(--bg-deep);
   background: var(--accent-bright);
   font-weight: 600;
 }
+/* Satır sayısı — bir bakışta hangi kümede kaç kayıt (bilgi taşır → AA kontrast).
+   Opaklıkla kısılmaz (0.6'da ~4,3:1'e düşüyordu); ikincil ton renkle verilir. */
 .dtable-wrap__tab-n {
   margin-left: 0.45em;
   font-size: 0.85em;
-  opacity: 0.6; /* satır sayısı — bir bakışta hangi kümede kaç kayıt */
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.dtable-wrap__tab[aria-pressed='true'] .dtable-wrap__tab-n {
+  color: inherit;
 }
 .dtable-wrap__tab:focus-visible,
 .dtable-wrap__csv:focus-visible,
@@ -99,6 +112,10 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
+  /* Boyut kabı: açılır detay `100cqi` ile kutunun GÖRÜNÜR iç genişliğine oturur
+     (tablo ne kadar geniş olursa olsun etiket+değer aynı ekranda kalır). Genişlik
+     dışarıdan (grid kolonu) geldiği için satır içi kapsama güvenli. */
+  container: dtable / inline-size;
 }
 .dtable {
   border-collapse: separate;
@@ -144,6 +161,23 @@
 .dtable__sort:hover {
   color: var(--accent-bright);
 }
+/* Etiket tek esnek öğe: parçalı (kısa/uzun) etiket + ok aralıksız akar. Sarılan
+   (mobil) başlık satırları th hizasını izler: sayılar sağda, baş kolon solda. */
+.dtable__sort,
+.dtable__lbl {
+  text-align: inherit;
+}
+/* Yedek kısa etiket (tam etiketin alt dizesi değilse) yalnız dar ekranda görünür. */
+.dtable__lbl-short {
+  display: none;
+}
+/* Odak halkası İÇERİDE: dışa taşan halka kaydırma kutusunca (üst) kırpılıyor ve
+   komşu opak sticky başlık hücrelerinin altında kalıyordu. */
+.dtable__sort:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
 .dtable__arrow {
   color: var(--accent);
   min-width: 0.7em;
@@ -186,68 +220,158 @@
   color: var(--text-faint);
 }
 
+/* Önceki TEFAS yayınından taşınan değer işareti (açıklaması tablonun altında) */
+.dtable__carried {
+  margin-left: 0.15em;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* Boş sonuç (ör. fon araması eşleşmedi) — başlık altında tek satır */
+.dtable tbody td.dtable__empty {
+  padding: 1rem 0.9rem;
+  text-align: left;
+  white-space: normal;
+  color: var(--text-dim);
+}
+
 /* ===== Mobil: öncelikli kolon + satır-içi açılır detay =====
-   Genişlet sütunu ve detay satırı masaüstünde gizli (yalnız ≤600px görünür). */
-.dtable__exp-h,
-.dtable__exp,
+   Açıcı düğme ve detay satırı masaüstünde gizli (yalnız ≤600px görünür). Açıcı
+   baş (sticky) hücrenin içinde durur → yatay kaydırmadan bağımsız hep görünür. */
+.dtable__lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.dtable__exp-btn,
 .dtable__detail {
   display: none;
 }
 .dtable__exp-btn {
-  min-width: 2.2rem;
+  flex: none;
+  min-width: 2.4rem;
+  min-height: 1.75rem; /* ≥24px dokunma hedefi (WCAG 2.5.8) */
   padding: 0.2rem 0.45rem;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+  font-weight: 400;
   color: var(--text-dim);
-  background: var(--surface-2);
+  background: var(--surface);
   border: 1px solid var(--accent-wash);
   border-radius: 999px;
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.dtable__exp-btn:hover {
+.dtable__exp-btn:hover,
+.dtable__exp-btn[aria-expanded='true'] {
   color: var(--accent-bright);
   border-color: var(--accent);
 }
+.dtable__exp-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* `.dtable tbody td` dolgusunu/nowrap'ını ezmek için aynı kökten (özgüllük). */
+.dtable tbody .dtable__detail > td {
+  padding: 0;
+  white-space: normal;
+}
+/* Detay listesi kutunun görünür genişliğine yapışır: tablo yatay kaysa da sol
+   kenarda kalır, genişliği kutunun iç genişliği (100cqi) kadardır. */
 .dtable__dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.35rem 0.9rem;
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  width: 100cqi;
   margin: 0;
-  padding: 0.6rem 0.9rem 0.8rem;
+  padding: 0.35rem 0.9rem 0.6rem;
+  white-space: normal;
   background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.dtable__pair {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dashed var(--hairline);
+  break-inside: avoid;
+}
+.dtable__pair:last-child {
+  border-bottom: 0;
 }
 .dtable__dl dt {
+  flex: none;
+  max-width: 55%;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-faint);
 }
 .dtable__dl dd {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   text-align: right;
+  overflow-wrap: anywhere;
   color: var(--text);
   font-size: var(--text-sm);
 }
+/* Geniş mobil kutuda (≥30rem) çiftler iki sütuna akar — daha az dikey kaydırma. */
+@container dtable (min-width: 30rem) {
+  .dtable__dl {
+    columns: 2;
+    column-gap: 1.6rem;
+  }
+}
 
 @media (max-width: 600px) {
-  /* Öncelikli olmayan başlık/hücreleri gizle — genişlet sütunu ve DETAY satırı
-     hücreleri hariç (detay satırı, gizleme kuralından muaf tutulur). */
-  .dtable thead th:not([data-priority]):not(.dtable__exp-h),
-  .dtable tbody tr:not(.dtable__detail) td:not([data-priority]):not(.dtable__exp) {
+  /* Öncelikli olmayan başlık/hücreleri gizle — DETAY satırı hücresi hariç. */
+  .dtable thead th:not([data-priority]),
+  .dtable tbody tr:not(.dtable__detail) td:not([data-priority]) {
     display: none;
   }
-  .dtable__exp-h,
-  .dtable__exp {
-    display: table-cell;
-    text-align: center;
-    padding: 0 0.4rem;
-  }
-  .dtable__exp-h {
-    background: var(--panel-hi);
-    border-bottom: 1px solid var(--hairline-bright);
+  .dtable__exp-btn {
+    display: inline-block;
   }
   .dtable__detail[data-open] {
     display: table-row;
+  }
+  /* Dar ekranda tablo sığmaya çalışsın: başlıklar ve baş kolon sarabilir, yalnız
+     sayısal değerler tek satır kalır; yatay dolgu biraz daralır. */
+  .dtable thead th,
+  .dtable__sort {
+    white-space: normal;
+  }
+  .dtable__sort {
+    padding-inline: 0.55rem;
+  }
+  .dtable__lbl {
+    text-wrap: balance;
+  }
+  .dtable tbody td {
+    padding-inline: 0.55rem;
+  }
+  .dtable tbody td[data-sticky] {
+    white-space: normal;
+  }
+  /* Kısa başlık: tam etiketin geri kalanı görsel olarak gizlenir, erişilebilir
+     adda kalır (visually-hidden ile aynı teknik). */
+  .dtable__lbl-drop,
+  .dtable__lbl-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .dtable__lbl-short {
+    display: inline;
   }
   /* Fon adı (wide) öncelikli kolonu mobilde ~50px'e kırpılmasın → 2 satıra sarsın. */
   .dtable td[data-priority].dtable__wide {

@@ -1,31 +1,19 @@
 import {
   CATEGORY_LABELS,
   TYPE_LABELS,
-  daysLeft,
   durationProgress,
   formatDate,
-  isActive,
+  isCurrent,
   isNew,
 } from '../lib/campaigns.js'
+import { getStatus } from '../lib/card-status.js'
 import { bankChannelOf } from '../lib/channels.js'
+import { safeHttpUrl } from '../lib/safe-url.js'
 import { useInView } from '../hooks/useInView.js'
 import InsurerBadge from './InsurerBadge.jsx'
 import './CampaignCard.css'
 
-const ENDING_SOON_DAYS = 14
 const NBSP = String.fromCharCode(160)
-
-function getStatus(campaign) {
-  if (!campaign.startDate || !campaign.endDate) {
-    return { label: 'Güncel', tone: 'neutral' }
-  }
-  if (!isActive(campaign)) return { label: 'Süresi doldu', tone: 'expired' }
-  const remaining = daysLeft(campaign)
-  if (remaining <= ENDING_SOON_DAYS) {
-    return { label: `${remaining} gün kaldı`, tone: 'soon' }
-  }
-  return { label: 'Aktif', tone: 'active' }
-}
 
 /** Tarihi atomik yapar: iç boşluklar bölünmez boşluğa → tarih ortadan kırılmaz. */
 function atom(isoDate) {
@@ -46,26 +34,39 @@ function participationDates({ startDate, endDate }) {
  * Reveal: görünür alana girince blur+translateY ile yükselir (make-interfaces
  * split & stagger; her kart bir chunk). E2E hook'ları korunur (article.card,
  * data-category/featured/tone/reveal, kaynak linki target=_blank rel=noopener).
+ *
+ * DOM sırası: başlık (h3) İLK — ekran okuyucuda H ile her kart başlığına inen
+ * kullanıcı firma/durum/ödülü başlığın ALTINDA duyar (önceki kartın başlığına
+ * ait sanılmaz). Görsel sıra CSS `order` ile korunur (künye → ödül → başlık);
+ * kartta odaklanabilir tek öğe kaynak bağlantısı olduğundan odak sırası değişmez.
+ * `span`: masaüstü bento genişliği (lib/bento.js) — 'wide' | 'full' | normal.
  */
 export default function CampaignCard({
   campaign,
   index = 0,
   featured = false,
-  wide = false,
+  span = 'normal',
+  now = new Date(),
 }) {
-  const status = getStatus(campaign)
+  const status = getStatus(campaign, now)
   const heading = campaign.name || campaign.title
   const dateText = participationDates(campaign)
   const showType =
     campaign.type &&
     campaign.type !== 'diger' &&
     campaign.type !== campaign.category
-  const hasMeta = Boolean(dateText || showType || campaign.product || campaign.action)
-  const dur = durationProgress(campaign)
-  const fresh = isNew(campaign)
+  // Ödül yoksa sayfadan regex'le çekilen `metric` ödül gibi BAŞA konmaz (kaynak
+  // sayfadaki ilgisiz bir rakam olabilir) — etiketli ikincil ayrıntı olarak durur.
+  const metricOnly = !campaign.reward && campaign.metric ? campaign.metric : null
+  const hasMeta = Boolean(
+    dateText || showType || campaign.product || campaign.action || metricOnly,
+  )
+  const dur = durationProgress(campaign, now)
+  const showProgress = Boolean(dur) && isCurrent(campaign, now)
+  const fresh = isNew(campaign, 7, now)
   const undated = !campaign.startDate && !campaign.endDate
-  const reward = campaign.reward || campaign.metric
   const channel = bankChannelOf(campaign)
+  const sourceHref = safeHttpUrl(campaign.sourceUrl)
   // Reveal'ı kart görünüme GİRMEDEN ~%20 önce tetikle (pozitif alt rootMargin)
   // → scroll'da kart, ulaşılmadan dolmuş olur (eski -%12 görünüme girdikten SONRA
   // tetikliyordu, geç hissettiriyordu).
@@ -88,7 +89,7 @@ export default function CampaignCard({
       className="card"
       data-category={campaign.category}
       data-featured={featured}
-      data-wide={wide || undefined}
+      data-span={span === 'wide' || span === 'full' ? span : undefined}
       data-tone={status.tone}
       data-reveal={inView}
       /* Stagger SATIR-bazlı (index%3) — fold-altı kartlar tetiklendikten sonra
@@ -100,6 +101,8 @@ export default function CampaignCard({
       <span className="card__id mono" aria-hidden="true">
         {indexLabel}
       </span>
+
+      <h3 className="card__title">{heading}</h3>
 
       <header className="card__head">
         <div className="card__credit">
@@ -136,13 +139,7 @@ export default function CampaignCard({
         </span>
       </header>
 
-      {reward && (
-        <p className="card__reward tabular" data-metric={!campaign.reward}>
-          {reward}
-        </p>
-      )}
-
-      <h3 className="card__title">{heading}</h3>
+      {campaign.reward && <p className="card__reward tabular">{campaign.reward}</p>}
 
       {campaign.summary && <p className="card__summary">{campaign.summary}</p>}
 
@@ -172,10 +169,18 @@ export default function CampaignCard({
               <dd>{campaign.action}</dd>
             </div>
           )}
+          {metricOnly && (
+            <div className="card__meta-row" data-kind="metric">
+              <dt className="mono" title="Kaynak sayfada geçen rakam; ödül tutarı olmayabilir">
+                sayfadaki rakam
+              </dt>
+              <dd className="tabular">{metricOnly}</dd>
+            </div>
+          )}
         </dl>
       )}
 
-      {dur && isActive(campaign) ? (
+      {showProgress ? (
         <div
           className="card__progress"
           role="img"
@@ -193,23 +198,35 @@ export default function CampaignCard({
           </span>
         </div>
       ) : (
-        undated && <p className="card__undated mono">süresiz · güncel</p>
+        // Tarihsizlik kaynağın "süresiz" dediği anlamına GELMEZ — çoğu zaman sayfa
+        // tarihi okunamadı (JS-render detay sayfası). Yalnız bilinmeyeni söyle.
+        undated && <p className="card__undated mono">tarih bilgisi yok · kaynağa bakın</p>
       )}
 
       <footer className="card__foot">
-        <span className="card__src mono">{campaign.sourceName}</span>
-        <a
-          className="card__source"
-          href={campaign.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          kaynağı gör
-          <span className="card__source-arrow" aria-hidden="true">
-            →
+        <span className="card__src mono" lang="en">
+          {campaign.sourceName}
+        </span>
+        {sourceHref ? (
+          <a className="card__source" href={sourceHref} target="_blank" rel="noopener noreferrer">
+            kaynağı gör
+            <span className="card__source-arrow" aria-hidden="true">
+              →
+            </span>
+            {/* Erişilebilir ad her kartta TEKİL: aynı siteden 3–4 kart vardı ve bağlantı
+                listesinde hepsi "kaynağı gör (qnbsigorta.com.tr, yeni sekme)" okunuyordu.
+                Görünen metin adın BAŞINDA kalır (WCAG 2.5.3); kampanya adı + host gizli.
+                Gizli metin büyük-harfe çevrilmez (host "YAPİKREDİ.COM.TR" olmasın). */}
+            <span className="visually-hidden card__source-host">
+              {` — ${heading} (`}
+              <span lang="en">{campaign.sourceName}</span>, yeni sekme)
+            </span>
+          </a>
+        ) : (
+          <span className="card__source" data-disabled="true">
+            kaynak bağlantısı yok
           </span>
-          <span className="visually-hidden"> ({campaign.sourceName}, yeni sekme)</span>
-        </a>
+        )}
       </footer>
     </article>
   )

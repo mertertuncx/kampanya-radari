@@ -5,66 +5,10 @@
    akan aurora bağlantı çizgileri, sosyal nabız ping halkaları, oto-dönüş +
    sürükle-yörünge + işaretçi paralaksı. Hub pill etiketleri ve zengin cam
    tooltip (firma künyesi + 45g nabız sparkline + tema barları) 3D→2D
-   projeksiyonla HTML overlay olarak çizilir.
+   projeksiyonla HTML overlay olarak çizilir. LAZY (three.js chunk'ıyla gelir):
+   bant/kap ölçüleri + legend + pill tabanı cosmos-shell.css'te (eager) —
+   chunk inmeden yer tutulur (CLS yok).
    ============================================================ */
-
-/* — Full-bleed bant: editöryel başlık + full-bleed evren — */
-.cosmos-band {
-  position: relative;
-  padding-block: clamp(2rem, 1.4rem + 3vw, 4rem);
-  border-block: 1px solid var(--hairline);
-  background: oklch(10% 0.015 286 / 0.5);
-  overflow: hidden;
-}
-.cosmos-band__head {
-  max-width: 64ch;
-  margin-bottom: clamp(0.5rem, 0.2rem + 1vw, 1.25rem);
-}
-.cosmos-band__eyebrow {
-  color: var(--accent-2);
-  margin-bottom: 0.5rem;
-}
-.cosmos-band__title {
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem);
-  font-weight: 700;
-  letter-spacing: var(--track-tight);
-  line-height: 1.04;
-  color: var(--text);
-}
-.cosmos-band__lede {
-  margin-top: 0.65rem;
-  max-width: 56ch;
-  font-size: var(--text-base);
-  color: var(--text-dim);
-}
-
-.cosmos {
-  position: relative;
-  width: 100%;
-  height: clamp(460px, 60vh, 680px);
-  overflow: hidden;
-  isolation: isolate;
-}
-/* Merkez ambient aurora hâlesi (statik) */
-.cosmos::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      52% 48% at 50% 46%,
-      oklch(80% 0.15 295 / 0.1) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      40% 38% at 72% 60%,
-      oklch(86% 0.11 205 / 0.07) 0%,
-      transparent 72%
-    );
-}
 
 /* WebGL tuvali — etkileşimi (drag/hover) yakalar */
 .cosmos__canvas {
@@ -75,6 +19,13 @@
      Dokunmatik ekranda sürükle-yörünge zaten kapalı (oto-dönüş + dokun→seç). */
   touch-action: pan-y;
   cursor: grab;
+  /* Shader'lar paralel derlenirken boş kalır; ilk gerçek karede yumuşak biniş
+     (cosmos-mount: .cosmos[data-ready]). */
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease);
+}
+.cosmos[data-ready] .cosmos__canvas {
+  opacity: 1;
 }
 
 /* Overlay katmanı — pill etiketleri + bağlayıcı SVG. İşaretçi tuvale geçer;
@@ -94,41 +45,6 @@
   pointer-events: none;
 }
 
-/* Hub marka pill'i — cam arka plan, marka noktası + kısa ad. Tıklanabilir. */
-.cosmos__pill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  color: var(--text);
-  background: oklch(8% 0.015 286 / 0.6);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  box-shadow: var(--shadow-1);
-  cursor: pointer;
-  pointer-events: auto;
-  will-change: transform, opacity;
-  transition:
-    background var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
-}
-.cosmos__pill-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
 .cosmos__pill.is-hot {
   color: var(--accent-bright);
   background: oklch(28% 0.06 295 / 0.7);
@@ -149,7 +65,7 @@
   pointer-events: none;
   opacity: 0;
   width: max-content;
-  max-width: 300px;
+  max-width: 320px;
   padding: 13px 15px;
   background: linear-gradient(
     180deg,
@@ -164,22 +80,51 @@
     var(--shadow-2),
     inset 0 1px 0 oklch(100% 0 0 / 0.06);
 }
-/* Dokunmatik: tooltip görünürken TIKLANABİLİR (kartına dokun → kampanyalar).
-   Yalnız data-show='1' iken → gizli tooltip dokunuşları yakalamaz. */
-.cosmos__tip.is-touch[data-show='1'] {
-  pointer-events: auto;
-  cursor: pointer;
+/* Dokunmatik kart: tuvalin üst/alt kenarına yaslanan kompakt künye. GÖVDE
+   dokunuş-geçirgen kalır (pointer-events: none — altındaki gezegene dokunmak o
+   gezegenin kartını açar); YALNIZ CTA satırı seçer. Tema barları + daktilo
+   satırı ("tıkla →") dokunmatikte yok: kart küreyi kapatmasın. */
+.cosmos__tip.is-touch {
+  --tip-pad-x: 13px;
+  --tip-pad-b: 4px;
+  max-width: min(320px, calc(100% - 16px));
+  padding: 11px var(--tip-pad-x) var(--tip-pad-b);
 }
-/* Mobil "kampanyalara dokun" ipucu — kartın altında ince ayraçlı CTA. */
+.cosmos__tip.is-touch .cosmos__tip-bars,
+.cosmos__tip.is-touch .cosmos__tip-stat--pulse,
+.cosmos__tip.is-touch .cosmos__tip-foot {
+  display: none;
+}
+.cosmos__tip.is-touch .cosmos__tip-stats,
+.cosmos__tip.is-touch .cosmos__tip-meta {
+  margin-bottom: 6px;
+}
+/* Mobil CTA — kartın tabanında, kart genişliğinde OPAK bant (≥44px dokunma
+   hedefi). Opak: altındaki gezegen bandın içinden görünüp "dokunulabilir"
+   sanılmasın (bandın dokunuşu CTA'ya gider). Negatif kenar payı kartın yan/alt
+   iç dolgusunu sıfırlar → bant kartın alt köşelerine oturur. */
 .cosmos__tip-cta {
-  margin-top: 9px;
-  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 6px calc(-1 * var(--tip-pad-x, 0px)) calc(-1 * var(--tip-pad-b, 0px));
+  padding: 0 var(--tip-pad-x, 0px);
+  background: var(--panel-2);
   border-top: 1px solid var(--hairline);
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   text-transform: uppercase;
   color: var(--accent-2);
+}
+.cosmos__tip.is-touch[data-show='1'] .cosmos__tip-cta {
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* Alta yaslanan kart açıkken ipucu satırı kartın camından sızmasın. */
+.cosmos:has(.cosmos__tip.is-touch[data-show='1']) .cosmos__hint {
+  opacity: 0;
 }
 .cosmos__tip-head {
   display: flex;
@@ -220,7 +165,7 @@
 .cosmos__tip-k {
   display: block;
   font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
-  font-size: 9px;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-faint);
@@ -228,20 +173,30 @@
 }
 .cosmos__tip-v {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .cosmos__tip-v em {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 400;
   color: var(--text-dim);
 }
 .cosmos__tip-spark {
   display: block;
   margin-top: 2px;
+}
+/* Sosyal görüntü bugünden eskiyse pencere sonu tarihi ("… itibarıyla");
+   fon istatistiğinin kaynak/sektör payı alt satırı. */
+.cosmos__tip-asof,
+.cosmos__tip-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
 }
 .cosmos__tip-bars {
   display: flex;
@@ -255,10 +210,10 @@
   gap: 7px;
 }
 .cosmos__tip-bar-k {
-  width: 64px;
+  width: 88px;
   flex: none;
   font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
-  font-size: 9.5px;
+  font-size: var(--text-xs);
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -278,11 +233,11 @@
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
 }
 .cosmos__tip-bar-v {
-  width: 30px;
+  width: 34px;
   flex: none;
   text-align: right;
   font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
-  font-size: 9px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -312,11 +267,17 @@
 
 /* Daktilo imleci — alt-metin karakter karakter yazılırken yanıp söner.
    reduced-motion'da metin anında dolar → imleç hiç eklenmez. */
+/* Henüz yazılmamış metin: yer tutar (kart baştan nihai ölçüsünde), görünmez. */
+.cosmos__tip-ghost {
+  visibility: hidden;
+}
 .cosmos__tip-caret {
   display: inline-block;
   width: 0.5ch;
   height: 1em;
   margin-left: 1px;
+  /* Genişlik kaplamaz → yazım sırasında satır kırılımı nihai metinle aynı. */
+  margin-right: calc(-0.5ch - 1px);
   vertical-align: text-bottom;
   background: var(--accent-bright);
   box-shadow: 0 0 6px var(--accent-soft);
@@ -333,41 +294,6 @@
   }
 }
 
-/* ---- Statik overlay: kategori legend'i + etkileşim ipucu ---- */
-.cosmos__legend {
-  position: absolute;
-  top: 14px;
-  right: clamp(14px, 3vw, 28px);
-  z-index: 4;
-  display: flex;
-  gap: 16px;
-  pointer-events: none;
-}
-.cosmos__legend-item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
-  font-size: 11.5px;
-  color: var(--text-dim);
-}
-.cosmos__legend-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.cosmos__legend-item[data-cat='bes'] .cosmos__legend-dot {
-  background: var(--bes);
-  box-shadow: 0 0 8px var(--bes);
-}
-.cosmos__legend-item[data-cat='hayat'] .cosmos__legend-dot {
-  background: var(--hayat);
-  box-shadow: 0 0 8px var(--hayat);
-}
-.cosmos__legend-item[data-cat='marka'] .cosmos__legend-dot {
-  background: var(--marka);
-  box-shadow: 0 0 8px var(--marka);
-}
 .cosmos__hint {
   position: absolute;
   bottom: 16px;
@@ -377,28 +303,17 @@
   text-align: center;
   pointer-events: none;
   font-family: var(--font-mono, ui-monospace, 'JetBrains Mono', monospace);
-  font-size: 10.5px;
+  font-size: var(--text-xs);
   letter-spacing: 0.3em;
   color: var(--text-faint);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cosmos__canvas {
+    transition: none;
+  }
   .cosmos__tip-caret {
     animation: none;
     opacity: 0;
-  }
-}
-
-@media (max-width: 600px) {
-  /* Mobilde band'i alçalt: canvas asla neredeyse tam ekran olmasın → parmakla
-     kaydırırken üstte/altta her zaman sayfa alanı kalır (kaydırma tuzağı yok). */
-  .cosmos {
-    height: clamp(320px, 56vh, 460px);
-  }
-  .cosmos__legend {
-    gap: 11px;
-  }
-  .cosmos__legend-item {
-    font-size: 10.5px;
   }
 }

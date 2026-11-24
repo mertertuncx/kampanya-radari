@@ -11,7 +11,7 @@
 .ai-overview__panel {
   position: relative;
   padding: clamp(1.4rem, 1rem + 1.6vw, 2.2rem) clamp(1.4rem, 1rem + 2vw, 2.6rem);
-  background: oklch(14% 0.017 287 / 0.7);
+  background: var(--glass-strong);
   backdrop-filter: blur(12px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -99,7 +99,7 @@
   line-height: 1;
   color: var(--teal-bright);
 }
-.ai-overview__fact:last-child strong {
+.ai-overview__fact[data-kind='ending'] strong {
   color: var(--amber-bright);
 }
 .ai-overview__fact-label {
@@ -180,6 +180,16 @@
   }
 }
 
+.ai-overview__stale {
+  max-inline-size: 68ch;
+  padding: 0.7rem 0.9rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-dim);
+  background: var(--amber-wash);
+  border-left: 2px solid var(--amber);
+  border-radius: var(--radius-sm);
+}
 .ai-overview__note {
   margin-top: clamp(0.9rem, 0.7rem + 0.5vw, 1.2rem);
   max-inline-size: 68ch;
@@ -194,15 +204,15 @@
   transform: translateY(10px);
 }
 .ai-overview[data-reveal='true'] .ai-overview__panel {
-  animation: ai-overview-rise var(--dur) var(--ease-out-expo) both;
+  /* `backwards` + yalnız `from`: panel kendi hesaplanan stiline iner, bitince
+     animasyon katmanı kalkar. Eski `both` + `to {opacity:1; transform:none}` son
+     kareyi süresiz tutuyor, panelin kendi (önemsiz-olmayan) opacity/transform
+     bildirimlerini animasyon katmanının altında bırakıyordu. */
+  animation: ai-overview-rise var(--dur) var(--ease-out-expo) backwards;
 }
 @keyframes ai-overview-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }

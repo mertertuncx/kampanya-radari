@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useCountUp } from '../hooks/useCountUp.js'
 import { useInView } from '../hooks/useInView.js'
-import { TYPE_LABELS } from '../lib/campaigns.js'
+import { TYPE_LABELS, formatDate } from '../lib/campaigns.js'
+import { canCountRecentStarts, freshnessOf } from '../lib/live-model.js'
+import { generatedAt as PAYLOAD_GENERATED_AT } from '../data/campaigns.js'
 import './OverviewSummary.css'
 
 const RE_SPECIAL = /[.*+?^${}()|[\]\\]/g
@@ -50,12 +53,16 @@ function emphasize(text, names) {
 
 // Tek künye — görünür alana girince 0→değer sayar (tabular, CLS yok;
 // reduced-motion'da anında). Saf sunum (useCountUp gerçek değere oturur).
-function CountFact({ value, label }) {
+// Sayaç kopyası aria-hidden; gerçek değer görünmez metin olarak hep DOM'da.
+function CountFact({ value, label, kind }) {
   const [ref, shown] = useCountUp(value, { durationMs: 760 })
   return (
-    <li className="ai-overview__fact">
-      <strong className="tabular" ref={ref}>
-        {shown}
+    <li className="ai-overview__fact" data-kind={kind}>
+      <strong className="tabular">
+        <span ref={ref} aria-hidden="true">
+          {shown}
+        </span>
+        <span className="visually-hidden">{value}</span>
       </strong>
       <span className="ai-overview__fact-label">{label}</span>
     </li>
@@ -98,17 +105,36 @@ function TypeDistribution({ typeCounts }) {
 
 /**
  * Genel bakış paneli — editöryel tabela düzeni.
- * AI paragrafı (varsa) lead'dir; sayıları + firma adları otomatik vurgulanır
- * (akıllı, taranabilir anlatı). Altında yalnız bu bileşene ÖZGÜ hareket (bu ay
- * başlayan / bu hafta bitecek) künyeleri count-up ile sayar. Firma sayısı /
- * BES-Hayat dağılımı / "En çok kampanya" Masthead'in Readout şeridinde yaşar —
- * burada yinelenmez (tek kaynak). Panel görünür alana girince kademeli belirir.
- * LLM kapalıyken (text yok) panel ölmez: overviewFacts JS'te hesaplandığından
- * hareket şeridi nötr "Bu hafta" künyesiyle çizilmeye devam eder.
+ * AI paragrafı (varsa VE veri tazeyse) lead'dir; sayıları + firma adları
+ * otomatik vurgulanır. Altındaki tür dağılımı ve hareket künyeleri (bu ay
+ * başlayan / bu hafta bitecek) RENDER anında canlı kümeden hesaplanır
+ * (computeOverviewFacts(live, now)) — build anının donmuş sayıları değil.
+ * AI paragrafı göreli iddialar taşıdığından bayat veride gizlenir ve yerine
+ * dürüst bir not çıkar (`staleSince` = paragrafın dayandığı derleme anı).
+ *
+ * Bayat veride (freshness.isStale) "bu ay başladı" sayacı GÖSTERİLMEZ: derlemeden
+ * sonra başlayan kampanyalar veride yoktur → sayı tanım gereği eksiktir. Künye
+ * "Bu hafta" yerine derleme tarihini söyler; not yalnız gerçekten yeniden
+ * hesaplananı (süresi dolanların ayıklanması) iddia eder. `freshness` /
+ * `generatedAt` verilmezse payload'ın derleme anından türetilir.
+ * @param {{ text?: string|null, staleSince?: string|null, count?: number,
+ *   facts?: object|null, freshness?: {isStale:boolean}|null, generatedAt?: string|null }} props
  */
-export default function OverviewSummary({ text, count = 0, facts = null }) {
+export default function OverviewSummary({
+  text,
+  staleSince = null,
+  count = 0,
+  facts = null,
+  freshness = null,
+  generatedAt = PAYLOAD_GENERATED_AT,
+}) {
   const [ref, inView] = useInView()
+  const [mountedAt] = useState(() => new Date())
   if (!text && !facts) return null
+  const fresh = freshness ?? freshnessOf(generatedAt, mountedAt)
+  const startsKnown = canCountRecentStarts(fresh)
+  const snapshotDate = fresh.isStale && generatedAt ? formatDate(generatedAt) : null
+  const eyebrow = snapshotDate ? `Son derleme · ${snapshotDate}` : 'Bu hafta'
 
   return (
     <section
@@ -119,7 +145,8 @@ export default function OverviewSummary({ text, count = 0, facts = null }) {
     >
       <div className="container">
         <div className="ai-overview__panel">
-          {/* Tabela künyesi: AI özetiyle "Yapay zekâ özeti", onsuz nötr "Bu hafta" */}
+          {/* Tabela künyesi: AI özetiyle "Yapay zekâ özeti"; onsuz taze veride
+              "Bu hafta", bayat veride derleme tarihi (bugüne ait iddia yok). */}
           <div className="ai-overview__head">
             <p id="ai-overview-eyebrow" className="ai-overview__eyebrow label">
               {text ? (
@@ -130,26 +157,42 @@ export default function OverviewSummary({ text, count = 0, facts = null }) {
                   Yapay zekâ özeti
                 </>
               ) : (
-                'Bu hafta'
+                eyebrow
               )}
             </p>
           </div>
 
-          {/* Lead — AI paragrafı önde, sayı/firma vurgulu (yalnızca varsa) */}
+          {/* Lead — AI paragrafı önde, sayı/firma vurgulu (yalnızca taze veride) */}
           {text && (
             <p className="ai-overview__text">
               {emphasize(text, facts?.companyNames)}
+            </p>
+          )}
+          {!text && (staleSince || snapshotDate) && (
+            <p className="ai-overview__stale">
+              {staleSince &&
+                `Yapay zekâ özeti ${formatDate(staleSince)} tarihli veriye dayanıyordu; veri yenilendiğinde güncellenecek. `}
+              {snapshotDate
+                ? `Aşağıdaki sayılar ${snapshotDate} derlemesindeki kampanyalardan, süresi bugün itibarıyla dolanlar çıkarılarak hesaplandı; derlemeden sonra başlayan kampanyalar bu veride yok.`
+                : 'Aşağıdaki sayılar bugüne göre yeniden hesaplandı.'}
             </p>
           )}
 
           {/* Teknik katman — kampanya türlerinin tam dağılımı (deterministik) */}
           {facts?.typeCounts && <TypeDistribution typeCounts={facts.typeCounts} />}
 
-          {/* Haftalık hareket — count-up künyeler */}
+          {/* Haftalık hareket — count-up künyeler. "Bitiyor" bilinen bitiş
+              tarihlerinden sayılır (bayat veride de geçerli); "başladı" değil. */}
           {facts && (
             <ul className="ai-overview__facts">
-              <CountFact value={facts.startedThisMonth ?? 0} label="bu ay başladı" />
-              <CountFact value={facts.endingThisWeek ?? 0} label="bu hafta bitiyor" />
+              {startsKnown && (
+                <CountFact value={facts.startedThisMonth ?? 0} label="bu ay başladı" />
+              )}
+              <CountFact
+                value={facts.endingThisWeek ?? 0}
+                label="bu hafta bitiyor"
+                kind="ending"
+              />
             </ul>
           )}
 

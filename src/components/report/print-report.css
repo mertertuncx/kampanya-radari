@@ -1,7 +1,8 @@
 /* ============================================================
    PrintReport — birleşik sektör raporu (YALNIZ baskı).
-   Ekranda gizli; @media print'te tam doküman. Baskı paleti:
-   BES #0a6b63 · Hayat #b23a48 · Marka #6b4ea0. A4, sayfa-kırılım dostu.
+   Ekranda gizli; @media print'te tam doküman. Baskı paleti token'ları
+   (--print-*: BES teal · Hayat bordo · Marka mor) styles/print.css'te.
+   A4, sayfa-kırılım dostu.
    ============================================================ */
 .print-report {
   display: none;
@@ -10,7 +11,7 @@
 @media print {
   .print-report {
     display: block;
-    color: #1a1a1a;
+    color: var(--print-ink);
     font-family: var(--font-body, system-ui, sans-serif);
     font-size: 9.4pt;
     line-height: 1.42;
@@ -23,7 +24,7 @@
 
   /* ---- Kapak ---- */
   .rep-cover {
-    border-bottom: 2px solid #0a6b63;
+    border-bottom: 2px solid var(--print-bes);
     padding-bottom: 8pt;
     margin-bottom: 12pt;
   }
@@ -34,7 +35,7 @@
     letter-spacing: -0.01em;
   }
   .rep-cover__brand span {
-    color: #0a6b63;
+    color: var(--print-bes);
   }
   .rep-cover__title {
     margin: 4pt 0 6pt;
@@ -42,24 +43,24 @@
     font-size: 22pt;
     line-height: 1.05;
     letter-spacing: -0.02em;
-    color: #111;
+    color: var(--print-ink-strong);
   }
   .rep-cover__meta {
     margin: 0;
     font-size: 8.2pt;
-    color: #555;
+    color: var(--print-dim);
   }
   .rep-cover__sources {
     margin: 2pt 0 0;
     font-size: 8pt;
-    color: #888;
+    color: var(--print-faint-2);
   }
   .rep-cover__sample {
     margin: 6pt 0 0;
     padding: 4pt 7pt;
-    background: #fbeee8;
-    color: #8a2e12;
-    border: 1px solid #e8c4b4;
+    background: var(--print-warn-bg);
+    color: var(--print-warn-ink);
+    border: 1px solid var(--print-warn-line);
     border-radius: 4px;
     font-size: 8.6pt;
     font-weight: 700;
@@ -71,9 +72,9 @@
     break-inside: auto;
   }
   .rep-sec--exec {
-    background: #f6f7f7;
-    border: 1px solid #e3e6e6;
-    border-left: 3px solid #0a6b63;
+    background: var(--print-panel);
+    border: 1px solid var(--print-panel-line);
+    border-left: 3px solid var(--print-bes);
     border-radius: 5px;
     padding: 9pt 12pt;
   }
@@ -81,10 +82,10 @@
     font-family: var(--font-display, var(--font-body));
     font-size: 14pt;
     font-weight: 700;
-    color: #111;
+    color: var(--print-ink-strong);
     margin: 0 0 5pt;
     padding-bottom: 3pt;
-    border-bottom: 1.5px solid #0a6b63;
+    border-bottom: 1.5px solid var(--print-bes);
     break-after: avoid;
   }
   .rep-sec--exec .rep-sec__title {
@@ -94,33 +95,40 @@
   .rep-sec__note {
     margin: 0 0 7pt;
     font-size: 8.4pt;
-    color: #777;
+    color: var(--print-faint);
+  }
+  /* Bayat anlık görüntü uyarısı (ör. Sosyal Nabız) — kapak örnek-veri notuyla aynı dil */
+  .rep-sec__note--warn {
+    padding: 3pt 6pt;
+    background: var(--print-warn-bg);
+    color: var(--print-warn-ink);
+    border-left: 2px solid var(--print-warn-line);
   }
   .rep-lede {
     margin: 0 0 8pt;
     font-size: 9.8pt;
     line-height: 1.5;
-    color: #222;
+    color: var(--print-text);
   }
   .rep-h3 {
     font-size: 9.6pt;
     font-weight: 700;
-    color: #222;
+    color: var(--print-text);
     margin: 9pt 0 4pt;
     break-after: avoid;
   }
   .rep-h3--cat {
     padding-left: 6pt;
-    border-left: 3px solid #999;
+    border-left: 3px solid var(--print-rule-strong);
   }
   .rep-h3--cat[data-category='bes'] {
-    border-left-color: #0a6b63;
+    border-left-color: var(--print-bes);
   }
   .rep-h3--cat[data-category='hayat'] {
-    border-left-color: #b23a48;
+    border-left-color: var(--print-hayat);
   }
   .rep-h3--cat[data-category='marka'] {
-    border-left-color: #6b4ea0;
+    border-left-color: var(--print-marka);
   }
 
   /* ---- KPI scorecard ---- */
@@ -135,10 +143,10 @@
     margin-bottom: 4pt;
   }
   .rep-kpi {
-    border: 1px solid #dcdcdc;
+    border: 1px solid var(--print-line-strong);
     border-radius: 4px;
     padding: 5pt 7pt;
-    background: #fff;
+    background: var(--print-paper);
     break-inside: avoid;
   }
   .rep-kpi__label {
@@ -146,21 +154,21 @@
     font-size: 7.2pt;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #888;
+    color: var(--print-faint-2);
   }
   .rep-kpi__value {
     display: block;
     font-family: var(--font-display, var(--font-body));
     font-size: 13pt;
     font-weight: 700;
-    color: #0a6b63;
+    color: var(--print-bes);
     line-height: 1.15;
     margin-top: 1pt;
   }
   .rep-kpi__sub {
     display: block;
     font-size: 7.4pt;
-    color: #666;
+    color: var(--print-muted);
     margin-top: 1pt;
   }
 
@@ -183,43 +191,45 @@
     gap: 6pt;
     margin-bottom: 3pt;
   }
+  /* Basılı sayfada "…" açılamaz → uzun etiket (ör. "finansal okuryazarlık")
+     kesilmez, iki satıra sarar; sütun genişliği tüm satırlarda aynı kalır. */
   .rep-bar__label {
     font-size: 8.2pt;
-    color: #444;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.15;
+    color: var(--print-text-3);
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   .rep-bar__track {
     height: 6pt;
-    background: #e9e9e9;
+    background: var(--print-track);
     border-radius: 3px;
     overflow: hidden;
   }
   .rep-bar__fill {
     display: block;
     height: 100%;
-    background: #0a6b63;
+    background: var(--print-bes);
     border-radius: 3px;
   }
   .rep-bar__count {
     font-size: 8pt;
-    color: #555;
+    color: var(--print-dim);
     text-align: right;
   }
 
   .rep-highlight {
     margin: 8pt 0 0;
     padding: 5pt 8pt;
-    background: #fff8f0;
-    border: 1px solid #f0dcc4;
+    background: var(--print-note-bg);
+    border: 1px solid var(--print-note-line);
     border-radius: 4px;
     font-size: 8.4pt;
-    color: #555;
+    color: var(--print-dim);
     break-inside: avoid;
   }
   .rep-highlight strong {
-    color: #b23a48;
+    color: var(--print-hayat);
   }
 
   /* ---- Tablolar ---- */
@@ -237,22 +247,22 @@
     font-size: 7.2pt;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #777;
-    border-bottom: 1px solid #bbb;
+    color: var(--print-faint);
+    border-bottom: 1px solid var(--print-rule);
     padding: 3pt 5pt;
-    background: #f4f4f4;
+    background: var(--print-fill);
   }
   .rep-table td {
     padding: 3pt 5pt;
-    border-bottom: 1px solid #e6e6e6;
-    color: #333;
+    border-bottom: 1px solid var(--print-line);
+    color: var(--print-text-2);
     vertical-align: top;
   }
   .rep-table tbody tr {
     break-inside: avoid;
   }
   .rep-table tbody tr:nth-child(even) td {
-    background: #fafafa;
+    background: var(--print-fill-soft);
   }
   .rep-table td.tnum,
   .rep-table th.tnum {
@@ -265,34 +275,46 @@
   .rep-table--compact th {
     padding: 2pt 5pt;
   }
+  /* Önceki günden taşınan TEFAS değeri işareti (dipnotta açıklanır) */
+  .rep-carried {
+    margin-left: 1pt;
+    font-weight: 700;
+    color: var(--print-hayat);
+  }
+  .rep-footnote {
+    margin: 3pt 0 0;
+    font-size: 7.6pt;
+    color: var(--print-dim);
+  }
   .rep-src {
     font-size: 7.6pt;
-    color: #888;
+    word-break: break-all; /* tam kaynak URL'si hücreyi taşırmasın */
+    color: var(--print-faint-2);
   }
 
   /* ---- Metodoloji / footer ---- */
   .rep-foot {
     margin-top: 12pt;
     padding-top: 8pt;
-    border-top: 1.5px solid #0a6b63;
+    border-top: 1.5px solid var(--print-bes);
     break-inside: avoid;
   }
   .rep-foot__sources {
     margin: 4pt 0;
     padding-left: 14pt;
     font-size: 8pt;
-    color: #555;
+    color: var(--print-dim);
   }
   .rep-foot__sources li {
     margin-bottom: 2pt;
   }
   .rep-foot__sources strong {
-    color: #333;
+    color: var(--print-text-2);
   }
   .rep-foot__disclaimer {
     margin: 6pt 0 0;
     font-size: 7.8pt;
-    color: #777;
+    color: var(--print-faint);
   }
 
   /* Büyük bölümler yeni sayfada başlasın (kapak/özet aynı sayfada kalır) */

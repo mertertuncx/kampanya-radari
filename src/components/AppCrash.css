@@ -1,0 +1,40 @@
+/* Kök hata yedeği — tek sütun, ortalanmış, token tabanlı (bağımsız stil). */
+.app-crash {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 34rem;
+  min-height: 70vh;
+  align-content: center;
+  margin-inline: auto;
+  padding: 2rem clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+}
+.app-crash__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--aurora);
+  box-shadow: var(--glow-accent);
+}
+.app-crash__title {
+  font-size: var(--text-xl);
+}
+.app-crash__text {
+  color: var(--text-dim);
+  line-height: 1.55;
+}
+.app-crash__action {
+  padding: 0.6rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: var(--track-label-sm);
+  color: var(--bg-deep);
+  background: var(--accent-bright);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.app-crash__action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}

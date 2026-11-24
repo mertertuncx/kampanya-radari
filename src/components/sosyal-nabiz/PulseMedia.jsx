@@ -1,16 +1,22 @@
 import { useState } from 'react'
 import { insurerColor, monogram } from '../../lib/insurer.js'
+import { mediaSrcOf } from '../../lib/social.js'
+
+const pageOrigin = () => (typeof window === 'undefined' ? '' : window.location.origin)
 
 /**
- * Gönderi görseli — "placeholder HEP altta": fbcdn süreli URL 404 verirse
- * (normal durum) firma-hue gradyan + monograma ZARİF düşer. Lazy + CLS-guard
- * (aspect kutusu CSS'te, width/height öznitelik). Üstte scrim + kampanya/tip flag.
+ * Gönderi görseli — "placeholder HEP altta": firma-hue gradyan + monogram.
+ * Instagram'ın imzalı fbcdn URL'leri hem süreli hem de CSP (img-src 'self')
+ * tarafından engellenir → böyle bir adres için İSTEK HİÇ ATILMAZ (`mediaSrcOf`
+ * null döner), doğrudan yer tutucu çizilir. Yalnız yüklenebilir (aynı origin /
+ * data:) görsel istenir; o da hata verirse yer tutucuya düşer. Lazy + CLS-guard
+ * (aspect kutusu CSS'te, width/height öznitelik), no-referrer.
  * @param {{post:object, insurer:string, slug:string, eager?:boolean}} props
  */
 export default function PulseMedia({ post, insurer, slug, eager }) {
   const [failed, setFailed] = useState(false)
   const { hue } = insurerColor(slug || insurer)
-  const src = post.thumbnailUrl || post.mediaUrl
+  const src = mediaSrcOf(post, pageOrigin())
   const showImg = Boolean(src) && !failed
 
   return (
@@ -22,11 +28,9 @@ export default function PulseMedia({ post, insurer, slug, eager }) {
           alt={post.analysis?.topic || `${insurer} Instagram gönderisi`}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
+          referrerPolicy="no-referrer"
           width="640"
           height="800"
-          // sizes: feed kolon sayısıyla uyumlu (1/2/3/4 → 600/920/1280 kırılımları).
-          // Not: kaynak tek + süreli fbcdn URL'i; srcset yok → gerçek bayt tasarrufu
-          // için image proxy gerekir (kapsam dışı). sizes yalnız tarayıcıya bilgi verir.
           sizes="(min-width: 1280px) 25vw, (min-width: 920px) 33vw, (min-width: 600px) 50vw, 100vw"
           fetchPriority={eager ? 'high' : undefined}
           // Önbellekten gelen görselde onLoad ateşlenmeyebilir (listener bağlanmadan

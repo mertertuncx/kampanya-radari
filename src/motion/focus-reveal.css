@@ -1,0 +1,7 @@
+/* Klavye odağı reveal-gated bir öğeye inerse içerik BEKLEMEDEN görünür:
+   useInView odakta data-reveal'ı hemen true yapar; giriş animasyonu (ve onun
+   stagger gecikmesi) odaklanan öğeyi saydam tutmasın (WCAG 2.4.7 / 2.4.11).
+   :root öneki bileşen kurallarını (.card[data-reveal='true']) özgüllükte geçer. */
+:root [data-reveal='true']:focus-within {
+  animation: none;
+}

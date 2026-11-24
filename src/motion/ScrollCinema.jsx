@@ -1,6 +1,4 @@
-import { useEffect } from 'react'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useLayoutEffect } from 'react'
 import { useMotion } from './motion-context.js'
 
 // Bölüm başlıkları — data-reveal panellerinin DIŞINDA olanlar (çakışma yok):
@@ -8,56 +6,65 @@ import { useMotion } from './motion-context.js'
 // dahil değil — onu CSS reveal zaten taşıyor.)
 const HEAD_SELECTOR = [
   '.cosmos-band__head',
-  '.intel__kicker',
   '.coverage__head',
   '.partners__head',
   '.pulse__kickrow',
 ].join(',')
 
+// Başlık görünüm altından %14 içeri girince oynar (eski ScrollTrigger 'top 86%').
+const REVEAL_ROOT_MARGIN = '0px 0px -14% 0px'
+// YALNIZ opacity + transform: visibility'ye dokunulmaz → başlık, lede ve Sosyal
+// bayatlık tarihi kaydırılmadan önce de erişilebilirlik ağacında kalır.
+const REVEAL_KEYFRAMES = [
+  { opacity: 0, transform: 'translateY(46px)' },
+  { opacity: 1, transform: 'translateY(0)' },
+]
+// power3.out eşdeğeri; fill 'backwards' → bitince etki tamamen kalkar (doğal stil).
+const REVEAL_TIMING = {
+  duration: 900,
+  easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+  fill: 'backwards',
+}
+
 /**
- * Scroll-sinema orkestratörü (görünmez). reduced-motion DEĞİLSE: bölüm
- * başlıklarını görünüme girince kinetik yükseltir + `[data-parallax]`
- * elemanlarına scrub parallax uygular. RM'de hiç kurulmaz (her şey doğal/statik).
- * gsap.context ile tüm ScrollTrigger'lar temizlikte revert edilir.
+ * Scroll-sinema orkestratörü (görünmez). reduced-motion DEĞİLSE bölüm
+ * başlıklarını görünüme girince kinetik yükseltir. Konumlar ÖNCEDEN ÖLÇÜLMEZ:
+ * IntersectionObserver canlı kesişimle tetikler → filtre/arama/arşiv açma
+ * sayfa yüksekliğini değiştirse de başlık ekrana girdiği anda görünür (eski
+ * ScrollTrigger tetikleri bayatlayıp başlığı ekranda gizli tutuyordu).
+ * Web Animations API (kütüphanesiz); layout effect → ilk boyamadan önce kurulur
+ * (üstteki başlıkta görünür-gizlen-belir titremesi yok). RM'de hiç kurulmaz;
+ * temizlikte animasyonlar iptal edilir (her şey doğal/görünür).
  */
 export default function ScrollCinema() {
   const { reduced } = useMotion()
 
-  useEffect(() => {
-    if (reduced) return
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray(HEAD_SELECTOR).forEach((el) => {
-        gsap.from(el, {
-          autoAlpha: 0,
-          y: 46,
-          duration: 0.9,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            toggleActions: 'play none none none',
-          },
+  useLayoutEffect(() => {
+    if (reduced || typeof IntersectionObserver === 'undefined') return undefined
+    const heads = [...document.querySelectorAll(HEAD_SELECTOR)].filter(
+      (el) => typeof el.animate === 'function',
+    )
+    const reveals = new Map(
+      heads.map((el) => {
+        const anim = el.animate(REVEAL_KEYFRAMES, REVEAL_TIMING)
+        anim.pause() // ilk kareyi (gizli) tut; görünüme girince oynar
+        return [el, anim]
+      }),
+    )
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          io.unobserve(entry.target)
+          reveals.get(entry.target)?.play()
         })
-      })
-      gsap.utils.toArray('[data-parallax]').forEach((el) => {
-        const speed = parseFloat(el.dataset.parallax) || 0.15
-        gsap.to(el, {
-          yPercent: -speed * 100,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        })
-      })
-    })
-    // İçerik (lazy/font) yerleştikten sonra ölçümleri tazele
-    const t = setTimeout(() => ScrollTrigger.refresh(), 200)
+      },
+      { rootMargin: REVEAL_ROOT_MARGIN },
+    )
+    heads.forEach((el) => io.observe(el))
     return () => {
-      clearTimeout(t)
-      ctx.revert()
+      io.disconnect()
+      reveals.forEach((anim) => anim.cancel())
     }
   }, [reduced])
 

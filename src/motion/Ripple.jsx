@@ -17,8 +17,9 @@ const RIPPLE_MS = 620
  * katmanı görsel; dalga ve klip `pointer-events:none`, sarmalayıcı işaretçiyi
  * yutmaz (pointerdown yalnız dinlenir, varsayılan akış child'a iner).
  *
- * GATING: reduced-motion (CANLI izlenir) → çocuk sarmalanmadan, ripple olmadan
- * render edilir (saf geçiş). Unmount'ta açık ripple node'ları timeout ile temizlenir.
+ * GATING: reduced-motion (CANLI izlenir) → sarmalayıcı KALIR, yalnız dalga
+ * doğmaz (eskiden sarmalayıcı kalkıyordu → RM aç/kapa çocuğu yeniden mount edip
+ * odağı düşürüyordu). Unmount'ta açık ripple node'ları timeout ile temizlenir.
  *
  * @param {{ children: import('react').ReactNode }} props
  */
@@ -38,6 +39,7 @@ export default function Ripple({ children }) {
   }, [])
 
   const onPointerDown = (e) => {
+    if (reduced) return // RM: dalga yok (ripple.css'te de çift güvenlik)
     const host = hostRef.current
     const clip = clipRef.current
     if (!host || !clip) return
@@ -60,11 +62,6 @@ export default function Ripple({ children }) {
       timersRef.current.delete(timer)
     }, RIPPLE_MS)
     timersRef.current.add(timer)
-  }
-
-  // RM'de saf geçiş: sarmalayıcı yok, çocuk doğrudan render edilir.
-  if (reduced) {
-    return children
   }
 
   return (

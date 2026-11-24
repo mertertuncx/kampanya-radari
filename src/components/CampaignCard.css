@@ -115,14 +115,24 @@
   }
 }
 
-/* Sinyal id — sağ üst mono numara */
+/* Sinyal id — sağ üst mono numara. Opaklık kısılmaz: text-faint panel üstünde
+   ~5,9:1 (AA); eskiden 0.55 opaklıkla ~2,7:1'e düşüyordu. */
 .card__id {
   position: absolute;
   top: 1rem;
   right: 1.1rem;
   font-size: var(--text-xs);
   color: var(--text-faint);
-  opacity: 0.55;
+}
+
+/* Görsel sıra: künye → ödül → başlık. DOM'da başlık (h3) önce gelir (bkz.
+   CampaignCard.jsx) — order yalnız bu üçünü yeniden dizer; geri kalan (özet,
+   meta, süre, dipnot) DOM sırasını izler. */
+.card__head {
+  order: -2;
+}
+.card__reward {
+  order: -1;
 }
 
 /* — Üst satır: rozet + künye + durum — */
@@ -222,6 +232,14 @@
   background: var(--amber);
   box-shadow: var(--glow-amber);
 }
+/* Yakında — henüz başlamadı: aksan rengi + içi boş halka (aktif gibi parlamaz) */
+.card__status[data-tone='upcoming'] {
+  color: var(--accent);
+}
+.card__status[data-tone='upcoming'] .card__status-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
 
 /* Başlık — sönük; ödül lider. 2 satıra kırpılır → kart yüksekliği tutarlı. */
 .card__title {
@@ -256,11 +274,6 @@
 }
 .card[data-category='marka'] .card__reward {
   color: var(--violet-bright);
-}
-/* reward yoksa metric'e düşülür: AYNI boyut (boyut zıplaması yok), yalnız sönük
-   renk → çıplak rakamın ("2.500 TL") hero gibi parlamaması. */
-.card__reward[data-metric='true'] {
-  color: var(--text-dim);
 }
 
 /* Özet — 2 satıra kırpılır (kart yüksekliği tutarlı; tam metin kaynakta). */
@@ -303,6 +316,10 @@
 }
 .card__meta-row[data-kind='date'] dd {
   color: var(--text);
+}
+/* Ödül değil: kaynak sayfadan çekilen rakam — sönük, ikincil ayrıntı */
+.card__meta-row[data-kind='metric'] dt {
+  cursor: help;
 }
 
 /* Süre çubuğu — gerçek geçen oran (@property çizim) + % sayaç */
@@ -395,6 +412,18 @@
 .card__source:hover {
   color: var(--cat-bright);
 }
+/* Hedef boyutu ≥24px (WCAG 2.5.8) — görsel yoğunluk değişmeden dikey dolgu */
+a.card__source {
+  min-height: 24px;
+  padding-block: 0.2rem;
+}
+.card__source[data-disabled='true'] {
+  color: var(--text-faint);
+}
+/* Görünmez hostname metni: büyük-harf dönüşümüne girmez (YAPİKREDİ.COM.TR değil) */
+.card__source-host {
+  text-transform: none;
+}
 .card__source-arrow {
   transition: transform var(--dur-fast) var(--ease-spring);
 }
@@ -409,12 +438,12 @@
   background:
     radial-gradient(
       130% 130% at 0% 0%,
-      oklch(80% 0.15 295 / 0.16) 0%,
+      color-mix(in oklch, var(--accent) 16%, transparent) 0%,
       transparent 54%
     ),
     radial-gradient(
       120% 120% at 100% 100%,
-      oklch(86% 0.11 205 / 0.1) 0%,
+      color-mix(in oklch, var(--accent-2) 10%, transparent) 0%,
       transparent 52%
     ),
     var(--panel);
@@ -422,8 +451,6 @@
 }
 @media (min-width: 1024px) {
   .card[data-featured='true'] {
-    min-height: 360px;
-    justify-content: space-between;
     padding: 1.9rem 2rem 1.7rem;
   }
   .card[data-featured='true'] .card__title {

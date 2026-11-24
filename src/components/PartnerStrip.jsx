@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useInView } from '../hooks/useInView.js'
 import { partnersOf } from '../lib/partners.js'
+import { safeHttpUrl } from '../lib/safe-url.js'
 import './PartnerStrip.css'
 
 /**
@@ -38,29 +39,33 @@ export default function PartnerStrip({ campaigns }) {
           {partners.map((p, i) => {
             const via =
               p.insurers.length === 1 ? p.insurers[0] : `${p.insurers.length} şirket`
-            const label = `${p.name} — ${via} kampanyası, kaynağı aç`
+            const href = safeHttpUrl(p.sampleUrl)
+            const body = (
+              <>
+                <span className="partner__kind">{p.kind}</span>
+                <span className="partner__name">{p.name}</span>
+                <span className="partner__via">{via}</span>
+                {p.count > 1 && (
+                  <span className="partner__n mono" aria-hidden="true">
+                    ×{p.count}
+                  </span>
+                )}
+              </>
+            )
             return (
               <li
                 className="partners__cell"
                 key={p.slug}
                 style={{ '--i': Math.min(i, 11) }}
               >
-                <a
-                  className="partner"
-                  href={p.sampleUrl ?? undefined}
-                  target={p.sampleUrl ? '_blank' : undefined}
-                  rel={p.sampleUrl ? 'noopener noreferrer' : undefined}
-                  aria-label={p.sampleUrl ? label : undefined}
-                >
-                  <span className="partner__kind">{p.kind}</span>
-                  <span className="partner__name">{p.name}</span>
-                  <span className="partner__via">{via}</span>
-                  {p.count > 1 && (
-                    <span className="partner__n mono" aria-hidden="true">
-                      ×{p.count}
-                    </span>
-                  )}
-                </a>
+                {href ? (
+                  <a className="partner" href={href} target="_blank" rel="noopener noreferrer">
+                    {body}
+                    <span className="visually-hidden"> — kampanya kaynağını aç (yeni sekme)</span>
+                  </a>
+                ) : (
+                  <span className="partner">{body}</span>
+                )}
               </li>
             )
           })}

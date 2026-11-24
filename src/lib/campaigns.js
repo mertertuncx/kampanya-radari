@@ -2,6 +2,8 @@
  * Kampanya verisi üzerinde saf (immutable) yardımcı fonksiyonlar.
  * Hiçbir fonksiyon girdiyi değiştirmez; her zaman yeni dizi/değer döndürür.
  */
+import { rewardAmountFromText } from './reward-core.js'
+import { DAY_MS, trDayEndMs, trDayIndex, trDayStartMs } from './tr-date.js'
 
 /** Kategori etiketleri (UI'da gösterim için). 'marka' ürün-bağımsız üçüncü
  *  kategoridir: bir BES/hayat ürününe BAĞLI OLMAYAN kampanyalar (etkileşim,
@@ -27,50 +29,104 @@ export const TYPE_LABELS = {
   diger: 'Diğer',
 }
 
-/** Filtre seçenekleri — UI sırasını da belirler. */
-export const FILTERS = [
-  { id: 'all', label: 'Tümü' },
-  { id: 'bes', label: 'BES' },
-  { id: 'hayat', label: 'Hayat Sigortası' },
-  { id: 'marka', label: 'Ayrıcalık' },
-]
+// — Zaman semantiği —
+// Tüm tarih kararları TÜRKİYE takvim gününe göredir (tr-date.js): başlangıç günü
+// 00:00 İstanbul'da başlar, bitiş günü 23:59:59 İstanbul'a dek sürer — ziyaretçinin
+// saat diliminden bağımsız.
 
 /**
- * Bir kampanyanın verilen tarihte aktif olup olmadığını döndürür.
- * @param {{startDate: string, endDate: string}} campaign
+ * Bitiş günü geçti mi? YALNIZ endDate'e bakar — başlangıcı bilinmeyen ama bitişi
+ * geçmiş kampanya da süresi dolmuştur (eskiden "Güncel" görünüyordu).
+ * @param {{endDate?: string}} campaign
  * @param {Date} [now]
- * @returns {boolean}
  */
-export function isActive(campaign, now = new Date()) {
-  const start = new Date(campaign.startDate)
-  const end = new Date(campaign.endDate)
-  // Bitiş gününün sonuna kadar aktif kabul et.
-  end.setHours(23, 59, 59, 999)
-  return now >= start && now <= end
+export function isExpired(campaign, now = new Date()) {
+  return Boolean(campaign.endDate) && now.getTime() > trDayEndMs(campaign.endDate)
 }
 
 /**
- * Kampanyanın bitişine kalan gün sayısı (negatifse süresi dolmuş).
+ * Henüz başlamadı mı? (startDate gelecekte ve süresi dolmamış.) Eskiden bu
+ * kampanyalar "Süresi doldu" etiketi alıyordu.
+ * @param {{startDate?: string, endDate?: string}} campaign
+ * @param {Date} [now]
+ */
+export function isUpcoming(campaign, now = new Date()) {
+  return (
+    Boolean(campaign.startDate) &&
+    now.getTime() < trDayStartMs(campaign.startDate) &&
+    !isExpired(campaign, now)
+  )
+}
+
+/**
+ * Bitişe kalan TAKVİM günü: bitiş günü bugünse 0 ("son gün"), yarınsa 1;
+ * süresi dolmuşsa negatif.
  * @param {{endDate: string}} campaign
  * @param {Date} [now]
  * @returns {number}
  */
 export function daysLeft(campaign, now = new Date()) {
-  const end = new Date(campaign.endDate)
-  end.setHours(23, 59, 59, 999)
-  const ms = end.getTime() - now.getTime()
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
+  return trDayIndex(campaign.endDate) - trDayIndex(now)
 }
 
 /**
- * Kampanya güncel mi? Tarih yoksa (liste düzeyi veri) güncel sayılır.
+ * Kampanya ŞU AN geçerli mi? Süresi dolmamış ve başlamış (ya da başlangıcı
+ * bilinmiyor) — "şu an aktif" sayaçlarının ölçütü. Tarihsiz liste düzeyi veri
+ * güncel sayılır.
  * @param {{startDate?: string, endDate?: string}} campaign
  * @param {Date} [now]
  * @returns {boolean}
  */
 export function isCurrent(campaign, now = new Date()) {
-  if (!campaign.startDate || !campaign.endDate) return true
-  return isActive(campaign, now)
+  return !isExpired(campaign, now) && !isUpcoming(campaign, now)
+}
+
+/**
+ * Render-anı süre ayrımı. Payload build anında "devam eden" listesidir; veri
+ * bayatladıkça (build ile ziyaret arasında) bazı kayıtların süresi dolar. Bunlar
+ * canlı akıştan çıkarılıp arşive gider — ölü kampanya "aktif" görünmez.
+ * `live` henüz başlamamışları da içerir (kartta "Yakında" olarak gösterilir).
+ * @param {Array} list
+ * @param {Date} [now]
+ * @returns {{live: Array, expired: Array}}
+ */
+export function partitionByExpiry(list, now = new Date()) {
+  return {
+    live: list.filter((c) => !isExpired(c, now)),
+    expired: list.filter((c) => isExpired(c, now)),
+  }
+}
+
+/**
+ * Payload arşivi + render anında süresi dolanlar → tek arşiv listesi (id'ye göre
+ * tekil; bitiş tarihi azalan, eşitlikte id — kararlı karşılaştırıcı).
+ * @param {Array} archived  payload `archived`
+ * @param {Array} expiredNow  partitionByExpiry().expired
+ */
+export function mergeArchive(archived, expiredNow) {
+  const byId = new Map()
+  for (const c of [...(archived ?? []), ...(expiredNow ?? [])]) byId.set(c.id, c)
+  return [...byId.values()].sort((a, b) => {
+    const ae = a.endDate ?? ''
+    const be = b.endDate ?? ''
+    if (ae !== be) return ae < be ? 1 : -1
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+}
+
+/**
+ * Verinin yaşı — TÜRKİYE TAKVİM GÜNÜ farkı ("X gün önce"; tr-date.js, sabit UTC+3).
+ * Geçen 24 saatlik blok SAYILMAZ: 28 Haz 19:04 (TR) derlemesi 11 Kas'ta "136 gün
+ * önce"dir (blok sayımı 135 diyordu); aynı TR gününde 0, ertesi TR gününde 00:00'dan
+ * itibaren 1. Çip `useNow` ile TR gece yarısında artar. Gelecek tarihli → 0.
+ * generatedAt yoksa/bozuksa null.
+ * @param {string|null|undefined} generatedAt
+ * @param {Date} [now]
+ */
+export function dataAgeDays(generatedAt, now = new Date()) {
+  if (Number.isNaN(Date.parse(generatedAt ?? ''))) return null
+  const days = trDayIndex(now) - trDayIndex(generatedAt)
+  return Number.isNaN(days) ? null : Math.max(0, days)
 }
 
 /**
@@ -82,25 +138,6 @@ export function isCurrent(campaign, now = new Date()) {
 export function filterByCategory(list, filterId) {
   if (filterId === 'all') return [...list]
   return list.filter((c) => c.category === filterId)
-}
-
-/**
- * Aktif kampanyaları bitişe en yakın olan önce gelecek şekilde sıralar;
- * süresi dolmuşları sona atar. Girdiyi değiştirmez.
- * @param {Array} list
- * @param {Date} [now]
- * @returns {Array}
- */
-export function sortByUrgency(list, now = new Date()) {
-  return [...list].sort((a, b) => {
-    const aCurrent = isCurrent(a, now)
-    const bCurrent = isCurrent(b, now)
-    if (aCurrent !== bCurrent) return aCurrent ? -1 : 1
-    // Bitiş tarihi olanlar (yakında bitenler önce); tarihsizler en sona.
-    const ad = a.endDate ? daysLeft(a, now) : Infinity
-    const bd = b.endDate ? daysLeft(b, now) : Infinity
-    return ad - bd
-  })
 }
 
 /**
@@ -118,14 +155,6 @@ export function sortByStart(list) {
   })
 }
 
-/** Sıralama seçenekleri — UI sırasını da belirler. Varsayılan: başlangıç tarihi. */
-export const SORTS = [
-  { id: 'start', label: 'Başlangıç tarihi' },
-  { id: 'urgency', label: 'Aciliyet' },
-  { id: 'insurer', label: 'Şirket' },
-  { id: 'ending', label: 'Bitişe yakın' },
-]
-
 /**
  * Metin aramasıyla filtreler (şirket/ad/başlık/ürün/ödül/özet üzerinde).
  * @param {Array} list
@@ -133,39 +162,14 @@ export const SORTS = [
  * @returns {Array}
  */
 export function searchCampaigns(list, query) {
-  const q = (query || '').trim().toLocaleLowerCase('tr')
+  const q = searchKey(query).trim()
   if (!q) return [...list]
   return list.filter((c) => {
-    const hay = [c.insurer, c.name, c.title, c.product, c.reward, c.summary]
-      .filter(Boolean)
-      .join(' ')
-      .toLocaleLowerCase('tr')
+    const hay = searchKey(
+      [c.insurer, c.name, c.title, c.product, c.reward, c.summary].filter(Boolean).join(' '),
+    )
     return hay.includes(q)
   })
-}
-
-/**
- * Verilen moda göre sıralar (immutable). 'start' | 'urgency' | 'insurer' | 'ending'.
- * @param {Array} list
- * @param {string} mode
- * @param {Date} [now]
- * @returns {Array}
- */
-export function sortCampaigns(list, mode, now = new Date()) {
-  if (mode === 'start') {
-    return sortByStart(list)
-  }
-  if (mode === 'insurer') {
-    return [...list].sort((a, b) => a.insurer.localeCompare(b.insurer, 'tr'))
-  }
-  if (mode === 'ending') {
-    return [...list].sort((a, b) => {
-      const ad = a.endDate ? daysLeft(a, now) : Infinity
-      const bd = b.endDate ? daysLeft(b, now) : Infinity
-      return ad - bd
-    })
-  }
-  return sortByUrgency(list, now)
 }
 
 /**
@@ -247,7 +251,7 @@ export function topType(list) {
  */
 export function endingSoonCount(list, days = 14, now = new Date()) {
   return list.filter(
-    (c) => c.endDate && isActive(c, now) && daysLeft(c, now) <= days,
+    (c) => c.endDate && isCurrent(c, now) && daysLeft(c, now) <= days,
   ).length
 }
 
@@ -261,11 +265,9 @@ export function endingSoonCount(list, days = 14, now = new Date()) {
  */
 export function durationProgress(campaign, now = new Date()) {
   if (!campaign.startDate || !campaign.endDate) return null
-  const start = new Date(campaign.startDate).getTime()
-  const end = new Date(campaign.endDate)
-  end.setHours(23, 59, 59, 999)
-  const total = end.getTime() - start
-  if (total <= 0) return null
+  const start = trDayStartMs(campaign.startDate)
+  const total = trDayEndMs(campaign.endDate) - start
+  if (!(total > 0)) return null
   const elapsed = Math.min(Math.max(now.getTime() - start, 0), total)
   return {
     pct: Math.round((elapsed / total) * 100),
@@ -285,31 +287,64 @@ export function durationProgress(campaign, now = new Date()) {
  * @returns {boolean}
  */
 export function isNew(campaign, days = 7, now = new Date()) {
-  const ref = campaign.startDate
-  if (!ref) return false
-  const startMs = Date.parse(`${ref}T00:00:00Z`)
-  if (Number.isNaN(startMs)) return false
-  // Takvim-günü farkı (UTC gün başına indirilir) → saat-diliminden/öğlen kaymasından
-  // bağımsız, kararlı pencere: tam `days` gün önce başlayan da "yeni" sayılır.
-  const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-  const diffDays = (todayMs - startMs) / 86_400_000
+  if (!campaign.startDate) return false
+  // TR takvim-günü farkı → saat diliminden/günün saatinden bağımsız, kararlı
+  // pencere: tam `days` gün önce başlayan da "yeni" sayılır.
+  const diffDays = trDayIndex(now) - trDayIndex(campaign.startDate)
   return diffDays >= 0 && diffDays <= days
 }
 
+// Biçimleyici UTC'de çalışır; girdi önce TR takvim gününe kaydırılır → çıktı
+// izleyicinin saat diliminden bağımsız olarak TR günüdür (31 Tem → "31 Tem",
+// New York'taki ziyaretçide de).
 const DATE_FMT = new Intl.DateTimeFormat('tr-TR', {
   day: '2-digit',
   month: 'short',
   year: 'numeric',
+  timeZone: 'UTC',
 })
 
 /**
- * ISO tarihi Türkçe okunur biçime çevirir (ör. "01 Tem 2026").
+ * ISO tarihi (gün ya da tam zaman damgası) Türkçe okunur TR günü biçimine
+ * çevirir (ör. "01 Tem 2026"). Geçersiz girdide boş metin (RangeError yok).
  * @param {string} isoDate
  * @returns {string}
  */
 export function formatDate(isoDate) {
-  return DATE_FMT.format(new Date(isoDate))
+  const idx = trDayIndex(isoDate)
+  if (Number.isNaN(idx)) return ''
+  return DATE_FMT.format(new Date(idx * DAY_MS))
 }
+
+const TR_FOLD = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
+// Kesme işareti türevleri (’ ‘ ʼ ′ ´ ` ＇) → ASCII "'". Veride ikisi karışık
+// ("BES'e" / "Dialog’tan"); iOS akıllı noktalama da yazılan ' işaretini ’ yapar.
+const APOSTROPHES = /[‘’‛ʼ′´`＇]/g
+
+/**
+ * Arama için katlama: Türkçe küçük harf + aksan/ı katlaması + kesme işareti
+ * tekleştirme + boşluk daraltma. Hem sorgu hem metin katlanır → "turkiye",
+ * "TURKIYE", "Türkiye", "TÜRKİYE" hepsi eşleşir; "Bankası’na" ile "bankası'na"
+ * aynı metne katlanır. Kesme işareti SİLİNMEZ ("'") — partner desenleri
+ * (`\bacev\b` → "AÇEV'den") sözcük sınırına dayanır; kesmesiz sorgu için
+ * `searchCampaigns` ayrıca kesmeleri yok sayar.
+ * @param {string|null|undefined} s
+ * @returns {string}
+ */
+export function foldForSearch(s) {
+  return String(s ?? '')
+    .toLocaleLowerCase('tr')
+    .replace(/[çğıöşüâîû]/g, (ch) => TR_FOLD[ch])
+    // NFKD'den ÖNCE: ´ (U+00B4) NFKD'de boşluk + birleşik aksana ayrışır.
+    .replace(APOSTROPHES, "'")
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/\s+/g, ' ')
+}
+
+/** Arama karşılaştırma anahtarı: katlanmış metin, kesme işaretleri yok sayılır
+ *  ("is bankasina" sorgusu "İş Bankası’na" metnini bulur). */
+const searchKey = (s) => foldForSearch(s).replace(/'/g, '')
 
 const RELATIVE_FMT = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'auto' })
 
@@ -331,37 +366,29 @@ export function formatRelative(isoDate, now = new Date()) {
 
 /**
  * Kampanyanın `reward` metnindeki en yüksek TL ödül tutarını döndürür (yoksa 0).
- * Yalnız ₺/TL/lira işaretine bağlı sayılar okunur (yüzde/mil/puan/çekiliş ödülleri
- * 0 sayılır — kıyaslamaya girmez). **teminat** (sigorta kapsamı) ve **prim**
- * (maliyet) tutarları ödül DEĞİLDİR, elenir. Türkçe biçim: binlik '.', ondalık ','.
- * Uydurma yok — yalnız gerçek reward metninden.
+ * Kurallar ve tek kaynak: `reward-core.js` (boru hattının topReward'ı da aynı
+ * fonksiyonu kullanır). Uydurma yok — yalnız gerçek reward metninden.
  * @param {{reward?: string}} campaign
  * @returns {number}
  */
 export function rewardAmount(campaign) {
-  const text = campaign?.reward
-  if (!text) return 0
-  const re =
-    /(?:₺\s*(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?))|((?:\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?))\s*(?:tl|₺|lira)\b/gi
-  let max = 0
-  let m
-  while ((m = re.exec(text)) !== null) {
-    const ctx = text.slice(m.index, m.index + m[0].length + 22)
-    if (/teminat|prim/i.test(ctx)) continue
-    const raw = m[1] ?? m[2]
-    const n = parseFloat(String(raw).replace(/\./g, '').replace(',', '.'))
-    if (Number.isFinite(n) && n > max) max = n
-  }
-  return max
+  return rewardAmountFromText(campaign?.reward)
 }
 
 const TRY_FMT = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
+const TRY_FMT_KURUS = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 /**
- * Tam sayı TL tutarını "₺10.000" biçimine çevirir.
+ * TL tutarını "₺10.000" biçimine çevirir. Kuruşlu tutar YUVARLANMAZ — kaynaktaki
+ * gibi iki haneyle gösterilir ("1.250,50 TL" → "₺1.250,50"; eskiden "₺1.251"
+ * kaynakta olmayan, üstelik kaynaktan BÜYÜK bir rakam gösteriyordu).
  * @param {number} amount
  * @returns {string}
  */
 export function formatTRY(amount) {
-  return `₺${TRY_FMT.format(amount)}`
+  const fmt = Number.isFinite(amount) && !Number.isInteger(amount) ? TRY_FMT_KURUS : TRY_FMT
+  return `₺${fmt.format(amount)}`
 }

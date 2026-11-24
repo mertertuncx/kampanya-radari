@@ -13,6 +13,9 @@
     box-shadow var(--dur) var(--ease),
     border-color var(--dur) var(--ease),
     background-color var(--dur) var(--ease);
+  /* Sadeleşme kırılımları çubuğun KENDİ genişliğini sorgular (aşağıda): viewport
+     kırılımı masaüstündeki kaydırma çubuğunu (~17px) görmez. */
+  container: site-header / inline-size;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .site-header {
@@ -55,9 +58,14 @@
 }
 
 /* — Aurora monogram wordmark — */
+/* Veri çipi büzülmez (tarihin tamamı = bayatlık uyarısı). Satıra sığma aşağıdaki
+   kademeli sadeleşmeyle sağlanır; wordmark'ın "…" ile kısalması yalnız SON ÇARE
+   (öngörülmeyen genişlik) — sayfa yine de yana kaymaz (WCAG 1.4.10). */
 .wordmark {
   display: inline-flex;
   align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 0.6rem;
   font-family: var(--font-display);
   font-weight: 700;
@@ -80,7 +88,13 @@
   transform: rotate(-8deg) scale(1.06);
 }
 .wordmark__text {
+  min-width: 0;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Gerçek boşluk (erişilebilir ad "Kampanya Radarı") görsel olarak sıkı kalır. */
+  word-spacing: -0.12em;
 }
 .wordmark__accent {
   color: var(--accent);
@@ -97,8 +111,9 @@
   letter-spacing: var(--track-label-sm);
   color: var(--teal);
   background: var(--teal-wash);
-  border: 1px solid oklch(80% 0.15 188 / 0.25);
+  border: 1px solid color-mix(in oklch, var(--teal), transparent 75%);
   border-radius: 99px;
+  flex: none;
 }
 .site-header__status-dot {
   width: 7px;
@@ -107,14 +122,27 @@
   background: var(--teal);
   box-shadow: var(--glow-teal);
 }
-.site-header__status[data-sample='true'] {
+.site-header__status[data-tone='sample'],
+.site-header__status[data-tone='stale'] {
   color: var(--amber);
-  background: oklch(83% 0.155 78 / 0.12);
-  border-color: oklch(83% 0.155 78 / 0.25);
+  background: var(--amber-wash);
+  border-color: color-mix(in oklch, var(--amber), transparent 75%);
 }
-.site-header__status[data-sample='true'] .site-header__status-dot {
+.site-header__status[data-tone='sample'] .site-header__status-dot,
+.site-header__status[data-tone='stale'] .site-header__status-dot {
   background: var(--amber);
   box-shadow: var(--glow-amber);
+}
+/* Bayat veri: nokta "canlı" gibi parlamaz — içi boş halka (durağan, yayında değil) */
+.site-header__status[data-tone='stale'] .site-header__status-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--amber);
+}
+.site-header__status-age {
+  color: var(--text-dim);
+}
+.site-header__status {
+  white-space: nowrap;
 }
 
 .site-header__tag {
@@ -122,9 +150,79 @@
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--text-faint);
+  white-space: nowrap;
+  /* Güvenlik ağı: öngörülmeyen genişlikte (ör. 5 haneli sinyal) açığı önce bu
+     dekoratif sayaç yutar (yüksek shrink payı) — marka kırpılmaz, sayfa kaymaz. */
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-@media (max-width: 600px) {
+
+/* — Dar çubukta kademeli sadeleşme (öncelik sırası) —
+   Bir öğe geri geldiğinde satıra SIĞMALI; yoksa flex açığı wordmark'tan keser
+   ("Kampanya Rad…", eski 401–412 / 601–656 px hatası: önek 401'de, yaş+sayaç
+   601'de dönüyordu ama ~414 / ~659 px gerekiyordu). Eşikler ölçülmüş içerik
+   genişliğinden (Bricolage + JetBrains Mono, 3 haneli yaş ve sinyal) türetilir:
+   gereken çubuk ≈ (öğeler + 16px) / 0.95 (oluk = 8px + 2.5vw, iki yan).
+     tümü (marka 181 + çip 313 + sayaç 89 + aralıklar) ≈ 610 → ~659px
+       → sayaç ≤43rem'de düşer (688px; +1 yaş, +2 sinyal hanesi payı)
+     yaşlı çip (marka + 313) ≈ 508 → ~552px → yaş ≤36rem'de düşer (576px)
+     "Veri:" önekli çip (marka + 182) ≈ 377 → ~414px → önek ≤26.5rem'de düşer (424px)
+   Sıra: önce dekoratif sinyal sayacı, sonra yaş, sonra "Veri:" öneki (ekran
+   okuyucu okur); marka en son (≤352px, bilinçli: yalnız monogram). Tarih
+   (bayatlık uyarısı) hiç düşmez. */
+@container site-header (max-width: 43rem) {
   .site-header__tag {
     display: none;
+  }
+}
+@container site-header (max-width: 36rem) {
+  .site-header__status-age {
+    display: none;
+  }
+}
+@container site-header (max-width: 26.5rem) {
+  .site-header__status-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+/* ≤400px: kompakt marka + çip (yalnız görsel sıkılık; sığma payı yukarıda). */
+@container site-header (max-width: 25rem) {
+  .site-header__inner {
+    gap: 0.6rem;
+  }
+  .wordmark {
+    gap: 0.45rem;
+    font-size: 1rem;
+  }
+  .wordmark__mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+  }
+  .site-header__status {
+    padding-inline: 0.5rem;
+    gap: 0.4em;
+  }
+}
+/* ≤352px VIEWPORT (bilinçli tasarım kararı, sığma eşiği değil → media query):
+   "Kampanya Ra…" diye kırpılmış marka yerine yalnız aurora monogramı — bağlantının
+   adı aria-label'da ("Kampanya Radarı — ana sayfa"); hero başlığı markayı hemen
+   altta tam yazar. Çip (veri tarihi) tam kalır. 353px'te 17px klasik kaydırma
+   çubuğuyla bile kompakt satır sığar (içerik ~302px ≥ ~299px gereken). */
+@media (max-width: 352px) {
+  .wordmark__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }

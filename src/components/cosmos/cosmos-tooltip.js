@@ -1,13 +1,15 @@
 /* ============================================================
    Kampanya Evreni — tooltip HTML üreticileri (SAF).
-   Zengin cam-tooltip içeriği: firma künyesi + 45g nabız sparkline + tema
+   Zengin cam-tooltip içeriği: firma künyesi (EGM katılımcı + gönüllü BES fon
+   büyüklüğü/sektör payı — Resmî Veri bölümüyle aynı temel) + 45g nabız sparkline + tema
    barları (hub), ya da kampanya künyesi (uydu). Stil .cosmos__tip-* CSS
    sınıflarında (tokens); buradaki dinamik değerler (renk, %, sparkline) inline.
    GÜVENLİK: firma/kampanya/tema metinleri kazıma/LLM kaynaklı → innerHTML'e
    girmeden ÖNCE esc() ile kaçışlanır.
    ============================================================ */
 
-import { formatTRY, CATEGORY_LABELS, TYPE_LABELS } from '../../lib/campaigns.js'
+import { formatDate, formatTRY, CATEGORY_LABELS, TYPE_LABELS } from '../../lib/campaigns.js'
+import { formatPercentTR } from '../../lib/official.js'
 
 /** HTML-özel karakterleri kaçışlar (innerHTML enjeksiyonuna karşı). */
 function esc(value) {
@@ -39,17 +41,51 @@ function sparklineSVG(series, color) {
   return `<svg class="cosmos__tip-spark" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${esc(color)}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 }
 
-/** Fon büyüklüğünü büyüklüğe göre uygun birimle parçalar (milyar-altı değer
- * "1 milyar ₺" gibi yanıltıcı yuvarlanmasın). */
-function fundParts(n) {
-  if (n >= 1e9) {
-    const v =
-      n < 1e10
-        ? (n / 1e9).toFixed(1).replace('.', ',') // 1–10B → tek ondalık (5,4)
-        : Math.round(n / 1e9).toLocaleString('tr-TR')
-    return { value: v, unit: 'milyar ₺' }
+const ONE_DECIMAL_TR = { maximumFractionDigits: 1 }
+
+/** Fon tutarını uygun birimle parçalar (milyar-altı değer "1 milyar ₺" gibi
+ * yanıltıcı yuvarlanmasın). Tek ondalık — Resmî Veri bölümündeki kompakt TL
+ * ("₺392,3 Mr") ile aynı hassasiyet → iki yüzey aynı sayıyı okutur. */
+export function fundParts(n) {
+  if (n >= 1e9) return { value: (n / 1e9).toLocaleString('tr-TR', ONE_DECIMAL_TR), unit: 'milyar ₺' }
+  return { value: (n / 1e6).toLocaleString('tr-TR', ONE_DECIMAL_TR), unit: 'milyon ₺' }
+}
+
+/** Fon istatistiği etiketleri — kaynak etiketiyle birlikte (TEFAS toplamı asla
+ *  EGM "Fon büyüklüğü" etiketiyle görünmez). */
+const FUND_LABEL = { egm: 'Fon büyüklüğü', tefas: 'TEFAS fon toplamı' }
+
+/** Fon istatistiği hücresi: EGM gönüllü BES fonu (+ sektör payı) ya da açıkça
+ *  etiketli TEFAS toplamı; veri yoksa boş. */
+function fundStatHTML(stat) {
+  if (!stat || typeof stat.value !== 'number' || !FUND_LABEL[stat.source]) return ''
+  const fp = fundParts(stat.value)
+  const sub =
+    stat.source === 'egm'
+      ? `EGM · gönüllü BES${typeof stat.share === 'number' ? ` · ${esc(formatPercentTR(stat.share))} sektör payı` : ''}`
+      : 'TEFAS · OKS dâhil'
+  return `<div class="cosmos__tip-stat"><span class="cosmos__tip-k">${FUND_LABEL[stat.source]}</span><span class="cosmos__tip-v">${esc(fp.value)} <em>${fp.unit}</em></span><span class="cosmos__tip-sub">${sub}</span></div>`
+}
+
+/** Katılımcı sayısı Türkçe biçimde ("1,78 milyon", "130 bin") — "1.78M" TR
+ *  okurunda binlik ayraç sanılıyordu; sayfanın geri kalanıyla aynı yerel ayar. */
+export function participantsText(n) {
+  if (n >= 1e6) {
+    return `${(n / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} milyon`
   }
-  return { value: Math.round(n / 1e6).toLocaleString('tr-TR'), unit: 'milyon ₺' }
+  if (n >= 1e3) return `${Math.round(n / 1e3).toLocaleString('tr-TR')} bin`
+  return n.toLocaleString('tr-TR')
+}
+
+/** 45g nabız istatistiği; görüntü bugünden eskiyse pencere sonu tarihini yazar
+ *  (Sosyal Nabız bölümüyle aynı "… itibarıyla" dürüst tarihleme). */
+function pulseStatHTML(hub) {
+  if (!hub.series) return ''
+  const asOf =
+    hub.pulseAsOfMs != null
+      ? `<span class="cosmos__tip-asof">${esc(formatDate(new Date(hub.pulseAsOfMs)))} itibarıyla</span>`
+      : ''
+  return `<div class="cosmos__tip-stat cosmos__tip-stat--pulse"><span class="cosmos__tip-k">45g nabız</span>${sparklineSVG(hub.series, hub.accent)}${asOf}</div>`
 }
 
 /** Tema dağılımı barları. themeDist = [{theme,count,pct}]. Bar GENİŞLİĞİ göreli
@@ -76,15 +112,10 @@ export function hubTipHTML(hub) {
   const metaParts = [`${hub.count} kampanya`]
   if (hub.totalPosts > 0) metaParts.push(`${hub.totalPosts} gönderi`)
   if (typeof hub.participants === 'number')
-    metaParts.push(`${(hub.participants / 1e6).toFixed(2)}M katılımcı`)
+    metaParts.push(`${participantsText(hub.participants)} katılımcı`)
 
-  const fp = typeof hub.fund === 'number' ? fundParts(hub.fund) : null
-  const fundStat = fp
-    ? `<div class="cosmos__tip-stat"><span class="cosmos__tip-k">Fon büyüklüğü</span><span class="cosmos__tip-v">${fp.value} <em>${fp.unit}</em></span></div>`
-    : ''
-  const pulseStat = hub.series
-    ? `<div class="cosmos__tip-stat"><span class="cosmos__tip-k">45g nabız</span>${sparklineSVG(hub.series, hub.accent)}</div>`
-    : ''
+  const fundStat = fundStatHTML(hub.fundStat)
+  const pulseStat = pulseStatHTML(hub)
   const stats = fundStat || pulseStat ? `<div class="cosmos__tip-stats">${fundStat}${pulseStat}</div>` : ''
 
   return (

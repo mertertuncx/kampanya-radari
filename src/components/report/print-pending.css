@@ -1,0 +1,131 @@
+/* ============================================================
+   PrintPending — rapor chunk'ı yoksa basılan dürüst not + (yüklenemediyse)
+   ekranda "sayfayı yenile" uyarısı. SectionFallback'in görsel dili: panel
+   yüzeyi + amber anahtar şeridi (aciliyet semantiği; alarm değil).
+   Not: `.print-report` ekranda print.css'teki eager kuralla gizlidir; uyarı
+   `.print-report` dışındadır ve baskıda `#root > *:not(.print-report)` ile söner.
+   ============================================================ */
+
+/* ── Ekran uyarısı (yalnız yükleme başarısızsa) ── */
+.print-alert {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  width: min(36rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding: 0.9rem 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  animation: print-alert-in var(--dur) var(--ease) both;
+}
+@keyframes print-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.print-alert__text {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+.print-alert__title {
+  color: var(--text);
+  font-weight: 600;
+}
+.print-alert__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+.print-alert__action,
+.print-alert__dismiss {
+  min-height: 2rem;
+  padding: 0.4rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-label-sm);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.print-alert__action {
+  color: var(--amber-bright);
+  background: var(--amber-wash);
+  border: 1px solid var(--amber);
+}
+.print-alert__action:hover {
+  color: var(--text);
+}
+.print-alert__dismiss {
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid var(--line-bright);
+}
+.print-alert__dismiss:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+.print-alert__action:focus-visible,
+.print-alert__dismiss:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .print-alert {
+    animation: none;
+  }
+}
+
+/* ── Baskı notu (chunk yoksa raporun yerine basılır) ── */
+@media print {
+  .print-report--pending {
+    padding: 18mm 4mm;
+    font-family: var(--font-body);
+    color: var(--print-ink);
+  }
+  .print-pending__brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13pt;
+  }
+  .print-pending__brand span {
+    color: var(--print-bes);
+  }
+  .print-pending__title {
+    margin-top: 10pt;
+    font-size: 16pt;
+    font-weight: 700;
+    color: var(--print-ink-strong);
+  }
+  .print-pending__text {
+    margin-top: 6pt;
+    max-width: 60ch;
+    font-size: 10pt;
+    color: var(--print-dim);
+  }
+}
+
+/* Uyarı açıkken sayfanın EN ALTINDAKİ odaklanabilir öğeler (altbilgi bağlantıları)
+   uyarının arkasında kalmasın: belge sonuna uyarının ÖLÇÜLEN örtüsü + nefes kadar
+   kaydırma payı eklenir (MotionProvider --bottom-overlay-h'yi yazar; revealFocused
+   odağı uyarının üstüne taşır, bu pay oraya kaydırılabilmesini sağlar). Kapatınca
+   :has() düşer → pay kalkar. body::after KULLANILMAZ: o base.css'teki sabit grain
+   katmanıdır (position:fixed miras alınır, pay oluşmaz ve katman kırpılırdı). */
+@media screen {
+  body:has(.print-alert) {
+    padding-block-end: calc(var(--bottom-overlay-h) + var(--sticky-gap));
+  }
+}

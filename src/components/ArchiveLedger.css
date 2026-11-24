@@ -134,6 +134,10 @@
   color: var(--text-faint);
 }
 .archive__name {
+  /* hedef boyutu ≥24px (WCAG 2.5.8): satır içi bağlantıya dikey dolgu */
+  display: inline-block;
+  min-height: 24px;
+  padding-block: 0.15rem;
   color: var(--text-dim);
   background-image: linear-gradient(var(--teal), var(--teal));
   background-size: 0% 1px;
@@ -161,15 +165,21 @@
   color: var(--text-faint);
 }
 
+/* Mobil: kategori dar bir SÜTUN değil, satırın üstünde küçük künye. Eskiden
+   3.2rem'lik sütuna bölünemez "AYRICALIK"/"SİGORTASI" (~81px) sığmıyor, ad
+   metninin üstüne biniyordu. Künye → (firma / ad yığını | tarih sağda). */
 @media (max-width: 560px) {
-  .archive__cat {
-    width: 3.2rem;
-  }
-  .archive__date {
-    flex-basis: 100%;
-    margin-left: calc(3.2rem + 0.85rem);
-  }
   .archive__row {
     flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+  }
+  .archive__cat {
+    width: 100%;
+  }
+  .archive__main {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
   }
 }

@@ -1,9 +1,10 @@
 import { Component } from 'react'
 
 /**
- * Küçük hata sınırı — bir alt-ağaç render'da patlarsa `fallback` gösterir
- * (varsayılan: null). Lazy WebGL chunk'ı yüklenemez/patlar ise hero'nun statik
- * poster'a düşmesini sağlar; sayfanın geri kalanı etkilenmez.
+ * Küçük hata sınırı — bir alt-ağaç render'da patlarsa (ya da lazy chunk
+ * yüklenemezse) `fallback` gösterir (varsayılan: null); sayfanın geri kalanı
+ * etkilenmez. Hata YUTULMAZ: `globalThis.reportError` ile tarayıcının global
+ * hata kanalına iletilir (konsol / izleme aracı görür; src'de console yasak).
  *
  * @extends {Component<{ fallback?: import('react').ReactNode, children?: import('react').ReactNode }, { failed: boolean }>}
  */
@@ -17,8 +18,8 @@ export default class ErrorBoundary extends Component {
     return { failed: true }
   }
 
-  componentDidCatch() {
-    // Sessizce yutulur: fallback gösterilir, kullanıcı akışı bozulmaz.
+  componentDidCatch(error) {
+    globalThis.reportError?.(error)
   }
 
   render() {

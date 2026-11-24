@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
 import Magnetic from '../motion/Magnetic.jsx'
 import Ripple from '../motion/Ripple.jsx'
+import { useFilterPanel } from './app/useFilterPanel.js'
 import './Toolbar.css'
+import './Toolbar.compact.css'
 
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="toolbar__search-icon">
@@ -29,11 +30,130 @@ const CaretIcon = () => (
   </svg>
 )
 
+function SearchField({ query, onQuery, searchRef }) {
+  const clear = () => {
+    onQuery('')
+    // Düğme kaybolur → odak <body>'ye düşmesin, arama kutusunda kalsın.
+    searchRef?.current?.focus()
+  }
+  return (
+    <div className="toolbar__search">
+      <SearchIcon />
+      <input
+        ref={searchRef}
+        type="search"
+        className="toolbar__input"
+        placeholder="Şirket, ürün veya ödül ara…"
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+        aria-label="Kampanyalarda ara"
+      />
+      {query && (
+        <button type="button" className="toolbar__clear" onClick={clear}>
+          temizle<span className="visually-hidden"> (aramayı)</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+function CategorySeg({ categories, filter, onFilter }) {
+  return (
+    <div className="seg" role="group" aria-label="Kategori filtresi">
+      {categories.map((c) => (
+        <Ripple key={c.id}>
+          <button
+            type="button"
+            className="seg__chip"
+            data-id={c.id}
+            data-active={filter === c.id}
+            aria-pressed={filter === c.id}
+            // Canlı veride hiç kampanyası olmayan kategori seçilemez (boş ızgara yok)
+            disabled={c.count === 0 && filter !== c.id}
+            onClick={() => onFilter(c.id)}
+          >
+            <span className="seg__chip-label">{c.label}</span>
+            <span className="seg__count tabular">{c.count}</span>
+          </button>
+        </Ripple>
+      ))}
+    </div>
+  )
+}
+
+/* Select değişimi paneli KAPATMAZ ve geçiş/kaydırma tetiklemez: klavyede ok tuşu
+   her adımda change atar; kontrol yerinde kalmalı. Sayımlar diğer aktif
+   filtreleri yansıtır; sıfır sonuç verecek şirket seçilemez (seçiliyse kalır). */
+function FieldSelects({ insurers, insurer, onInsurer, types, type, onType, totalCount }) {
+  return (
+    <div className="toolbar__fields">
+      <label className="toolbar__field">
+        <span className="toolbar__field-label label">Şirket</span>
+        <select
+          className="toolbar__select"
+          value={insurer}
+          onChange={(e) => onInsurer(e.target.value)}
+        >
+          <option value="all">Tümü ({totalCount})</option>
+          {insurers.map((i) => (
+            <option key={i.insurer} value={i.insurer} disabled={i.count === 0 && i.insurer !== insurer}>
+              {i.insurer} ({i.count})
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="toolbar__field">
+        <span className="toolbar__field-label label">Tür</span>
+        <select className="toolbar__select" value={type} onChange={(e) => onType(e.target.value)}>
+          <option value="all">Tümü</option>
+          {types.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label} ({t.count})
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+/* Mobil (panel kapalıyken): aktif filtreler görünür ve tek dokunuşla
+   kaldırılabilir token'lar — durum kaybolmaz. Masaüstünde CSS gizler. */
+function ActiveTokens({ activeFilters, toggleRef }) {
+  return (
+    <ul className="toolbar__tokens" aria-label="Aktif filtreler">
+      {activeFilters.map((f) => (
+        <li key={f.id} className="toolbar__token-item">
+          <button
+            type="button"
+            className="toolbar__token"
+            onClick={() => {
+              f.onRemove()
+              // Son token kaldırılınca odak boşa düşmesin
+              toggleRef.current?.focus()
+            }}
+            aria-label={`${f.label} filtresini kaldır`}
+          >
+            {f.label}
+            <span className="toolbar__token-x" aria-hidden="true">
+              ×
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * Komut satırı: arama + kategori segmenti + şirket/tür + canlı sonuç + dışa
- * aktar. Mobilde kategori/şirket/tür açılır-kapanır panele girer (sayfayı
- * kaplamasın); masaüstünde panel `display:contents` ile tek satıra akar.
- * Tüm sayımlar/seçenekler App'te hesaplanıp prop ile gelir.
+ * aktar. Kompakt düzende (<1024px ya da kısa/yatay ekran ≤520px) kategori/
+ * şirket/tür açılır-kapanır panele girer (yapışkan çubuk sayfayı kaplamasın);
+ * kategori çipi seçilince, Escape'le, odak çubuktan çıkınca ya da belirgin
+ * kaydırmada kapanır (davranış: useFilterPanel). Geniş ekranda panel
+ * `display:contents` ile satıra akar (≥1280 tek satır). Tüm sayımlar/seçenekler
+ * App'te hesaplanıp prop ile gelir.
  */
 export default function Toolbar({
   categories,
@@ -47,50 +167,35 @@ export default function Toolbar({
   onType,
   query,
   onQuery,
+  searchRef,
   resultCount,
   totalCount,
   activeFilters = [],
   onReset,
   onExport,
 }) {
-  const [open, setOpen] = useState(false)
-  const toggleRef = useRef(null)
+  const { open, toggle, close, rootRef, panelRef, toggleRef } = useFilterPanel()
   const activeCount = activeFilters.length
+  // Kategori çipi = açık seçim → kompakt panel kapanır, odak "Filtrele"ye döner
+  // (gizlenen çipte kalıp <body>'ye düşmez). Geniş ekranda panel hep açık → etkisiz.
+  const chooseCategory = (id) => {
+    onFilter(id)
+    if (open) close()
+  }
 
   return (
-    <section id="filtreler" className="toolbar" aria-label="Kampanya araçları">
+    <section id="filtreler" className="toolbar" aria-label="Kampanya araçları" ref={rootRef}>
       <div className="container toolbar__inner">
-        {/* Birincil: altı çizili arama satırı */}
-        <div className="toolbar__search">
-          <SearchIcon />
-          <input
-            type="search"
-            className="toolbar__input"
-            placeholder="Şirket, ürün veya ödül ara…"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            aria-label="Kampanyalarda ara"
-          />
-          {query && (
-            <button
-              type="button"
-              className="toolbar__clear"
-              onClick={() => onQuery('')}
-              aria-label="Aramayı temizle"
-            >
-              temizle
-            </button>
-          )}
-        </div>
+        <SearchField query={query} onQuery={onQuery} searchRef={searchRef} />
 
-        {/* Mobil: filtre aç/kapat (masaüstünde gizli) */}
+        {/* Kompakt düzen: filtre aç/kapat (geniş ekranda gizli) */}
         <button
           ref={toggleRef}
           type="button"
           className="toolbar__toggle"
           aria-expanded={open}
           aria-controls="toolbar-panel"
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
         >
           <FilterIcon />
           Filtrele
@@ -103,85 +208,21 @@ export default function Toolbar({
         </button>
 
         {/* Açılır panel: kategori + şirket/tür (masaüstünde her zaman açık) */}
-        <div className="toolbar__panel" id="toolbar-panel" data-open={open}>
-          <div className="seg" role="group" aria-label="Kategori filtresi">
-            {categories.map((c) => (
-              <Ripple key={c.id}>
-                <button
-                  type="button"
-                  className="seg__chip"
-                  data-id={c.id}
-                  data-active={filter === c.id}
-                  aria-pressed={filter === c.id}
-                  onClick={() => onFilter(c.id)}
-                >
-                  <span className="seg__chip-label">{c.label}</span>
-                  <span className="seg__count tabular">{c.count}</span>
-                </button>
-              </Ripple>
-            ))}
-          </div>
-
-          <div className="toolbar__fields">
-            <label className="toolbar__field">
-              <span className="toolbar__field-label label">Şirket</span>
-              <select
-                className="toolbar__select"
-                value={insurer}
-                onChange={(e) => onInsurer(e.target.value)}
-              >
-                <option value="all">Tümü ({totalCount})</option>
-                {insurers.map((i) => (
-                  <option key={i.insurer} value={i.insurer}>
-                    {i.insurer} ({i.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="toolbar__field">
-              <span className="toolbar__field-label label">Tür</span>
-              <select
-                className="toolbar__select"
-                value={type}
-                onChange={(e) => onType(e.target.value)}
-              >
-                <option value="all">Tümü</option>
-                {types.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label} ({t.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        <div className="toolbar__panel" id="toolbar-panel" data-open={open} ref={panelRef}>
+          <CategorySeg categories={categories} filter={filter} onFilter={chooseCategory} />
+          <FieldSelects
+            insurers={insurers}
+            insurer={insurer}
+            onInsurer={onInsurer}
+            types={types}
+            type={type}
+            onType={onType}
+            totalCount={totalCount}
+          />
         </div>
 
-        {/* Mobil (panel kapalıyken): aktif filtreler görünür ve tek dokunuşla
-            kaldırılabilir token'lar — durum kaybolmaz. Masaüstünde CSS gizler
-            (panel zaten açık; orada saf tekrar olurdu). */}
-        {!open && activeFilters.length > 0 && (
-          <ul className="toolbar__tokens" aria-label="Aktif filtreler">
-            {activeFilters.map((f) => (
-              <li key={f.id} className="toolbar__token-item">
-                <button
-                  type="button"
-                  className="toolbar__token"
-                  onClick={() => {
-                    f.onRemove()
-                    // Son token kaldırılınca odak boşa düşmesin
-                    toggleRef.current?.focus()
-                  }}
-                  aria-label={`${f.label} filtresini kaldır`}
-                >
-                  {f.label}
-                  <span className="toolbar__token-x" aria-hidden="true">
-                    ×
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        {!open && activeCount > 0 && (
+          <ActiveTokens activeFilters={activeFilters} toggleRef={toggleRef} />
         )}
 
         {/* Yardımcı: canlı sayı + tek buton */}
@@ -192,7 +233,7 @@ export default function Toolbar({
 
         {/* Sıfır sonuçta kurtarma tetiği — grid'in altındaki EmptyState'i
             beklemeden, sayacın hemen yanında */}
-        {resultCount === 0 && (activeFilters.length > 0 || query) && (
+        {resultCount === 0 && (activeCount > 0 || query) && (
           <Magnetic strength={0.4}>
             <Ripple>
               <button type="button" className="toolbar__clear toolbar__reset" onClick={onReset}>
@@ -204,14 +245,11 @@ export default function Toolbar({
 
         <Magnetic strength={0.4}>
           <Ripple>
-            <button
-              type="button"
-              className="toolbar__export"
-              onClick={onExport}
-              aria-label="Tam sektör raporunu PDF olarak indir"
-            >
+            {/* Erişilebilir ad görünür metni İÇERİR (WCAG 2.5.3 label-in-name) */}
+            <button type="button" className="toolbar__export" onClick={onExport}>
               <DownloadIcon />
               PDF rapor
+              <span className="visually-hidden"> — tam sektör raporunu yazdır ya da PDF olarak kaydet</span>
             </button>
           </Ripple>
         </Magnetic>

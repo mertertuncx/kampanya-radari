@@ -98,7 +98,8 @@ export function matchCompanyToSlug(name, trackedInsurers = null) {
 
 /**
  * Resmî şirket listesini izlenen evrenle karşılaştırır. Kapsam metriği:
- * "resmî N şirketten M'sini izliyoruz" → matchedCount / officialCount.
+ * "resmî N şirketten M'sini izliyoruz" → matchedCount / officialCount
+ * (officialCount = TEKİL şirket sayısı; aynı slug'lı iki satır bir şirkettir).
  * Her resmî şirketin `slug`'ı (script eşledi) izlenen kümede mi diye doğrulanır;
  * böylece kanonik hesap UI ile tutarlı ve test edilebilir.
  * @param {ReadonlyArray<{slug:string,name:string,short?:string}>} trackedInsurers
@@ -112,18 +113,26 @@ export function computeCoverage(trackedInsurers, licensedCompanies) {
   const companies = licensedCompanies || []
 
   const matchedSlugs = new Set()
+  // Payda = TEKİL resmî şirket. Aynı şirket listede iki unvanla geçebilir
+  // (ör. "Allianz Hayat ve Emeklilik" + "Allianz Yaşam ve Emeklilik" → tek
+  // `allianz`); satır saymak kapsamı %93'te (14/15) bırakıyordu. Anahtar: slug,
+  // yoksa sadeleştirilmiş ad.
+  const entities = new Set()
   const untracked = []
   for (const c of companies) {
     // slug yoksa adı izlenen evrenle eşlemeyi dene (script atlamış olabilir).
     const slug = c.slug ?? matchCompanyToSlug(c.name, tracked)
+    const key = slug ? `slug:${slug}` : `name:${normalizeCompanyName(c.name)}`
+    const isNew = !entities.has(key)
+    entities.add(key)
     if (slug && trackedSlugs.has(slug)) matchedSlugs.add(slug)
-    else untracked.push(c.name)
+    else if (isNew) untracked.push(c.name)
   }
   const unmatchedTracked = tracked
     .filter((i) => !matchedSlugs.has(i.slug))
     .map((i) => i.short || i.name)
 
-  const officialCount = companies.length
+  const officialCount = entities.size
   const matchedCount = matchedSlugs.size
   return {
     officialCount,
@@ -167,6 +176,22 @@ export function formatPercentTR(n, { signed = false } = {}) {
   // içinde kalıp "%-1,2" olmasın). Mutlak değer formatlanır.
   const sign = n < 0 ? '-' : signed && n > 0 ? '+' : ''
   return `${sign}%${PCT_FMT.format(Math.abs(n))}`
+}
+
+/** 1 ondalığa yuvarlamada %0'a düşen eşik (|n| < 0,05 → "0,0"). */
+const SHARE_ROUND_FLOOR = 0.05
+
+/**
+ * Pay yüzdesi (sektör/TEFAS payı) — formatPercentTR gibi, ama SIFIR OLMAYAN küçük
+ * pay "%0" diye yazılmaz (Vienna Life gönüllü BES payı %0,027 → "%0" sanki hiç fonu
+ * yokmuş gibi okunuyordu): 0 < |n| < 0,05 → "<%0,1" (negatifte "-<%0,1": büyüklüğü
+ * %0,1'in altında). Tam 0 → "%0" (değişmez); null/NaN → "—". İşaretli getiri
+ * biçimi (formatPercentSigned) bundan etkilenmez.
+ * @param {number} n
+ */
+export function formatShareTR(n) {
+  if (!isNum(n) || n === 0 || Math.abs(n) >= SHARE_ROUND_FLOOR) return formatPercentTR(n)
+  return `${n < 0 ? '-' : ''}<%${PCT_FMT.format(0.1)}`
 }
 
 /** Getiri yüzdesi (her zaman işaretli): +%42,3 / -%5,1 / "—". */
@@ -241,14 +266,19 @@ export function companyRows(byInsurer, trackedInsurers, totalFundSize) {
 }
 
 /**
- * EGM şirket-bazlı veri (companyStats — otoriter katılımcı/OKS/emekli) ile TEFAS
- * agregatını (byInsurer — fon büyüklüğü/getiri) slug üzerinden BİRLEŞTİRİR.
- * "şirket başına katılımcı (EGM) + fon büyüklüğü (TEFAS)" tek satırda.
+ * EGM şirket-bazlı veri (companyStats — otoriter katılımcı/OKS/emekli/gönüllü
+ * BES fonu) ile TEFAS agregatını (byInsurer — fon toplamı/getiri) slug üzerinden
+ * BİRLEŞTİRİR. İki ayrı "büyüklük" ölçüsü vardır ve KARIŞTIRILMAMALI:
+ * - `voluntaryFund` / `voluntaryShare` (EGM): gönüllü BES fon büyüklüğü ve sektör
+ *   payı — ekranda/raporda "Fon büyüklüğü / Sektör payı" budur; sıralama da bu.
+ * - `fundSize` / `share` (TEFAS): şirketin TÜM emeklilik fonlarının (OKS dâhil)
+ *   TEFAS toplamı ve TEFAS toplamındaki payı; büyüklüğü bilinmeyen fonlar toplama
+ *   girmez. Gösterilirse "TEFAS fon toplamı / TEFAS payı" diye AYRI etiketlenir.
  * @param {Array<{slug,participants?,oksParticipants?,retirees?}>} companyStats
  * @param {Record<string,object>} byInsurer
  * @param {ReadonlyArray<{slug,name,short}>} trackedInsurers
  * @param {number|null} totalFundSize
- * @returns {Array<object>} fon büyüklüğüne göre azalan satırlar
+ * @returns {Array<object>} EGM gönüllü BES fon büyüklüğüne (voluntaryFund) göre azalan satırlar
  */
 export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, totalFundSize) {
   const shortBySlug = new Map((trackedInsurers || []).map((i) => [i.slug, i.short]))
@@ -281,8 +311,8 @@ export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, total
       retirees: num(c.retirees),
       contracts: num(c.contracts),
       voluntaryFund: num(c.voluntaryFund),
-      // Gönüllü BES fon büyüklüğünün sektör payı (EGM otoriter) — "Fon büyüklüğü"
-      // metriği artık bunu kullanır; TEFAS-toplamı per-şirket güvenilir değildi.
+      // Gönüllü BES fon büyüklüğünün sektör payı (EGM otoriter) — "Fon büyüklüğü /
+      // Sektör payı" metriği budur. TEFAS toplamı farklı bir ölçüdür (OKS dâhil).
       voluntaryShare:
         voluntaryTotal > 0 && Number.isFinite(c.voluntaryFund)
           ? (c.voluntaryFund / voluntaryTotal) * 100
@@ -294,13 +324,48 @@ export function mergeCompanyRows(companyStats, byInsurer, trackedInsurers, total
       oksEmployers: num(c.oksEmployers),
       oksFund: num(c.oksFund),
       oksStateFund: num(c.oksStateFund),
-      // TEFAS (per-fon getiri için; per-şirket fon büyüklüğü artık EGM'den)
+      // TEFAS — şirketin tüm emeklilik fonlarının toplamı ve TEFAS payı (AYRI ölçü)
       fundSize: num(c.fundSize),
       share: total && typeof c.fundSize === 'number' ? (c.fundSize / total) * 100 : null,
       fundCount: c.fundCount ?? 0,
       bestR1y: num(c.bestR1y),
     }))
     .sort((a, b) => (b.voluntaryFund ?? -1) - (a.voluntaryFund ?? -1))
+}
+
+// — Taşınan (önceki günden) TEFAS değerleri —
+
+/** Getiri alanları boru hattında tek "returns" grubu olarak taşınır (funds-merge). */
+const RETURN_FIELDS = new Set(['r1a', 'r3a', 'r6a', 'ytd', 'r1y', 'r3y', 'r5y'])
+
+/**
+ * Fonun `field` değeri bu yayının gününden DEĞİL, önceki bir yayından mı taşındı?
+ * (TEFAS bazı günler alanı boş döndürür; boru hattı değeri işaretleyerek taşır:
+ * `carried` grup listesi + `carriedFrom` grup → kaynak günü + geriye dönük
+ * `carriedAsOf`.) Taşınmadıysa null; taşındıysa `{from}` — gün bilinmiyorsa
+ * `from: null` (işaret yine gösterilir).
+ * @param {{carried?:unknown, carriedFrom?:Record<string,string>, carriedAsOf?:string}|null} fund
+ * @param {string} field  ör. 'r1y' | 'investors' | 'fundSize'
+ * @returns {{from: string|null}|null}
+ */
+export function carriedInfo(fund, field) {
+  const group = RETURN_FIELDS.has(field) ? 'returns' : field
+  if (!Array.isArray(fund?.carried) || !fund.carried.includes(group)) return null
+  return { from: fund.carriedFrom?.[group] ?? fund.carriedAsOf ?? null }
+}
+
+/**
+ * Listede `field` değeri taşınan fonların en eski kaynak günü (not satırı için).
+ * @param {ReadonlyArray<object>} funds
+ * @param {string} field
+ * @returns {string|null}
+ */
+export function oldestCarriedFrom(funds, field) {
+  const days = (funds || [])
+    .map((f) => carriedInfo(f, field)?.from)
+    .filter(Boolean)
+    .sort()
+  return days[0] ?? null
 }
 
 /** Bir dönem için en yüksek getiri (null değerler atlanır). Boşsa null. */

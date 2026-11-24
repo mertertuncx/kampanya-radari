@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { TRACKED_INSURERS } from '../../data/insurers.js'
 import { formatDate } from '../../lib/campaigns.js'
+import { freshnessOf } from '../../lib/live-model.js'
 import { useInView } from '../../hooks/useInView.js'
 import {
   insurerMapFrom,
-  flattenPosts,
-  filterByWindow,
+  socialAnchorMs,
+  windowPosts,
   sortByRecency,
   themeFrequency,
   uniqueThemeCount,
@@ -20,11 +21,36 @@ import PulseFilters from './PulseFilters.jsx'
 import PulseCard from './PulseCard.jsx'
 import './sosyal-nabiz.css'
 
-// Reveal/skor için "şimdi" modül yükünde bir kez sabitlenir → render kararlılığı
-// (tazelik skoru ve sayaçlar tek bir referans zamanına göre hesaplanır).
-const NOW = Date.now()
 // Daraltılmış akışta gösterilen kart sayısı (≈ masaüstü 4 sütun × 2 satır).
 const FEED_COLLAPSED = 8
+
+/**
+ * Bölüm başlığındaki künye: taze veride "canlı" nokta + "hesap izleniyor";
+ * BAYAT veride (derleme STALE_DATA_DAYS'ten eski) canlılık iddiası yok — amber
+ * durağan nokta + "X tarihli görüntü" (başlıktaki kampanya bayatlık çipiyle aynı dil).
+ */
+function PulseMeta({ accountCount, generatedAt, freshness }) {
+  const stale = Boolean(generatedAt) && freshness.isStale
+  return (
+    <span
+      className="pulse__meta mono"
+      data-tone={stale ? 'stale' : undefined}
+      title={stale ? `Sosyal veri ${freshness.ageDays} gün önce derlendi` : undefined}
+    >
+      <span className="pulse__meta-dot" aria-hidden="true">
+        {stale ? '○' : '●'}
+      </span>{' '}
+      {stale ? `${accountCount} hesap` : `${accountCount} hesap izleniyor`}
+      {generatedAt && (
+        <>
+          {' · '}
+          <time dateTime={generatedAt}>{formatDate(generatedAt)}</time>
+          {stale ? ' tarihli görüntü' : ' itibarıyla'}
+        </>
+      )}
+    </span>
+  )
+}
 
 /**
  * Sosyal Nabız — firmalar-arası, önem-sıralı Instagram akışı + üstte AI piyasa
@@ -33,6 +59,11 @@ const FEED_COLLAPSED = 8
  */
 export default function SosyalNabiz({ accounts = [], meta }) {
   const [ref, inView] = useInView()
+  // Pencere ZİYARET anına değil verinin DERLEME anına sabitlenir: gönderiler
+  // build'de çekilir; ziyaret anına göre kayan 45 günlük pencere birkaç hafta
+  // sonra bölümü tamamen boşaltıyordu. Derleme anı yoksa mount anı kullanılır.
+  const [mountMs] = useState(() => Date.now())
+  const anchorMs = socialAnchorMs(meta?.generatedAt, mountMs)
   const [onlyCampaign, setOnlyCampaign] = useState(false)
   const [tone, setTone] = useState('all')
   const [theme, setTheme] = useState('all')
@@ -42,8 +73,8 @@ export default function SosyalNabiz({ accounts = [], meta }) {
   // SADECE son WINDOW_DAYS günün gönderileri — akış VE tüm istatistikler bu
   // pencereyi yansıtır (45 gün yalnız sosyala uygulanır).
   const allPosts = useMemo(
-    () => filterByWindow(flattenPosts(accounts, insurerMap), WINDOW_DAYS, NOW),
-    [accounts, insurerMap],
+    () => windowPosts(accounts, insurerMap, anchorMs),
+    [accounts, insurerMap, anchorMs],
   )
   // Pencerede gösterilen en eski gönderi tarihi ("xx tarihinden bu yana").
   const sinceDate = useMemo(() => {
@@ -71,8 +102,19 @@ export default function SosyalNabiz({ accounts = [], meta }) {
     }
     return top
   }, [allPosts, theme])
-  const facts = useMemo(() => synthesisFacts(allPosts, NOW), [allPosts])
-  const sentence = useMemo(() => synthesisSentence(facts), [facts])
+  const facts = useMemo(() => synthesisFacts(allPosts, anchorMs), [allPosts, anchorMs])
+  // Sosyal verinin kendi tazeliği (kampanya verisinden bağımsız derlenir).
+  const generatedAt = meta?.generatedAt ?? null
+  const freshness = useMemo(
+    () => freshnessOf(generatedAt, new Date(mountMs)),
+    [generatedAt, mountMs],
+  )
+  const isStale = Boolean(generatedAt) && freshness.isStale
+  const staleAsOf = isStale ? formatDate(generatedAt) : null
+  const sentence = useMemo(
+    () => synthesisSentence(facts, { asOf: staleAsOf }),
+    [facts, staleAsOf],
+  )
   const visible = useMemo(
     () => filterPosts(ranked, { onlyCampaign, tone, theme }),
     [ranked, onlyCampaign, tone, theme],
@@ -103,15 +145,26 @@ export default function SosyalNabiz({ accounts = [], meta }) {
       <div className="container pulse__inner">
         <div className="pulse__kickrow">
           <h2 id="pulse-kicker" className="pulse__kicker label">
-            Canlı Sinyal Akışı · Instagram Nabzı
+            Sosyal Sinyal Akışı · Instagram Nabzı
           </h2>
-          <span className="pulse__meta mono">
-            <span className="pulse__meta-dot" aria-hidden="true">●</span> {accountCount} hesap izleniyor
-          </span>
+          <PulseMeta
+            accountCount={accountCount}
+            generatedAt={generatedAt}
+            freshness={freshness}
+          />
         </div>
-        <p className="visually-hidden">
-          {accountCount} firmanın son aktivitesi, {facts.campaignCount} kampanya gönderisi taranıyor.
-        </p>
+        {isStale ? (
+          <p className="pulse__stale-note mono">
+            <strong>{freshness.ageDays} gün önce derlenen görüntü:</strong> gönderiler ve
+            sayılar {staleAsOf} itibarıyladır; gönderilerde duyurulan
+            kampanyaların süresi dolmuş olabilir.
+          </p>
+        ) : (
+          <p className="visually-hidden">
+            {accountCount} firmanın son aktivitesi, {facts.campaignCount} kampanya gönderisi
+            taranıyor.
+          </p>
+        )}
 
         <PulseBrief
           facts={facts}
@@ -119,7 +172,9 @@ export default function SosyalNabiz({ accounts = [], meta }) {
           totalUnique={totalUnique}
           sentence={sentence}
           sinceDate={sinceDate}
+          untilDate={generatedAt ? formatDate(generatedAt) : null}
           windowDays={WINDOW_DAYS}
+          isStale={isStale}
         />
 
         <PulseFilters

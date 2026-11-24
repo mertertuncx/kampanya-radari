@@ -1,0 +1,211 @@
+/* ============================================================
+   Toolbar — kompakt düzen (Toolbar.css'ten SONRA yüklenir; aynı özgüllükte
+   kuralları bilerek ezer). Toolbar.jsx her ikisini de içe aktarır.
+   ============================================================ */
+/* ── Kompakt düzen: <1024px ya da kısa ekran (yatay telefon, ≤520px) ──
+   Tam araç çubuğu (arama + 4 çip + 2 select + sayı + PDF) 601–1023px'te 3–4
+   satıra sarılıp yapışık kalıyor, yatay telefonda ekranın %46–76'sını örtüyordu.
+   Kompakt: satır 1 = arama + Filtrele (+ sayı + PDF, sığarsa); kategori/şirket/
+   tür açılır panelde. Panel kapsayıcı-sorgu kökü (çip ızgarası panel genişliğine
+   göre kurulur, görüntü alanına değil). */
+@media (max-width: 1023px), (max-height: 520px) {
+  .toolbar {
+    padding-block: 0.45rem;
+  }
+  .toolbar__inner {
+    gap: 0.4rem 0.75rem;
+  }
+  .toolbar__search {
+    flex: 1 1 9rem;
+    min-width: 9rem;
+  }
+  .toolbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.85rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-dim);
+    /* Pill arka plan + kenar → metin değil, dokunulabilir kontrol gibi okunur. */
+    background: var(--surface-2);
+    border: 1px solid var(--accent-wash);
+    border-radius: 999px;
+  }
+  .toolbar__toggle[aria-expanded='true'] {
+    color: var(--teal);
+  }
+  .toolbar__toggle-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex: none;
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .toolbar__toggle[aria-expanded='true'] .toolbar__toggle-icon {
+    stroke: var(--teal);
+  }
+  .toolbar__toggle-caret {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--dur-fast) var(--ease);
+  }
+  .toolbar__toggle[aria-expanded='true'] .toolbar__toggle-caret {
+    transform: rotate(180deg);
+  }
+  .toolbar__toggle-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.3em;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--bg-deep);
+    background: var(--teal);
+    border-radius: 999px;
+  }
+
+  /* Panel: kendi satırı, içerik genişliği çubuğu ASLA taşırmaz (min-width:0 +
+     inline-size kapsama → min-content katkısı 0). */
+  .toolbar__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    order: 10;
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-top: 0.2rem;
+    container: toolbar-panel / inline-size;
+  }
+  .toolbar__panel[data-open='false'] {
+    display: none;
+  }
+
+  /* Çipler: sarmalayıcı (Ripple span) GERÇEK esnek öğedir — çipe verilen flex
+     kuralları onu etkilemiyordu. 3 çip tek satıra sığar; 4 çipte dar panelde
+     2×2 eşit ızgara, geniş panelde 4 eşit sütun. */
+  .seg {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+  }
+  .seg > .ripple {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .seg:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seg__chip {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+  .seg__chip-label {
+    letter-spacing: 0.08em;
+  }
+
+  .toolbar__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    width: 100%;
+  }
+  .toolbar__field {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+  .toolbar__field-label {
+    flex: 0 0 3.75rem; /* "ŞİRKET" / "TÜR" altına hizalı select'ler */
+  }
+  .toolbar__select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .toolbar__tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toolbar__token-item {
+    display: contents;
+  }
+  .toolbar__token {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-height: 2.5rem;
+    padding: 0.2rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--track-label-sm);
+    text-transform: uppercase;
+    color: var(--teal);
+    background: var(--teal-wash);
+    border: 1px solid color-mix(in oklch, var(--teal) 30%, transparent);
+    border-radius: 999px;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease);
+  }
+  .toolbar__token:hover {
+    border-color: var(--teal);
+    color: var(--teal-bright);
+  }
+  .toolbar__token-x {
+    font-size: 1.1em;
+    line-height: 1;
+  }
+}
+
+@container toolbar-panel (min-width: 28rem) {
+  .seg:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── Dar ekran (telefon dikey): satır 1 = arama + Filtrele, satır 2 = sayı …
+   PDF (+ kapalı panelde aktif token'lar). PDF'i sağa iten, sarmalayıcıdaki
+   (Magnetic/Ripple span) margin değil SAYININ sağ boşluğudur. */
+@media (max-width: 600px) {
+  /* Arama, Filtrele'nin (rozetli hâli dahil) yanındaki tüm yeri alır → sayı
+     satır 1'e SIĞAMAZ, her genişlikte satır 2'yi başlatır (412–600px'te sayı
+     satır 1'de kalıp PDF tek başına sola düşüyordu). */
+  .toolbar__search {
+    flex: 1 1 calc(100% - 12rem);
+    min-width: 7.5rem;
+  }
+  .toolbar__count {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .toolbar__export {
+    min-height: 2.25rem;
+  }
+  .toolbar__tokens {
+    order: 11;
+    flex: 1 1 100%;
+  }
+}

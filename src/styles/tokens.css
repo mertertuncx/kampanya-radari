@@ -39,6 +39,11 @@
   --hairline: var(--line);
   --hairline-bright: var(--line-bright);
 
+  /* Cam yüzeyler — panel tonu, yarı saydam (backdrop-filter ile kullanılır) */
+  --glass-soft: oklch(14% 0.017 287 / 0.5);
+  --glass: oklch(14% 0.017 287 / 0.66);
+  --glass-strong: oklch(14% 0.017 287 / 0.72);
+
   /* ===== Metin — obsidyen üstünde AA ===== */
   --text: oklch(96% 0.004 285); /* ana metin */
   --text-dim: oklch(77% 0.008 286); /* ikincil metin */
@@ -117,7 +122,8 @@
     -apple-system, sans-serif;
   --font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI',
     sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
+    'Cascadia Mono', monospace;
 
   /* Ölçek — şiddetli kontrast: tek dev başlık, gerisi kompakt */
   --text-xs: 0.75rem;
@@ -144,6 +150,16 @@
   --radius-xl: 24px;
   --container: 1280px;
   --header-h: 60px;
+  /* Yapışkan krom — App ResizeObserver ile html'e CANLI değerleri yazar
+     (app/page-scroll.js); bunlar yalnız JS öncesi varsayılanlar. */
+  --sticky-header-h: var(--header-h);
+  --sticky-toolbar-h: 0px;
+  --sticky-h: var(--header-h); /* başlık + araç çubuğu (bilgi amaçlı toplam) */
+  --sticky-gap: 16px; /* kromun altında nefes — motion/sticky-chrome.js FOCUS_GAP_PX ile eşleşir */
+  /* Görünümün altına sabitlenen katmanın (PDF yükleme uyarısı) ölçülen örtüsü —
+     MotionProvider html'e CANLI yazar (bu yalnız varsayılan); belge sonu payı
+     report/print-pending.css'te bundan + --sticky-gap'ten hesaplanır. */
+  --bottom-overlay-h: 0px;
   --space-section: clamp(3.5rem, 2rem + 6vw, 8.5rem);
 
   /* ===== Hareket ===== */

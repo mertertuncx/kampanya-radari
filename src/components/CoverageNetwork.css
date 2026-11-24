@@ -38,6 +38,13 @@
 .coverage__lede-on {
   color: var(--teal-bright);
 }
+/* Tarama künyesi — "sürekli" iddiası yok; son tarama tarihi + kapsam ayrımı */
+.coverage__meta {
+  margin-top: 0.45rem;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
 
 /* ===== Düğüm ızgarası ===== */
 .coverage__grid {
@@ -63,7 +70,7 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  background: oklch(14% 0.017 287 / 0.62);
+  background: var(--glass);
   backdrop-filter: blur(8px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -79,6 +86,12 @@
   background: oklch(11% 0.015 285 / 0.5);
   border-color: color-mix(in oklch, var(--hairline), transparent 35%);
   opacity: 0.72; /* izlemedekiler net biçimde geri çekilsin (aktif/inaktif kontrastı) */
+}
+/* Opaklık metne de iner: 11px text-faint "İZLEMEDE" etiketi 0.72'de 3.56:1'e
+   düşüyordu (AA 4.5 altı; tutulan reveal karesi opaklığı 1'de çaktığı için önceden
+   hiç görülmemişti). Taban ton text-dim → bileşik ~5.3:1; geri çekilme korunur. */
+.node:not([data-active]) .node__idle {
+  color: var(--text-dim);
 }
 /* Aktif düğümün sol kenarında aurora sinyal şeridi */
 .node[data-active]::before {
@@ -111,7 +124,7 @@
 .node[data-active] .node__mono {
   color: var(--teal-bright);
   background: var(--teal-wash);
-  box-shadow: inset 0 0 0 1px oklch(80% 0.15 188 / 0.42), var(--glow-teal);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--teal), transparent 58%), var(--glow-teal);
 }
 
 /* Gövde — ad + durum */
@@ -156,6 +169,10 @@
   color: var(--text-faint);
 }
 
+.node__idle-short {
+  display: none;
+}
+
 /* Durum noktası */
 .node__dot {
   width: 7px;
@@ -168,7 +185,12 @@
 .node__dot[data-active] {
   background: var(--teal);
   box-shadow: 0 0 8px 0 var(--teal);
-  animation: node-pulse 2.6s var(--ease) infinite;
+}
+/* Bölüm görünür olunca İKİ kısa nabız, sonra durağan yanar. Sonsuz döngü ekran
+   dışındayken bile her karede çalışıyordu (boşta CPU) ve 5 sn'yi aşan
+   durdurulamaz hareket WCAG 2.2.2'yi ihlal eder → 2 × 2,2 sn, tam opaklıkta biter. */
+.coverage[data-reveal='true'] .node__dot[data-active] {
+  animation: node-pulse 2.2s var(--ease) 0.4s 2;
 }
 
 /* Etkileşim — yalnız aktif (button) düğümler */
@@ -182,7 +204,7 @@ button.node:hover {
   box-shadow: var(--shadow-2);
 }
 button.node:hover .node__mono {
-  box-shadow: inset 0 0 0 1px oklch(80% 0.15 188 / 0.6), var(--glow-teal);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--teal), transparent 40%), var(--glow-teal);
 }
 button.node:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -205,18 +227,18 @@ button.node:active {
 }
 .coverage[data-reveal='true'] .node {
   /* Destek bölümü: tek gecikme, hepsi birlikte belirir (stagger yalnız ana
-     kampanya ızgarasına ayrılır — kümülatif scroll-stagger gürültüsünü önler). */
-  animation: node-rise var(--dur) var(--ease-out-expo) both;
+     kampanya ızgarasına ayrılır — kümülatif scroll-stagger gürültüsünü önler).
+     Fill `backwards` + YALNIZ `from` karesi: animasyon düğümün KENDİ stiline
+     (izlemedeki 0.72 opaklık, hover translateY) iner ve biter. `both` + `to
+     {opacity:1; transform:none}` son kareyi sonsuza dek tutuyordu → izlemedekiler
+     hiç sönmüyor, hover kalkışı ölüyordu. RM: süre ~0 → anında gerçek stil. */
+  animation: node-rise var(--dur) var(--ease-out-expo) backwards;
   animation-delay: 60ms;
 }
 @keyframes node-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 @keyframes node-pulse {
@@ -261,5 +283,11 @@ button.node:active {
      rengi zaten aktif/izlemede ayrımını taşıyor. */
   .node__dot {
     display: none;
+  }
+  .node__idle-long {
+    display: none;
+  }
+  .node__idle-short {
+    display: inline;
   }
 }

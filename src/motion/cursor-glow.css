@@ -1,22 +1,26 @@
 /* İmleç-takipli aurora ışığı — obsidyen üzerinde okunan yumuşak radyal parıltı.
-   Tüm konum güncellemesi CSS değişkenleri (--cursor-x/--cursor-y) üzerinden;
-   JS yalnız değişkenleri yazar (setState/layout yok → compositor-dostu). */
+   SABİT boyutlu katman, degradesi statik; JS yalnız transform yazar →
+   compositor-only (her harekette tam-ekran yeniden rasterleme/karışım YOK).
+   z-index -1: #root yığın bağlamı içinde → body zemininin (::before/::after)
+   ÜSTÜNDE, tüm içeriğin (kartlar, metin) ALTINDA; içerik rengini açmaz. */
 .cursor-glow {
-  --cursor-x: 50vw;
-  --cursor-y: 50vh;
+  --glow-r: 460px;
 
   position: fixed;
-  inset: 0;
-  z-index: 1; /* zeminin üstünde, içeriğin altında; tıklama engellemez */
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: calc(var(--glow-r) * 2);
+  height: calc(var(--glow-r) * 2);
   pointer-events: none;
   /* İlk harekete kadar görünmez — ekrana yapışık parıltı flaşı olmasın */
   opacity: 0;
   transition: opacity var(--dur-slow, 680ms) var(--ease, ease-out);
+  transform: translate3d(calc(50vw - var(--glow-r)), calc(50vh - var(--glow-r)), 0);
+  will-change: transform;
   /* Obsidyende iyi okuyan katman — aurora aksanını aydınlatır, yıkamaz */
-  mix-blend-mode: screen;
-
   background: radial-gradient(
-    460px circle at var(--cursor-x) var(--cursor-y),
+    circle closest-side,
     var(--accent-wash, oklch(80% 0.15 295 / 0.12)),
     oklch(86% 0.11 205 / 0.06) 42%,
     transparent 70%

@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { usePrefersReducedMotion, startsVisible } from './usePrefersReducedMotion.js'
+
+const REVEAL_MARGIN = '0px 0px -10% 0px'
 
 /** Tek rastgele rakam (0-9) — kilitlenmemiş haneler bununla titrer. */
 function randomDigit() {
@@ -27,9 +30,15 @@ function scrambleString(digits, progress) {
 /**
  * Gerçek bir tam sayıyı, eleman görünür alana girince hızlı rakam-karıştırma ile
  * gösterip soldan sağa gerçek rakamlara KİLİTLER ve tam hedefte oturur (dürüst
- * reveal; ara değerler yalnız sunum, hiçbir şey uydurulmaz). reduced-motion (CANLI
- * izlenir) / IO yok / SSR / hedef=0 → anında hedef. useCountUp ile aynı sözleşme
- * (ref + gösterilen string).
+ * reveal; ara değerler yalnız sunum, hiçbir şey uydurulmaz). Reveal'dan SONRA
+ * hedef değişirse yeni hedefe yeniden kilitlenir. reduced-motion (CANLI izlenir)
+ * / IO yok / SSR / hedef=0 → anında hedef (rastgele hane ASLA görünmez).
+ * Yazdırmadan önce (beforeprint) hiç görünmemiş sayaç gerçek değere oturur.
+ * Reveal ÖNCESİ: DOM'da GERÇEK rakamlar durur ama eleman görünmez tutulur
+ * (visibility, aynı genişlik → CLS yok). Eskiden "makul görünen" uydurma bir
+ * sayı (12 yerine "22") gösteriliyordu; görünüm altı şeritte bekleyen okur ve
+ * sayfa-içi arama yanlış değeri görüyordu. Erişilebilir ad (aria-label /
+ * görünmez gerçek değer) çağıranın işidir. useCountUp ile aynı sözleşme.
  * @param {number} target
  * @param {{durationMs?: number}} [opts]
  * @returns {[import('react').RefObject<HTMLElement>, string]}
@@ -38,47 +47,72 @@ export function useScramble(target, { durationMs = 1150 } = {}) {
   const ref = useRef(null)
   const reduced = usePrefersReducedMotion()
   const targetStr = String(target)
-  const [shown, setShown] = useState(() =>
-    startsVisible() || target === 0 ? targetStr : scrambleString(targetStr, 0),
-  )
+  const instant = reduced || startsVisible() || target === 0
+  const [revealed, setRevealed] = useState(startsVisible)
+  const [frame, setFrame] = useState(null) // ara kare; null = gerçek değer
+  const printSettled = useRef(false)
+  const pending = !instant && !revealed
+
+  // Boyamadan ÖNCE gizle/göster: reveal'a dek yer tutar, değer okunmaz.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    el.style.visibility = pending ? 'hidden' : ''
+    return () => {
+      el.style.visibility = ''
+    }
+  }, [pending])
 
   useEffect(() => {
-    // reduced-motion / IO yok / hedef 0: animasyon kurulmaz (dönüşte türetilir).
-    if (reduced || startsVisible() || target === 0) return
+    if (instant) return undefined
     const el = ref.current
-    if (!el) return
-
-    const digits = String(target)
+    if (!el) return undefined
     let raf = 0
-    let t0 = 0
-    const tick = (now) => {
-      if (!t0) t0 = now
-      const progress = Math.min(1, (now - t0) / durationMs)
-      if (progress >= 1) {
-        // Dürüst son durum: tam gerçek string.
-        setShown((prev) => (prev === digits ? prev : digits))
-        return
+    let io = null
+    // Yazdırma anlık görüntüsü React'in sonraki karesini beklemez → senkron oturt.
+    const onPrint = () => {
+      if (io) io.disconnect()
+      cancelAnimationFrame(raf)
+      if (!revealed) printSettled.current = true // reveal tetiklenince yeniden karıştırma
+      flushSync(() => {
+        setRevealed(true)
+        setFrame(null)
+      })
+    }
+    window.addEventListener('beforeprint', onPrint)
+    if (!revealed) {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return
+          io.disconnect()
+          setRevealed(true) // effect yeniden koşar → karıştırma başlar
+        },
+        { rootMargin: REVEAL_MARGIN },
+      )
+      io.observe(el)
+    } else if (printSettled.current) {
+      printSettled.current = false
+    } else {
+      let t0 = 0
+      const tick = (now) => {
+        if (!t0) t0 = now
+        const progress = Math.min(1, (now - t0) / durationMs)
+        if (progress >= 1) {
+          setFrame(null) // dürüst son durum: tam gerçek string
+          return
+        }
+        setFrame(scrambleString(targetStr, progress))
+        raf = requestAnimationFrame(tick)
       }
-      setShown(scrambleString(digits, progress))
       raf = requestAnimationFrame(tick)
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          observer.disconnect()
-          raf = requestAnimationFrame(tick)
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px' },
-    )
-    observer.observe(el)
     return () => {
-      observer.disconnect()
-      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('beforeprint', onPrint)
+      if (io) io.disconnect()
+      cancelAnimationFrame(raf)
     }
-  }, [target, durationMs, reduced])
+  }, [targetStr, durationMs, instant, revealed])
 
-  // RM açıkken her zaman gerçek hedef gösterilir (ara değer sunulmaz).
-  return [ref, reduced ? targetStr : shown]
+  if (instant || !revealed) return [ref, targetStr]
+  return [ref, frame ?? targetStr]
 }

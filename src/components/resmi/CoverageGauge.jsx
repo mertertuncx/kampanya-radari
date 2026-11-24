@@ -1,4 +1,5 @@
 import { useInView } from '../../hooks/useInView.js'
+import { withPossessiveAccusative } from '../../lib/tr-suffix.js'
 
 /**
  * Kapsam göstergesi — "resmî N şirketten M'sini izliyoruz" yarım-halka gauge.
@@ -52,7 +53,8 @@ export default function CoverageGauge({ coverage }) {
       </div>
       <p className="cov-gauge__caption">
         Resmî <strong className="tabular">{officialCount}</strong> emeklilik şirketinden{' '}
-        <strong className="tabular">{matchedCount}</strong>'ini izliyoruz.
+        <strong className="tabular">{withPossessiveAccusative(matchedCount)}</strong>{' '}
+        izliyoruz.
       </p>
     </div>
   )

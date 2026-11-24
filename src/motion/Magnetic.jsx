@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js'
 import { isCoarsePointerNow } from '../lib/pointer.js'
+import { magneticOffset } from './magnetic-math.js'
+
+/** Öğenin şu an hesaplanmış translate'i (CSS geçişi sürerken ara değer dahil). */
+function currentTranslate(el) {
+  const { transform } = getComputedStyle(el)
+  if (!transform || transform === 'none') return { x: 0, y: 0 }
+  const m = new DOMMatrixReadOnly(transform)
+  return { x: m.m41, y: m.m42 }
+}
 
 /**
  * Tek çocuğunu imlece doğru "mıknatıs gibi" çeken sarmalayıcı. Hover'da
@@ -8,8 +17,10 @@ import { isCoarsePointerNow } from '../lib/pointer.js'
  * pointerleave'de kısa CSS transition ile 0,0'a yumuşak döner.
  *
  * GATING: reduced-motion VEYA kaba (dokunmatik) işaretçide hiçbir şey yapmaz —
- * çocuk değişmeden render edilir. onClick/odak/klavye'ye karışmaz (yalnız
- * transform sürer, pointer-events'e dokunmaz). Unmount'ta dinleyiciler temizlenir.
+ * sarmalayıcı KALIR, yalnız efekt bağlanmaz. (Eskiden RM'de sarmalayıcı
+ * kalkıyordu → RM aç/kapa çocuğu yeniden mount edip odağı düşürüyordu.)
+ * onClick/odak/klavye'ye karışmaz (yalnız transform sürer, pointer-events'e
+ * dokunmaz). Unmount'ta dinleyiciler + inline stiller temizlenir.
  *
  * @param {{ strength?: number, children: import('react').ReactNode }} props
  */
@@ -32,12 +43,15 @@ export default function Magnetic({ strength = 0.4, children }) {
     const onPointerMove = (e) => {
       if (frame) cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const rect = el.getBoundingClientRect()
-        const offsetX = e.clientX - (rect.left + rect.width / 2)
-        const offsetY = e.clientY - (rect.top + rect.height / 2)
+        const pull = magneticOffset(
+          { x: e.clientX, y: e.clientY },
+          el.getBoundingClientRect(),
+          currentTranslate(el),
+          strength,
+        )
         // Takip anında (transition yok) — keskin his.
         el.style.transition = 'none'
-        apply(offsetX * strength, offsetY * strength)
+        apply(pull.x, pull.y)
       })
     }
 
@@ -63,13 +77,8 @@ export default function Magnetic({ strength = 0.4, children }) {
     }
   }, [reduced, strength])
 
-  // RM'de saf geçiş: sarmalayıcı yok, çocuk doğrudan render edilir.
-  // (Kaba işaretçi sarmalayıcıyı bozmaz — yalnız effect hiç dinleyici bağlamaz,
-  //  böylece transform asla sürülmez; layout ek bir span'la stabil kalır.)
-  if (reduced) {
-    return children
-  }
-
+  // Sarmalayıcı HER ZAMAN aynı (RM/kaba işaretçide effect dinleyici bağlamaz →
+  // transform asla sürülmez); ağaç kararlı → RM değişimi odağı düşürmez.
   return (
     <span ref={ref} className="magnetic" style={{ display: 'inline-flex' }}>
       {children}

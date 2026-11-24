@@ -1,4 +1,5 @@
 import { useCountUp } from '../../hooks/useCountUp.js'
+import { formatDate } from '../../lib/campaigns.js'
 import {
   formatCountTR,
   formatTRYCompact,
@@ -9,17 +10,26 @@ import {
  * Tek sektör künyesi — sayısalsa görünür alanda 0→değer sayar (tabular, CLS yok;
  * reduced-motion'da anında). `format`, ham sayıyı (count-up sırasında ara değeri)
  * okunur metne çevirir. Yüzde gibi ondalıklı/sayılamayan değerler statik gösterilir.
+ * Sayaç kopyası aria-hidden; GERÇEK değer görünmez metin olarak hep DOM'dadır
+ * (Masthead/OverviewSummary ile aynı sözleşme — ekran okuyucu, sayfa içi arama
+ * ve kopyala "0" ya da ara değer görmez).
  */
 function SectorStat({ value, format, label, sub, tone = 'default', countable = true }) {
   const isNum = typeof value === 'number' && Number.isFinite(value)
   const animate = countable && isNum
   const [ref, shown] = useCountUp(animate ? Math.round(value) : 0, { durationMs: 900 })
-  const display = isNum ? format(animate ? shown : value) : '—'
   return (
     <div className="sector-stat" data-tone={tone}>
-      <span className="sector-stat__value tabular" ref={animate ? ref : undefined}>
-        {display}
-      </span>
+      {animate ? (
+        <span className="sector-stat__value tabular">
+          <span ref={ref} aria-hidden="true">
+            {format(shown)}
+          </span>
+          <span className="visually-hidden">{format(value)}</span>
+        </span>
+      ) : (
+        <span className="sector-stat__value tabular">{isNum ? format(value) : '—'}</span>
+      )}
       <span className="sector-stat__label label">{label}</span>
       {sub && <span className="sector-stat__sub mono">{sub}</span>}
     </div>
@@ -65,7 +75,11 @@ export default function SectorReadouts({ sector }) {
 
   return (
     <div className="sector-readouts">
-      {asOf && <p className="sector-readouts__asof mono">EGM · {asOf} itibarıyla</p>}
+      {asOf && (
+        <p className="sector-readouts__asof mono">
+          EGM · <time dateTime={asOf}>{formatDate(asOf)}</time> itibarıyla
+        </p>
+      )}
       <div className="sector-readouts__grid">
         {stats.map((s) => (
           <SectorStat

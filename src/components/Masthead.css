@@ -11,7 +11,9 @@
   min-height: 100svh;
   display: flex;
   align-items: center;
-  padding-block: clamp(5rem, 4rem + 6vw, 9rem) clamp(3rem, 2rem + 3vw, 5rem);
+  /* Alt dolgu "kaydır" ipucunu (≈ etiket + 44px çizgi + alt boşluk) taşır →
+     içerik uzunken ipucu KPI şeridinin üstüne binmez. */
+  padding-block: clamp(5rem, 4rem + 6vw, 9rem) clamp(6.5rem, 5.5rem + 2vw, 8rem);
 }
 
 /* — Aurora alanı: lokalize irize hâle (gövde ambient'inden daha yoğun).
@@ -25,12 +27,12 @@
   background:
     radial-gradient(
       60% 55% at 22% 18%,
-      oklch(80% 0.15 295 / 0.42) 0%,
+      color-mix(in oklch, var(--accent) 42%, transparent) 0%,
       transparent 60%
     ),
     radial-gradient(
       55% 50% at 82% 8%,
-      oklch(86% 0.11 205 / 0.32) 0%,
+      color-mix(in oklch, var(--accent-2) 32%, transparent) 0%,
       transparent 58%
     ),
     radial-gradient(
@@ -63,18 +65,28 @@
   align-items: center;
   gap: 0.9rem;
 }
+/* Satır içi akış (inline-flex DEĞİL): flex'te her metin parçası ayrı öğe olup
+   dar ekranda kendi içinde kırılıyor, yan yana iki satırlık sütunlar oluşuyordu.
+   Segmentler bölünmez; sığmazsa satır ayırıcıdan (·) sonra kırılır, ortalı. */
 .masthead__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55em;
+  display: inline-block;
+  max-inline-size: 100%;
   padding: 0.4em 0.9em;
-  border-radius: 99px;
+  border-radius: 1.4em;
+  text-align: center;
+  line-height: 1.6;
   border: 1px solid var(--hairline);
   background: oklch(100% 0 0 / 0.03);
   backdrop-filter: blur(8px);
   color: var(--text-dim);
 }
+.masthead__status-seg {
+  white-space: nowrap;
+}
 .masthead__status-dot {
+  display: inline-block;
+  margin-inline-end: 0.55em;
+  vertical-align: 0.05em;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -98,6 +110,7 @@
 }
 .masthead__status-sep {
   color: var(--text-faint);
+  margin-inline: 0.15em;
 }
 
 .masthead__title {
@@ -133,7 +146,7 @@
   z-index: -1;
   background: radial-gradient(
     circle,
-    oklch(80% 0.15 295 / 0.3) 0%,
+    color-mix(in oklch, var(--accent) 30%, transparent) 0%,
     transparent 68%
   );
   pointer-events: none;
@@ -187,7 +200,7 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: clamp(0.9rem, 0.7rem + 0.6vw, 1.3rem);
-  background: oklch(14% 0.017 287 / 0.72);
+  background: var(--glass-strong);
   backdrop-filter: blur(10px);
   text-align: left;
   min-width: 0;
@@ -313,7 +326,10 @@
   height: 44px;
   border-radius: 2px;
   background: linear-gradient(var(--accent), transparent);
-  animation: cue-fall 2s var(--ease-out-expo) infinite;
+  /* SONLU: 1,5 tur (~3 sn) sonra en parlak (50%) karede durur — sonsuz döngü
+     sayfayı boşta bile her karede çalıştırıyordu (ana iş parçacığı hiç
+     uyumuyordu) ve 5 sn'den uzun durdurulamaz hareket WCAG 2.2.2'yi ihlal eder. */
+  animation: cue-fall 2s var(--ease-out-expo) 0.6s 1.5 both;
 }
 @keyframes cue-fall {
   0%,
@@ -324,6 +340,109 @@
   50% {
     opacity: 1;
     transform: translateY(0) scaleY(1);
+  }
+}
+
+/* ============================================================
+   Sinematik açılış + kaydırmaya bağlı çıkış — KÜTÜPHANESİZ (eskiden gsap +
+   ScrollTrigger; ~45 KB gz eager JS + kalıcı rAF döngüsü). Yalnız JS hareket
+   AÇIK dediğinde (Masthead.jsx: data-intro / data-exit; OS reduced-motion ya
+   da sayfa-içi data-motion="off" iken öznitelik hiç yok) VE OS izin verirken.
+   ============================================================ */
+.masthead {
+  /* power3.out — eski gsap açılış eğrisi (ScrollCinema ile aynı) */
+  --mh-ease-intro: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* — Açılış: künye → başlık → sayaç → readout şeridi, bindirmeli (eski gsap
+     zaman çizelgesiyle aynı süre/gecikme). fill backwards: gecikmede başlangıç
+     karesi, bitince etki tamamen kalkar (doğal stil). — */
+  .masthead[data-intro='on']
+    :is(.masthead__status, .masthead__title, .masthead__pulse, .masthead__readouts) {
+    animation: mh-intro var(--mh-intro-dur) var(--mh-ease-intro) var(--mh-intro-delay)
+      backwards;
+  }
+  .masthead[data-intro='on'] .masthead__status {
+    --mh-intro-dur: 500ms;
+    --mh-intro-delay: 0ms;
+    --mh-intro-y: 12px;
+  }
+  .masthead[data-intro='on'] .masthead__title {
+    --mh-intro-dur: 750ms;
+    --mh-intro-delay: 250ms;
+    --mh-intro-y: 26px;
+  }
+  .masthead[data-intro='on'] .masthead__pulse {
+    --mh-intro-dur: 700ms;
+    --mh-intro-delay: 600ms;
+    --mh-intro-scale: 0.9;
+  }
+  .masthead[data-intro='on'] .masthead__readouts {
+    --mh-intro-dur: 600ms;
+    --mh-intro-delay: 900ms;
+    --mh-intro-y: 22px;
+  }
+
+  /* — Çıkış (scrub): hero'dan kaydırınca içerik yükselip soluklaşır, aurora
+     ters parallax + hafif büyür. Aralık eski ScrollTrigger'ınki: bölümün üstü
+     görünüm üstünde (0) → altı görünüm üstünde (1). Ortak ayarlar: — */
+  .masthead[data-exit] :is(.masthead__inner, .masthead__aurora) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+
+  /* Birincil yol: saf CSS scroll-driven animation (compositor; JS/rAF yok).
+     animation-name YALNIZ koşul sağlanınca atanır → zaman çizelgesiz bir
+     tarayıcıda animasyon süresiz kalıp son kareye (soluk hero) atlayamaz. */
+  @supports (animation-timeline: view()) {
+    .masthead[data-exit='timeline'] {
+      view-timeline: --mh-exit block;
+      view-timeline-inset: 0px; /* scroll-padding'i yok say ('top top' birebir) */
+    }
+    .masthead[data-exit='timeline'] :is(.masthead__inner, .masthead__aurora) {
+      animation-timeline: --mh-exit;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+    .masthead[data-exit='timeline'] .masthead__inner {
+      animation-name: mh-exit-inner;
+    }
+    .masthead[data-exit='timeline'] .masthead__aurora {
+      animation-name: mh-exit-aurora;
+    }
+  }
+
+  /* Geri düşüş (Firefox/eski Safari): aynı keyframe'ler duraklatılmış, negatif
+     gecikmeyle ilerletilir; --mh-exit (0..1) motion/scroll-exit.js'ten, yalnız
+     hero görünürken ve olay başına tek rAF ile yazılır. */
+  .masthead[data-exit='js'] :is(.masthead__inner, .masthead__aurora) {
+    animation-duration: 1s;
+    animation-play-state: paused;
+    animation-delay: calc(var(--mh-exit, 0) * -1s);
+  }
+  .masthead[data-exit='js'] .masthead__inner {
+    animation-name: mh-exit-inner;
+  }
+  .masthead[data-exit='js'] .masthead__aurora {
+    animation-name: mh-exit-aurora;
+  }
+}
+
+@keyframes mh-intro {
+  from {
+    opacity: 0;
+    transform: translateY(var(--mh-intro-y, 0)) scale(var(--mh-intro-scale, 1));
+  }
+}
+@keyframes mh-exit-inner {
+  to {
+    opacity: 0.12;
+    transform: translateY(-16%);
+  }
+}
+@keyframes mh-exit-aurora {
+  to {
+    transform: translateY(18%) scale(1.08);
   }
 }
 
