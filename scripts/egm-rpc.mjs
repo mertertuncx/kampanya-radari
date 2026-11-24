@@ -4,6 +4,8 @@
  * Token süresiz görünüyor (tek token tüm çağrılarda çalışır).
  */
 export const EGM_RPC = 'https://emakinpublic.egm.org.tr/rpc'
+// GİZLİ DEĞİL: EGM'nin kendi kamuya açık iframe'inde gömülü İSTEMCİ anahtarıdır
+// (herkese servis edilir); kullanıcıya/hesaba ait bir sır taşımaz.
 const EGM_API_KEY = 'b5db1af9-f0c2-426a-86b2-9b78d0d733cd'
 const EGM_PROCESS_VERSION = '7936746e-e96d-4ac0-afb5-79c1e18b01d3'
 const UA =

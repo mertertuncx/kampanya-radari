@@ -9,8 +9,10 @@
 
 // Marka adları başlıktan temizlenir — "Türkiye Hayat" şirket adındaki "hayat"
 // kategori sinyali sayılmasın.
+// Türkçe-farkında kelime sınırı: "garanti" → "Faiz garantisi"ndeki "garanti"yi,
+// "hdi" → başka kelimelerin içindeki harf dizisini SİLMESİN (sinyal kaybı).
 const BRANDS =
-  /hdi|fiba\s?emeklilik|anadolu hayat emeklilik|anadolu hayat|garanti bbva emeklilik|garanti|qnb sigorta|qnb|türkiye sigorta|turkiye sigorta|türkiye hayat ve emeklilik|turkiye hayat ve emeklilik|türkiye hayat|agesa|metlife|bnp\s?paribas\s?cardif|cardif|allianz/gi
+  /(?<![a-zçğıöşü0-9])(?:hdi|fiba\s?emeklilik|anadolu hayat emeklilik|anadolu hayat|garanti bbva emeklilik|garanti|qnb sigorta|qnb|türkiye sigorta|turkiye sigorta|türkiye hayat ve emeklilik|turkiye hayat ve emeklilik|türkiye hayat|agesa|metlife|bnp\s?paribas\s?cardif|cardif|allianz)(?![a-zçğıöşü0-9])/gi
 const RETAIL =
   /carrefour|beko|arç?elik|arcelik|chippin|pegasus|bol\s?puan|bolpuan|vodafone|multinet|findeks|miles.?smiles|shop.?fly|çiçek|cicek|tahta\s?app|teknosa|\bgap\b|m&s|moneybo|galatasaray|s[oö]mestr|okula|meme kanseri|kap[ıi]c[ıi]lar|eczac[ıi]ba[şs][ıi]|kasa kirala|k[uü]lt[uü]r yay[ıi]nlar/i
 // BES/hayat dışı sigorta branşları (elementer/sağlık) — kapsam dışı.

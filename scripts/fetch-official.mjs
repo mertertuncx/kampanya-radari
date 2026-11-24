@@ -8,17 +8,20 @@
  *    TRACKED_INSURERS slug'larıyla eşler (kapsam metriği için).
  * 3) Sonucu `src/data/official.generated.json` dosyasına yazar (data-as-code).
  *
- * EGM/SEDDK düz HTML döndürür (JS-render YOK) ama EGM, TLS/IPv6 nedeniyle
- * `--insecure -4` flag'leri gerektirir → curl ile çekilir (Node fetch değil).
+ * EGM/SEDDK düz HTML döndürür (JS-render YOK); EGM'nin IPv6/TLS yığını Node fetch
+ * ile takıldığından curl ile çekilir (-4). TLS DOĞRULAMALIDIR; yalnız zincir
+ * doğrulanamazsa uyarıyla doğrulamasız denenir ve sonuç önceki yayına göre
+ * makullük kapısından geçer (implausibleSectorChange).
  *
  * Bayraklar:  --force (tazelik atlamasını yok say)   --strict (sağlık kapısında exit 1)
- * Sağlık kapısı: şüpheli koşu (sektör boş VE şirket < eşik) mevcut iyi veriyi
- * ASLA ezmez; varsayılan exit 0 (prebuild kırılmaz).
+ * Sağlık kapısı: üç kaynak da (EGM sektör, SEDDK listesi, EGM şirket RPC) başarısızsa
+ * dosya yazılmaz; kısmi başarıda başarısız parça (şirket RPC'sinde RAPOR ve ALAN BAŞINA)
+ * önceki yayından taşınır — şüpheli koşu mevcut iyi veriyi ASLA ezmez; varsayılan
+ * exit 0 (prebuild kırılmaz).
  *
  * Resmî kamu verisidir; siteleri çekerken makul aralık + UA ile, ToS'a uyun.
  */
-import { writeFile } from 'node:fs/promises'
-import { existsSync, statSync } from 'node:fs'
+import { rename, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { execFile } from 'node:child_process'
@@ -30,6 +33,11 @@ import {
   parseEgmOksReport,
   parseEgmKeyValue,
   parseEgmContributions,
+  implausibleSectorChange,
+  egmCompanyPatches,
+  buildCompanyStats,
+  officialGateBlocks,
+  withPrevFallbacks,
 } from './official-parse.mjs'
 import { getEgmToken, getEgmReport, EGM_RPC } from './egm-rpc.mjs'
 import { matchCompanyToSlug } from '../src/lib/official.js'
@@ -61,11 +69,29 @@ const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
 const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
 
-/** curl ile metin çek (Node fetch'in TLS/IPv6 takıldığı resmî siteler için). */
-async function curlText(url, extraArgs = []) {
-  const args = ['-s', '-L', '--max-time', '30', '-A', UA, ...extraArgs, url]
-  const { stdout } = await execFileP('curl', args, { maxBuffer: 24 * 1024 * 1024 })
-  return stdout
+const CURL_TLS_VERIFY_FAILED = 60
+// Yalnız HTTPS; yönlendirme de HTTPS'te kalmalı; HTTP hata kodu = başarısızlık.
+const CURL_SAFE = ['-s', '-S', '--fail', '-L', '--proto', '=https', '--proto-redir', '=https']
+
+/**
+ * curl ile metin çek (Node fetch'in TLS/IPv6 takıldığı resmî siteler için).
+ * TLS DOĞRULAMALI çalışır. EGM'nin sertifika zinciri bazı ortamlarda (OpenSSL,
+ * ara sertifika eksik) doğrulanamıyorsa (curl 60) — ve yalnız `allowInsecure`
+ * verilen çağrıda — yüksek sesle uyarıp doğrulamasız tekrar dener; çağıran bu
+ * durumda makullük kontrolü uygular (`insecure: true` döner).
+ */
+async function curlText(url, { extraArgs = [], allowInsecure = false } = {}) {
+  const run = (args) =>
+    execFileP('curl', [...CURL_SAFE, '--max-time', '30', '-A', UA, ...args, ...extraArgs, url], {
+      maxBuffer: 24 * 1024 * 1024,
+    })
+  try {
+    return { text: (await run([])).stdout, insecure: false }
+  } catch (err) {
+    if (!allowInsecure || err?.code !== CURL_TLS_VERIFY_FAILED) throw err
+    console.warn(`\n   ⚠ TLS doğrulanamadı (${url}) — doğrulamasız deneniyor; değerler makullük kontrolünden geçecek`)
+    return { text: (await run(['--insecure'])).stdout, insecure: true }
+  }
 }
 
 /** Önceki yayını okur (0-düşüş kıyası / sağlık kapısı için). Yoksa null. */
@@ -79,140 +105,133 @@ function sectorHasData(s) {
   )
 }
 
+/** Bir EGM raporu → ayrıştırılmış Map; HTTP/ağ hatası BOŞ Map olur (rapor başarısız
+ *  sayılır, alanları önceki yayından taşınır — diğer raporlar etkilenmez). */
+async function safeReport(token, id, parse, label) {
+  try {
+    return parse(await getEgmReport(token, id))
+  } catch (err) {
+    console.log(`\n   ⚠ EGM ${label} raporu alınamadı: ${err?.message || err}`)
+    return new Map()
+  }
+}
+
 /**
- * EGM şirket-bazlı raporları çeker, slug'a göre toplar. Otoriter benzersiz veriler:
- * gönüllü katılımcı/emekli/devlet katkısı (BES), OKS çalışan/sertifika/fon,
- * gönüllü BES fon tutarı (EGM-01-004), katkı payı (EGM-01-005).
- * @returns {Array<object>} slug + metrikler
+ * EGM şirket-bazlı raporları çeker, RAPOR BAŞINA sağlık denetimiyle slug'a göre
+ * birleştirir (buildCompanyStats). Otoriter benzersiz veriler: gönüllü katılımcı/
+ * emekli/devlet katkısı (BES), OKS çalışan/sertifika/fon, gönüllü BES fon tutarı
+ * (EGM-01-004), katkı payı (EGM-01-005).
+ * @returns {Promise<{companyStats: Array|null, reports: object}>}
  */
-async function fetchEgmCompanies() {
+async function fetchEgmCompanies(prevStats) {
   const token = await getEgmToken()
   if (!token) throw new Error('token alınamadı')
+  const parsed = {
+    bes: await safeReport(token, EGM_BES_REPORT, parseEgmCompanyReport, 'BES (01-002)'),
+    oks: await safeReport(token, EGM_OKS_REPORT, parseEgmOksReport, 'OKS (02-002)'),
+    volFund: await safeReport(token, EGM_VOLFUND_REPORT, parseEgmKeyValue, 'gönüllü fon (01-004)'),
+    contrib: await safeReport(token, EGM_CONTRIB_REPORT, parseEgmContributions, 'katkı payı (01-005)'),
+  }
+  return buildCompanyStats(egmCompanyPatches(parsed), {
+    matchSlug: (name) => matchCompanyToSlug(name, TRACKED_INSURERS),
+    prevStats,
+    minCompanies: MIN_COMPANIES,
+  })
+}
 
-  const bes = parseEgmCompanyReport(await getEgmReport(token, EGM_BES_REPORT))
-  const oks = parseEgmOksReport(await getEgmReport(token, EGM_OKS_REPORT))
-  const volFund = parseEgmKeyValue(await getEgmReport(token, EGM_VOLFUND_REPORT))
-  const contrib = parseEgmContributions(await getEgmReport(token, EGM_CONTRIB_REPORT))
-
-  // slug'a göre topla (EGM aynı grubu iki tüzel kişi olarak listeleyebilir).
-  const bySlug = new Map()
-  const add = (slug, patch) => {
-    if (!slug) return
-    const cur = bySlug.get(slug) || {}
-    for (const [k, v] of Object.entries(patch)) {
-      if (typeof v === 'number' && Number.isFinite(v)) cur[k] = (cur[k] || 0) + v
+/** EGM ana sayfası sektör agregatları. Başarısızsa `{ sector: null, ok: false }`. */
+async function fetchSector(prevSector) {
+  process.stdout.write('→ EGM sektör istatistikleri ... ')
+  try {
+    const { text: html, insecure } = await curlText(EGM_URL, { extraArgs: ['-4'], allowInsecure: true })
+    const stats = parseEgmStats(html)
+    const implausible = insecure ? implausibleSectorChange(stats, prevSector) : null
+    if (implausible) {
+      console.log(`reddedildi — doğrulamasız TLS + makul olmayan değişim: ${implausible}`)
+      return { sector: null, ok: false }
     }
-    bySlug.set(slug, cur)
+    if (!sectorHasData(stats)) {
+      console.log('veri çıkarılamadı (yapı değişmiş olabilir)')
+      return { sector: null, ok: false }
+    }
+    console.log(`tamam (${(stats.participants / 1e6).toFixed(1)}M katılımcı · as-of ${stats.asOf})`)
+    const sector = {
+      ...stats,
+      participantsLabel: 'BES + OKS',
+      stateContribution: null, // ana sayfada ayrı verilmiyor (uydurma yok)
+      monthlyGrowthPct: null,
+      sourceUrl: EGM_URL,
+      sourceName: 'Emeklilik Gözetim Merkezi (EGM)',
+    }
+    return { sector, ok: true }
+  } catch (err) {
+    console.log(`alınamadı: ${err?.message || err}`)
+    return { sector: null, ok: false }
   }
-  for (const [name, v] of bes) {
-    add(matchCompanyToSlug(name, TRACKED_INSURERS), {
-      participants: v['01_katilimci'],
-      contracts: v['06_sozlesme'],
-      retirees: v['05_emekli'],
-      stateContribution: v['03_dk_fon'],
-    })
+}
+
+/** SEDDK resmî emeklilik şirketi listesi. Başarısızsa `{ companies: [], ok: false }`. */
+async function fetchSeddk() {
+  process.stdout.write('→ SEDDK emeklilik şirketi listesi ... ')
+  try {
+    const { text: html } = await curlText(SEDDK_URL)
+    const companies = parseSeddkCompanies(html)
+    if (companies.length < MIN_COMPANIES) {
+      console.log(`yalnız ${companies.length} şirket bulundu (eşik ${MIN_COMPANIES})`)
+      return { companies: [], ok: false }
+    }
+    const licensed = companies.map((c) => ({ name: c.name, slug: matchCompanyToSlug(c.name, TRACKED_INSURERS) }))
+    console.log(`${companies.length} şirket (${licensed.filter((c) => c.slug).length} izlenen ile eşleşti)`)
+    return { companies: licensed, ok: true }
+  } catch (err) {
+    console.log(`alınamadı: ${err?.message || err}`)
+    return { companies: [], ok: false }
   }
-  for (const [name, v] of oks) {
-    add(matchCompanyToSlug(name, TRACKED_INSURERS), {
-      oksParticipants: v.oksParticipants,
-      oksCertificates: v.oksCertificates,
-      oksEmployers: v.oksEmployers,
-      oksFund: v.oksFund,
-      oksStateFund: v.oksStateFund,
-    })
+}
+
+/** EGM şirket-bazlı (Emakin RPC). Başarısızsa `{ stats: [], ok: false, reports: null }`. */
+async function fetchCompanyStats(prevStats) {
+  process.stdout.write('→ EGM şirket-bazlı katılımcı/OKS (Emakin RPC) ... ')
+  try {
+    const { companyStats, reports } = await fetchEgmCompanies(prevStats)
+    // Rapor başarısızsa tüm alanları; sağlam raporda değer etiketi değişen alanlar.
+    const failed = Object.entries(reports)
+      .filter(([, r]) => r.failedFields.length)
+      .map(([k, r]) => (r.ok ? `${k}: ${r.failedFields.join('/')}` : k))
+    if (!companyStats) {
+      console.log(`hiçbir rapor sağlam değil (eşik ${MIN_COMPANIES} firma)`)
+      return { stats: [], ok: false, reports }
+    }
+    const partT = companyStats.reduce((s, r) => s + (r.participants || 0), 0)
+    console.log(
+      `${companyStats.length} firma · ${(partT / 1e6).toFixed(1)}M gönüllü katılımcı` +
+        (failed.length ? ` (başarısız: ${failed.join(', ')} → önceki yayından taşındı)` : ''),
+    )
+    return { stats: companyStats, ok: true, reports }
+  } catch (err) {
+    console.log(`alınamadı: ${err?.message || err}`)
+    return { stats: [], ok: false, reports: null }
   }
-  for (const [name, v] of volFund) {
-    add(matchCompanyToSlug(name, TRACKED_INSURERS), { voluntaryFund: v })
-  }
-  for (const [name, v] of contrib) {
-    add(matchCompanyToSlug(name, TRACKED_INSURERS), { contributions: v })
-  }
-  return [...bySlug.entries()].map(([slug, v]) => ({ slug, ...v }))
 }
 
 async function main() {
-  if (!FORCE && existsSync(OUT)) {
-    const ageMs = Date.now() - statSync(OUT).mtimeMs
-    if (ageMs < MAX_AGE_MS) {
-      console.log(
-        `Resmî veri taze (${Math.round(ageMs / 60000)} dk). Atlandı — yenilemek için --force.`,
-      )
-      return
-    }
+  const prev = await readPrevPayload()
+  // Tazelik: dosya mtime'ı değil (git checkout onu sıfırlar) payload generatedAt'i.
+  const prevAt = Date.parse(prev?.generatedAt ?? '')
+  if (!FORCE && !Number.isNaN(prevAt) && Date.now() - prevAt < MAX_AGE_MS) {
+    console.log(
+      `Resmî veri taze (${Math.round((Date.now() - prevAt) / 60000)} dk). Atlandı — yenilemek için --force.`,
+    )
+    return
   }
+  const sector = await fetchSector(prev?.sector)
+  const seddk = await fetchSeddk()
+  const rpc = await fetchCompanyStats(prev?.companyStats ?? [])
 
-  // — EGM sektör agregatları —
-  let sector = null
-  let egmOk = false
-  process.stdout.write('→ EGM sektör istatistikleri ... ')
-  try {
-    const html = await curlText(EGM_URL, ['--insecure', '-4'])
-    const stats = parseEgmStats(html)
-    if (sectorHasData(stats)) {
-      sector = {
-        ...stats,
-        participantsLabel: 'BES + OKS',
-        stateContribution: null, // ana sayfada ayrı verilmiyor (uydurma yok)
-        monthlyGrowthPct: null,
-        sourceUrl: EGM_URL,
-        sourceName: 'Emeklilik Gözetim Merkezi (EGM)',
-      }
-      egmOk = true
-      console.log(
-        `tamam (${(stats.participants / 1e6).toFixed(1)}M katılımcı · as-of ${stats.asOf})`,
-      )
-    } else {
-      console.log('veri çıkarılamadı (yapı değişmiş olabilir)')
-    }
-  } catch (err) {
-    console.log(`alınamadı: ${err?.message || err}`)
-  }
-
-  // — SEDDK resmî emeklilik şirketi listesi —
-  let licensedCompanies = []
-  let seddkOk = false
-  process.stdout.write('→ SEDDK emeklilik şirketi listesi ... ')
-  try {
-    const html = await curlText(SEDDK_URL)
-    const companies = parseSeddkCompanies(html)
-    if (companies.length >= MIN_COMPANIES) {
-      licensedCompanies = companies.map((c) => ({
-        name: c.name,
-        slug: matchCompanyToSlug(c.name, TRACKED_INSURERS),
-      }))
-      seddkOk = true
-      const matched = licensedCompanies.filter((c) => c.slug).length
-      console.log(`${companies.length} şirket (${matched} izlenen ile eşleşti)`)
-    } else {
-      console.log(`yalnız ${companies.length} şirket bulundu (eşik ${MIN_COMPANIES})`)
-    }
-  } catch (err) {
-    console.log(`alınamadı: ${err?.message || err}`)
-  }
-
-  // — EGM şirket-bazlı (Emakin RPC): otoriter gönüllü katılımcı + OKS + emekli —
-  let companyStats = []
-  let egmCoOk = false
-  process.stdout.write('→ EGM şirket-bazlı katılımcı/OKS (Emakin RPC) ... ')
-  try {
-    const rows = await fetchEgmCompanies()
-    const matched = rows.filter((r) => r.slug)
-    if (matched.length >= MIN_COMPANIES) {
-      companyStats = matched
-      egmCoOk = true
-      const partT = matched.reduce((s, r) => s + (r.participants || 0), 0)
-      console.log(`${matched.length} firma · ${(partT / 1e6).toFixed(1)}M gönüllü katılımcı`)
-    } else {
-      console.log(`yalnız ${matched.length} firma eşleşti (eşik ${MIN_COMPANIES})`)
-    }
-  } catch (err) {
-    console.log(`alınamadı: ${err?.message || err}`)
-  }
-
-  // — Sağlık kapısı: ikisi de başarısızsa önceki iyi veri korunur —
-  if (!egmOk && !seddkOk) {
+  // — Sağlık kapısı: ÜÇ kaynak da başarısızsa önceki iyi veri korunur.
+  if (officialGateBlocks({ sectorOk: sector.ok, seddkOk: seddk.ok, rpcOk: rpc.ok })) {
     console.warn(
-      '\n⚠ Sağlık kapısı: ne EGM ne SEDDK verisi alınabildi — dosya yazılmadı, ' +
+      '\n⚠ Sağlık kapısı: ne EGM ne SEDDK ne EGM şirket RPC verisi alınabildi — dosya yazılmadı, ' +
         'önceki veri korunuyor.' +
         (STRICT ? '' : ' (CI/cron için --strict hata koduyla çıkar.)') +
         '\n',
@@ -220,38 +239,26 @@ async function main() {
     if (STRICT) process.exitCode = 1
     return
   }
-
-  // Kısmi başarıda önceki iyi parçayı koru (ör. EGM düştü ama SEDDK geldi).
-  const prev = await readPrevPayload()
-  if (!egmOk && prev?.sector) {
-    sector = prev.sector
-    console.log('  (EGM bu koşuda alınamadı — önceki sektör verisi korundu)')
-  }
-  if (!seddkOk && prev?.licensedCompanies?.length) {
-    licensedCompanies = prev.licensedCompanies
-    console.log('  (SEDDK bu koşuda alınamadı — önceki şirket listesi korundu)')
-  }
-  if (!egmCoOk && prev?.companyStats?.length) {
-    companyStats = prev.companyStats
-    console.log('  (EGM şirket-bazlı bu koşuda alınamadı — önceki veri korundu)')
-  }
-
+  const { sector: sectorOut, licensedCompanies, companyStats, notes } = withPrevFallbacks({ sector, seddk, rpc }, prev)
+  for (const note of notes) console.log(`  (${note})`)
   const payload = {
     generatedAt: new Date().toISOString(),
-    sector,
+    sector: sectorOut,
     licensedCompanies,
     companyStats,
     companySourceUrl: SEDDK_URL,
     companySourceName: 'SEDDK',
     sources: [
-      { kind: 'egm-stats', url: EGM_URL, ok: egmOk },
-      { kind: 'seddk-companies', url: SEDDK_URL, ok: seddkOk },
-      { kind: 'egm-company-rpc', url: EGM_RPC, ok: egmCoOk },
+      { kind: 'egm-stats', url: EGM_URL, ok: sector.ok },
+      { kind: 'seddk-companies', url: SEDDK_URL, ok: seddk.ok },
+      { kind: 'egm-company-rpc', url: EGM_RPC, ok: rpc.ok, reports: rpc.reports },
     ],
   }
-  await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+  // Atomik yazım: yarım dosya bırakma.
+  await writeFile(`${OUT}.tmp`, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+  await rename(`${OUT}.tmp`, OUT)
   console.log(
-    `\n✓ Resmî veri (${sector ? 'sektör + ' : ''}${licensedCompanies.length} şirket) ` +
+    `\n✓ Resmî veri (${sectorOut ? 'sektör + ' : ''}${licensedCompanies.length} şirket) ` +
       '→ src/data/official.generated.json\n',
   )
 }

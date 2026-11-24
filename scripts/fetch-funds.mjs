@@ -15,17 +15,16 @@
  * Benzersiz katılımcı için EGM otoriterdir [[official-data-sources]].
  *
  * Bayraklar: --force  --strict (sağlık kapısında exit 1)
+ *            --allow-partial (detay çağrılarının çoğu başarısızken ya da fonların
+ *            %30'undan fazlası önceki yayından taşınacakken yine de yaz)
  * Resmî/kamusal veri; bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.
  */
-import { writeFile } from 'node:fs/promises'
-import { existsSync, statSync } from 'node:fs'
+import { rename, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import {
-  matchCompanyToSlug,
-  groupFundsByInsurer,
-  sortFundsByReturn,
-} from '../src/lib/official.js'
+import { matchCompanyToSlug } from '../src/lib/official.js'
+import { trDateString } from '../src/lib/tr-date.js'
+import { buildRows, buildFundPayloads, fundsPublishBlock } from './funds-merge.mjs'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
 import { getEgmToken, getEgmReport } from './egm-rpc.mjs'
 import { parseEgmFundMeta, parseEgmFundFigk } from './official-parse.mjs'
@@ -53,6 +52,9 @@ const MIN_FUNDS = 50
 const TIMEOUT_MS = 30_000
 const DETAIL_TIMEOUT_MS = 15_000
 const CONCURRENCY = 8 // fonBilgiGetir paralel çağrı havuzu (kibar)
+// Detay çağrılarının bu oranından fazlası başarısızsa yayın şüphelidir.
+const MAX_DETAIL_FAIL_RATIO = 0.3
+const SOURCE = { url: 'https://www.tefas.gov.tr', name: 'TEFAS — Takasbank' }
 
 // donemGetiriXX bayrakları ZORUNLU — eksikse API "Sistem Hatası!!" + boş liste.
 const RETURNS_BODY = {
@@ -71,6 +73,7 @@ const RETURNS_BODY = {
 const argv = process.argv.slice(2)
 const FORCE = argv.includes('--force') || process.env.FETCH_FORCE === '1'
 const STRICT = argv.includes('--strict') || process.env.FETCH_STRICT === '1'
+const ALLOW_PARTIAL = argv.includes('--allow-partial') || process.env.FETCH_ALLOW_PARTIAL === '1'
 
 const pct = (v) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null
@@ -100,180 +103,131 @@ async function postJson(url, body, timeoutMs) {
   }
 }
 
-/** Tek fonun büyüklük/yatırımcı/pazar-payı/kategori bilgisi (hata → null alanlar). */
+
+/**
+ * Tek fonun büyüklük/yatırımcı/kategori bilgisi. Hata YUTULMAZ: `{ error }`
+ * döner, çağıran oranı sayar (sağlık kapısı) — eskiden sessiz null'dı.
+ */
 async function fetchDetail(code) {
   try {
     const list = await postJson(DETAIL_URL, { fonKodu: code, dil: 'TR' }, DETAIL_TIMEOUT_MS)
     const r = list[0]
-    if (!r) return null
+    if (!r) return { error: 'boş yanıt' }
     return {
       fundSize: numOr(r.portBuyukluk),
       investors: numOr(r.yatirimciSayi),
       category: r.fonKategori || null,
     }
-  } catch {
+  } catch (err) {
+    return { error: err?.message || String(err) }
+  }
+}
+
+const toBase = (f) => ({
+  code: f.fonKodu,
+  name: f.fonUnvan || f.fonKodu,
+  category: f.fonTurAciklama || null,
+  risk: f.riskDegeri ?? null,
+  slug: matchCompanyToSlug(f.fonUnvan || '', TRACKED_INSURERS),
+  r1a: pct(f.getiri1a),
+  r3a: pct(f.getiri3a),
+  r6a: pct(f.getiri6a),
+  ytd: pct(f.getiriyb),
+  r1y: pct(f.getiri1y),
+  r3y: pct(f.getiri3y),
+  r5y: pct(f.getiri5y),
+})
+
+async function fetchReturnsList() {
+  process.stdout.write('→ TEFAS EMK fon listesi + getiriler ... ')
+  try {
+    const list = await postJson(RETURNS_URL, RETURNS_BODY, TIMEOUT_MS)
+    console.log(`${list.length} fon`)
+    return list.length < MIN_FUNDS ? { error: `yalnız ${list.length} fon döndü (eşik ${MIN_FUNDS})` } : { list }
+  } catch (err) {
+    console.log('alınamadı')
+    return { error: `TEFAS yanıtı yok: ${err?.message || err}` }
+  }
+}
+
+/** Tek bir EGM fon raporu → Map; hata ya da BOŞ rapor → null (önceki değerler korunur). */
+async function fetchFundReport(token, id, parse, label) {
+  try {
+    const map = parse(await getEgmReport(token, id))
+    if (map.size === 0) throw new Error('rapor boş döndü')
+    return map
+  } catch (err) {
+    console.log(`\n   ⚠ EGM ${label} alınamadı: ${err?.message || err} (önceki değerler korunur)`)
     return null
   }
 }
 
-async function main() {
-  if (!FORCE && existsSync(OUT)) {
-    const ageMs = Date.now() - statSync(OUT).mtimeMs
-    if (ageMs < MAX_AGE_MS) {
-      console.log(
-        `Fon verisi taze (${Math.round(ageMs / 60000)} dk). Atlandı — yenilemek için --force.`,
-      )
-      return
-    }
-  }
-
-  // 1) Toplu getiri listesi
-  process.stdout.write('→ TEFAS EMK fon listesi + getiriler ... ')
-  let list
-  try {
-    list = await postJson(RETURNS_URL, RETURNS_BODY, TIMEOUT_MS)
-  } catch (err) {
-    console.log(`alınamadı: ${err?.message || err}`)
-    console.warn('\n⚠ Sağlık kapısı: TEFAS yanıtı yok — dosya yazılmadı, önceki veri korunuyor.\n')
-    if (STRICT) process.exitCode = 1
-    return
-  }
-  if (list.length < MIN_FUNDS) {
-    console.log(`yalnız ${list.length} fon döndü (eşik ${MIN_FUNDS})`)
-    console.warn('\n⚠ Sağlık kapısı: şüpheli yanıt — dosya yazılmadı, önceki veri korunuyor.\n')
-    if (STRICT) process.exitCode = 1
-    return
-  }
-  console.log(`${list.length} fon`)
-
-  const base = list
-    .filter((f) => f?.fonKodu)
-    .map((f) => ({
-      code: f.fonKodu,
-      name: f.fonUnvan || f.fonKodu,
-      category: f.fonTurAciklama || null,
-      risk: f.riskDegeri ?? null,
-      slug: matchCompanyToSlug(f.fonUnvan || '', TRACKED_INSURERS),
-      r1a: pct(f.getiri1a),
-      r3a: pct(f.getiri3a),
-      r6a: pct(f.getiri6a),
-      ytd: pct(f.getiriyb),
-      r1y: pct(f.getiri1y),
-      r3y: pct(f.getiri3y),
-      r5y: pct(f.getiri5y),
-    }))
-
-  // 2) Fon-başına büyüklük/yatırımcı (concurrency havuzu)
-  process.stdout.write(`→ Fon büyüklüğü + yatırımcı (${base.length} fon) ... `)
-  let done = 0
-  const details = await mapPool(base, CONCURRENCY, async (f) => {
-    const d = await fetchDetail(f.code)
-    done++
-    if (done % 80 === 0) process.stdout.write('·')
-    return d
-  })
-  // Carry-forward: TEFAS detay bazı fonların büyüklüğünü bugün 0/null döndürebiliyor
-  // (kaynak boşluğu — ör. bir gün Anadolu/MetLife tüm fonları 0 geldi). Önceki
-  // pozitif değeri koru → geçici TEFAS boşluğu bir şirketi SIFIRLAMASIN.
-  const prevTable = await readJsonOr(OUT_TABLE, [])
-  const prevRows = Array.isArray(prevTable) ? prevTable : prevTable?.rows || prevTable?.funds || []
-  const prevByCode = new Map(prevRows.map((r) => [r.code, r]))
-  let carried = 0
-  const funds = base.map((f, i) => {
-    const d = details[i]
-    let fundSize = d?.fundSize ?? null
-    let investors = d?.investors ?? null
-    if (fundSize == null || fundSize <= 0) {
-      const p = prevByCode.get(f.code)
-      if (p && typeof p.fundSize === 'number' && p.fundSize > 0) {
-        fundSize = p.fundSize
-        if (investors == null && typeof p.investors === 'number') investors = p.investors
-        carried++
-      }
-    }
-    return { ...f, category: d?.category || f.category, fundSize, investors }
-  })
-  const withSize = funds.filter((f) => typeof f.fundSize === 'number' && f.fundSize > 0).length
-  console.log(
-    ` ${withSize}/${funds.length} büyüklük` +
-      (carried ? ` (${carried} önceki değerden korundu — TEFAS boşluğu)` : ''),
-  )
-
-  // 3) EGM fon meta (kurucu/portföy/faiz/segment) + gider oranı — koda göre birleştir.
+/** EGM kurucu/portföy/faiz/segment + gider oranı. Her rapor ayrı değerlendirilir:
+ *  başarısız/boş rapor null → applyMeta o alanları önceki satırdan taşır. */
+async function fetchEgmMeta() {
   process.stdout.write('→ EGM fon meta + gider oranı (Emakin RPC) ... ')
   try {
     const token = await getEgmToken()
     if (!token) throw new Error('token alınamadı')
-    const meta = parseEgmFundMeta(await getEgmReport(token, EGM_FUND_META))
-    const figk = parseEgmFundFigk(await getEgmReport(token, EGM_FUND_FIGK))
-    let enriched = 0
-    for (const f of funds) {
-      const m = meta.get(f.code)
-      if (m) {
-        f.segment = m.segment
-        f.faiz = m.faiz
-        f.founder = m.founder
-        f.portfolioManager = m.portfolioManager
-        // Slug'ı KURUCU (founder) ile YENİDEN eşle — fon UNVANINDAKİ ürün
-        // sözcükleri (KATILIM/ALTIN/DENGELİ…) yanlış eşlemeye yol açıyordu:
-        // ör. "TÜRKİYE HAYAT … KATILIM fonu" → 'katilim' (yanlış). founder temiz
-        // şirket adıdır ve otoriterdir; tracked değilse hiçbir firmaya atfetme.
-        if (m.founder) f.slug = matchCompanyToSlug(m.founder, TRACKED_INSURERS)
-        enriched++
-      }
-      const fg = figk.get(f.code)
-      if (typeof fg === 'number') f.expenseRatio = fg
-    }
-    console.log(`${enriched}/${funds.length} fon zenginleştirildi`)
+    const meta = await fetchFundReport(token, EGM_FUND_META, parseEgmFundMeta, 'fon meta (05-012)')
+    const figk = await fetchFundReport(token, EGM_FUND_FIGK, parseEgmFundFigk, 'gider oranı (05-001)')
+    console.log(`${meta?.size ?? 0} fon meta · ${figk?.size ?? 0} gider oranı`)
+    return { meta, figk }
   } catch (err) {
-    console.log(`alınamadı: ${err?.message || err} (TEFAS verisiyle devam)`)
+    console.log(`alınamadı: ${err?.message || err} (önceki kurucu eşlemesi korunur)`)
+    return null
+  }
+}
+
+const gateFail = (reason) => {
+  console.warn(`\n⚠ Sağlık kapısı: ${reason} — dosya yazılmadı, önceki veri korunuyor.\n`)
+  if (STRICT) process.exitCode = 1
+}
+
+async function writeJsonAtomic(path, data) {
+  const tmp = `${path}.tmp`
+  await writeFile(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8')
+  await rename(tmp, path)
+}
+
+async function main() {
+  const prevTable = await readJsonOr(OUT_TABLE, null)
+  const prevAt = Date.parse(prevTable?.generatedAt ?? '')
+  if (!FORCE && !Number.isNaN(prevAt) && Date.now() - prevAt < MAX_AGE_MS) {
+    console.log(`Fon verisi taze (${Math.round((Date.now() - prevAt) / 60000)} dk). Atlandı — yenilemek için --force.`)
+    return
+  }
+  const returns = await fetchReturnsList()
+  if (returns.error) return gateFail(returns.error)
+  const base = returns.list.filter((f) => f?.fonKodu).map(toBase)
+
+  process.stdout.write(`→ Fon büyüklüğü + yatırımcı (${base.length} fon) ... `)
+  const details = await mapPool(base, CONCURRENCY, (f) => fetchDetail(f.code))
+  const failed = details.filter((d) => d?.error).length
+  console.log(`${base.length - failed}/${base.length} detay`)
+  if (!ALLOW_PARTIAL && failed / base.length > MAX_DETAIL_FAIL_RATIO) {
+    return gateFail(`fon detaylarının ${failed}/${base.length}'i alınamadı (--allow-partial ile zorla)`)
   }
 
-  // Kararlı sıralama (deterministik diff)
-  funds.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
-
-  // 3) Şirket-başına agregat (fon büyüklüğü/yatırımcı/pazar payı/getiri)
-  const byInsurer = groupFundsByInsurer(funds)
-  const matched = funds.filter((f) => f.slug).length
-  // Sektör çapraz-kontrol toplamları (TEFAS) — EGM ile kıyas için.
-  const totalFundSize = funds.reduce((s, f) => s + (f.fundSize || 0), 0)
-  const totalInvestors = funds.reduce((s, f) => s + (f.investors || 0), 0)
-
-  // İstemciye yalnız gösterilebilir üst dilim paketlenir: FundPerformance her
-  // dönem için top-8; CompanyBreakdown byInsurer'dan beslenir (tam, küçük).
-  const SHIP_TOP = 18
-  const keep = new Set()
-  for (const p of ['r1y', 'r3y', 'r5y']) {
-    for (const f of sortFundsByReturn(funds, p).slice(0, SHIP_TOP)) keep.add(f.code)
-  }
-  const shipped = funds.filter((f) => keep.has(f.code))
-
-  const payload = {
+  const today = trDateString()
+  const rows = buildRows(base, details, await fetchEgmMeta(), prevTable, today)
+  const { payload, tablePayload } = buildFundPayloads(rows, {
     generatedAt: new Date().toISOString(),
-    asOf: new Date().toISOString().slice(0, 10),
-    count: funds.length,
-    shippedCount: shipped.length,
-    matched,
-    totals: { fundSize: totalFundSize, investors: totalInvestors },
-    funds: shipped,
-    byInsurer,
-    source: { url: 'https://www.tefas.gov.tr', name: 'TEFAS — Takasbank' },
+    asOf: today,
+    source: SOURCE,
+  })
+  if (tablePayload.carriedCount) {
+    console.log(`  (${tablePayload.carriedCount} fonda eksik TEFAS alanı önceki yayından taşındı — en eskisi ${tablePayload.oldestCarriedAsOf})`)
   }
-  await writeFile(OUT, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+  // TEFAS sıfırları "başarılı" yanıt olarak gelir → detay kapısı görmez; taşıma oranı görür.
+  const carriedReason = fundsPublishBlock(tablePayload, { allowPartial: ALLOW_PARTIAL })
+  if (carriedReason) return gateFail(carriedReason)
 
-  // Tam fon tablosu — 399 fonun TAMAMI + tüm alanlar (lazy tablo bileşeni okur).
-  const tablePayload = {
-    generatedAt: payload.generatedAt,
-    asOf: payload.asOf,
-    count: funds.length,
-    funds,
-    source: payload.source,
-  }
-  await writeFile(OUT_TABLE, JSON.stringify(tablePayload, null, 2) + '\n', 'utf8')
-
+  await writeJsonAtomic(OUT, payload)
+  await writeJsonAtomic(OUT_TABLE, tablePayload)
   console.log(
-    `\n✓ ${funds.length} fon · ${Object.keys(byInsurer).length} firma · ` +
-      `toplam büyüklük ₺${(totalFundSize / 1e12).toFixed(2)}T ` +
+    `\n✓ ${payload.count} fon · ${Object.keys(payload.byInsurer).length} firma · ` +
+      `toplam büyüklük ₺${(payload.totals.fundSize / 1e12).toFixed(2)}T ` +
       '→ funds.generated.json + funds-table.generated.json\n',
   )
 }

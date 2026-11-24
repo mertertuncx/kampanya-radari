@@ -92,19 +92,58 @@ export function parseEgmStats(html) {
   }
 }
 
+const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+
+/** XML varlıklarını çözer (&amp; → &, &#39; → ') — şirket adı eşlemesi sessizce kaçmasın. */
+export function decodeXml(s) {
+  return String(s).replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const code = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m
+    }
+    return XML_ENTITIES[e.toLowerCase()] ?? m
+  })
+}
+
 /** Bir <ROW> bloğundan etiket içeriğini çeker (yoksa null). */
 function tag(block, name) {
   const m = block.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))
-  return m ? m[1].trim() : null
+  return m ? decodeXml(m[1].trim()) : null
 }
 
-/** Türkçe/ham sayı → number (binlik '.' + ondalık ',' VEYA düz ondalık). null güvenli. */
-function toNum(s) {
-  if (s == null || s === '') return null
-  // EGM RPC sayıları düz ondalık nokta ile gelir (ör. "12703691426.89"); TR
-  // biçim gelmez. Güvenli parse: yalnız rakam+nokta bırak.
-  const n = Number(String(s).replace(/[^\d.]/g, ''))
+/**
+ * EGM RPC sayısı → number. EGM düz ondalık nokta ile gönderir ("12703691426.89",
+ * "-1500.5", "1E+6"). Bu biçimde OLMAYAN her şey null'dır — eskiden rakam-dışı
+ * karakterler silinip "-" → 0, "-1500.5" → 1500.5 (işaret kaybı), "1.234,56" →
+ * 1.23456 üretiliyordu ("uydurma yok" ihlali).
+ */
+export function toNum(s) {
+  if (s == null) return null
+  const t = String(s).trim()
+  if (!/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t)) return null
+  const n = Number(t)
   return Number.isFinite(n) ? n : null
+}
+
+// Türkçe büyük/küçük harf duyarsız içerme ("KATKI PAYI" ⊃ "katkı payı"; /i İ/I'yı katlamaz).
+const containsTr = (hay, needle) =>
+  String(hay ?? '').toLocaleLowerCase('tr').includes(needle.toLocaleLowerCase('tr'))
+
+const PLAUSIBLE_CHANGE = 0.5 // ±%50: sektör agregatı bir günde bundan fazla değişmez
+
+/**
+ * Doğrulamasız TLS ile alınan sektör değerleri önceki yayına göre makul mü?
+ * Makul değilse açıklama döner (yazılmaz); önceki yoksa/değerler makulse null.
+ */
+export function implausibleSectorChange(stats, prevSector) {
+  if (!stats || !prevSector) return null
+  for (const k of ['participants', 'totalAssets']) {
+    const a = stats[k]
+    const b = prevSector[k]
+    if (typeof a !== 'number' || typeof b !== 'number' || b <= 0) continue
+    if (Math.abs(a - b) / b > PLAUSIBLE_CHANGE) return `${k}: ${b} → ${a}`
+  }
+  return null
 }
 
 /**
@@ -179,7 +218,7 @@ export function parseEgmContributions(json) {
   for (const m of xml.matchAll(/<ROW>([\s\S]*?)<\/ROW>/g)) {
     const name = tag(m[1], 'SIRKET')
     const anaTur = tag(m[1], 'ANA_TUR') || ''
-    if (!name || !/katkı payı/i.test(anaTur)) continue
+    if (!name || !containsTr(anaTur, 'katkı payı')) continue
     const v = toNum(tag(m[1], 'DEGER'))
     if (typeof v === 'number') out.set(name, (out.get(name) || 0) + v)
   }
@@ -219,6 +258,141 @@ export function parseEgmFundFigk(json) {
     if (code) out.set(code, toNum(tag(m[1], 'FIGK')))
   }
   return out
+}
+
+/**
+ * Resmî veri sağlık kapısı: yayın ancak ÜÇ kaynağın (EGM sektör, SEDDK listesi,
+ * EGM şirket RPC) hepsi başarısızsa engellenir; kısmi başarıda başarısız parça
+ * önceki yayından taşınır. (Eskiden RPC kapıda yoktu: EGM+SEDDK düşüp RPC
+ * geldiğinde taze şirket verisi atılıyordu.) Saf.
+ */
+export function officialGateBlocks({ sectorOk, seddkOk, rpcOk }) {
+  return !sectorOk && !seddkOk && !rpcOk
+}
+
+/**
+ * Kısmi başarıda başarısız parçayı önceki iyi yayından korur. Saf — log satırları
+ * `notes` olarak döner (çağıran basar).
+ * @param {{sector:{sector:object|null, ok:boolean}, seddk:{companies:Array, ok:boolean},
+ *   rpc:{stats:Array, ok:boolean}}} parts  bu koşunun üç kaynağı
+ * @param {object|null} prev  önceki yayın
+ * @returns {{sector:object|null, licensedCompanies:Array, companyStats:Array, notes:string[]}}
+ */
+export function withPrevFallbacks({ sector, seddk, rpc }, prev) {
+  const out = { sector: sector.sector, licensedCompanies: seddk.companies, companyStats: rpc.stats, notes: [] }
+  if (!sector.ok && prev?.sector) {
+    out.sector = prev.sector
+    out.notes.push('EGM bu koşuda alınamadı — önceki sektör verisi korundu')
+  }
+  if (!seddk.ok && prev?.licensedCompanies?.length) {
+    out.licensedCompanies = prev.licensedCompanies
+    out.notes.push('SEDDK bu koşuda alınamadı — önceki şirket listesi korundu')
+  }
+  if (!rpc.ok && prev?.companyStats?.length) {
+    out.companyStats = prev.companyStats
+    out.notes.push('EGM şirket-bazlı bu koşuda alınamadı — önceki veri korundu')
+  }
+  return out
+}
+
+/** EGM şirket-bazlı rapor → yayındaki companyStats alanları (rapor başına). */
+export const EGM_COMPANY_FIELDS = {
+  bes: ['participants', 'contracts', 'retirees', 'stateContribution'],
+  oks: ['oksParticipants', 'oksCertificates', 'oksEmployers', 'oksFund', 'oksStateFund'],
+  volFund: ['voluntaryFund'],
+  contrib: ['contributions'],
+}
+
+/**
+ * Ayrıştırılmış dört raporu rapor → [şirket adı, alan yaması] listesine indirger. Saf.
+ * @param {{bes:Map, oks:Map, volFund:Map, contrib:Map}} parsed
+ */
+export function egmCompanyPatches({ bes, oks, volFund, contrib }) {
+  return {
+    bes: [...bes].map(([name, v]) => [
+      name,
+      {
+        participants: v['01_katilimci'],
+        contracts: v['06_sozlesme'],
+        retirees: v['05_emekli'],
+        stateContribution: v['03_dk_fon'],
+      },
+    ]),
+    oks: [...oks].map(([name, v]) => [name, Object.fromEntries(EGM_COMPANY_FIELDS.oks.map((k) => [k, v[k]]))]),
+    volFund: [...volFund].map(([name, v]) => [name, { voluntaryFund: v }]),
+    contrib: [...contrib].map(([name, v]) => [name, { contributions: v }]),
+  }
+}
+
+const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v)
+
+/** Yamadaki (yalnız `fields`) sonlu sayıları slug kaydına EKLER (EGM aynı grubu iki tüzel kişi listeleyebilir). */
+function addNumbers(bySlug, slug, patch, fields) {
+  const next = { ...(bySlug.get(slug) ?? {}) }
+  for (const k of fields) {
+    if (isFiniteNum(patch[k])) next[k] = (next[k] ?? 0) + patch[k]
+  }
+  bySlug.set(slug, next)
+}
+
+/**
+ * Bir raporun BAŞARISIZ alanları. Ad etiketi (ACIKLAMA/SIRKETADI) sağlamken DEĞER
+ * etiketi/TUR kodu değişirse (CALISANSAYISI, DEGER, '05_emekli' …) satırlar eşleşir
+ * ama değerler null gelir — şirket adı saymak bunu görmez. Bu yüzden alan başına
+ * kapsam ölçülür: `minCompanies`'ten az slug'da sonlu değeri olan alan başarısızdır.
+ * Rapor eşiğin altında eşleştiyse tüm alanları başarısızdır.
+ */
+function failedFieldsOf(fields, matched, minCompanies) {
+  const slugCount = new Set(matched.map(([slug]) => slug)).size
+  if (slugCount < minCompanies) return [...fields]
+  return fields.filter((k) => new Set(matched.filter(([, p]) => isFiniteNum(p[k])).map(([s]) => s)).size < minCompanies)
+}
+
+/** Başarısız alanları önceki yayından slug bazında taşır. */
+function carryFailedFields(bySlug, prevStats, fields) {
+  for (const prevRow of prevStats ?? []) {
+    if (!prevRow?.slug) continue
+    const carried = Object.fromEntries(
+      fields.filter((k) => typeof prevRow[k] === 'number').map((k) => [k, prevRow[k]]),
+    )
+    if (Object.keys(carried).length) bySlug.set(prevRow.slug, { ...(bySlug.get(prevRow.slug) ?? {}), ...carried })
+  }
+}
+
+/** Raporun yayın alanları (bilinmeyen rapor türünde yamalardaki anahtarlar). */
+const reportFields = (kind, rows) =>
+  EGM_COMPANY_FIELDS[kind] ?? [...new Set(rows.flatMap(([, patch]) => Object.keys(patch ?? {})))]
+
+/**
+ * Şirket-bazlı EGM metriklerini RAPOR ve ALAN BAŞINA sağlık denetimiyle birleştirir. Saf.
+ * Bir rapor `minCompanies`'ten az izlenen şirketle eşleştiyse (HTTP 200 + hata
+ * gövdesi, ad etiketi değişikliği, emekli GUID → boş XmlData) tüm alanları; eşleşip
+ * de bir alanı `minCompanies`'ten az şirkette sonlu değer taşıyorsa (DEĞER etiketi/TUR
+ * kodu değişikliği) o alan BAŞARISIZ sayılır. Başarısız alanlar önceki companyStats'tan
+ * slug bazında taşınır (taze kısmi değerleri yayınlanmaz); sağlam alanların taze
+ * değerleri yine yayınlanır. Raporun hiçbir alanı sağlam değilse rapor `ok:false`.
+ * Hiç rapor sağlam değilse `companyStats: null` (çağıran önceki yayını korur).
+ * @param {Record<string, Array<[string, object]>>} patches  egmCompanyPatches çıktısı
+ * @param {{matchSlug:(name:string)=>string|null, prevStats?:Array, minCompanies:number}} opts
+ * @returns {{companyStats: Array|null,
+ *   reports: Record<string, {ok:boolean, matched:number, failedFields:string[]}>}}
+ */
+export function buildCompanyStats(patches, { matchSlug, prevStats = [], minCompanies }) {
+  const bySlug = new Map()
+  const reports = {}
+  const failedAll = []
+  for (const [kind, rows] of Object.entries(patches)) {
+    const fields = reportFields(kind, rows)
+    const matched = rows.map(([name, patch]) => [matchSlug(name), patch ?? {}]).filter(([slug]) => slug)
+    const failedFields = failedFieldsOf(fields, matched, minCompanies)
+    const healthy = fields.filter((k) => !failedFields.includes(k))
+    reports[kind] = { ok: healthy.length > 0, matched: new Set(matched.map(([s]) => s)).size, failedFields }
+    for (const [slug, patch] of healthy.length ? matched : []) addNumbers(bySlug, slug, patch, healthy)
+    failedAll.push(...failedFields)
+  }
+  if (!Object.values(reports).some((r) => r.ok)) return { companyStats: null, reports }
+  carryFailedFields(bySlug, prevStats, failedAll)
+  return { companyStats: [...bySlug].map(([slug, v]) => ({ slug, ...v })), reports }
 }
 
 /**

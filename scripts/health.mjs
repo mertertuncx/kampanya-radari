@@ -39,7 +39,24 @@ export function payloadIsEnriched(payload) {
  * @property {boolean} prevEnriched     Önceki payload AI-zenginleştirilmiş miydi
  * @property {boolean} [allowDowngrade] Nitelik düşüşüne bilinçli izin (--allow-downgrade)
  * @property {number}  [minScannedRatio]
+ * @property {number}  [prevLiveCount]  Önceki yayında BUGÜN hâlâ geçerli olan kampanya
+ *   sayısı (süresi meşru biçimde dolanlar hariç — onlar düşüş sayılmaz)
+ * @property {boolean} [allowDrop]      Sayı düşüşüne bilinçli izin (--allow-drop)
+ * @property {number}  [maxDropRatio]
  */
+
+const DEFAULT_MAX_DROP_RATIO = 0.5
+
+/**
+ * Önceki yayının bugün hâlâ geçerli kayıt sayısı (bitişi bugün ya da sonrası /
+ * tarihsiz). Sayı-düşüşü kapısının karşılaştırma tabanı.
+ * @param {any} prev   önceki payload
+ * @param {string} today  'YYYY-MM-DD'
+ */
+export function liveCountOf(prev, today) {
+  const list = Array.isArray(prev?.campaigns) ? prev.campaigns : []
+  return list.filter((c) => c && (!c.endDate || c.endDate >= today)).length
+}
 
 /**
  * Sağlık kapısı kararı.
@@ -54,6 +71,9 @@ export function evaluateHealthGate({
   prevEnriched,
   allowDowngrade = false,
   minScannedRatio = DEFAULT_MIN_SCANNED_RATIO,
+  prevLiveCount = 0,
+  allowDrop = false,
+  maxDropRatio = DEFAULT_MAX_DROP_RATIO,
 }) {
   const minScanned = Math.ceil(totalSources * minScannedRatio)
 
@@ -66,11 +86,23 @@ export function evaluateHealthGate({
       reason: `yalnız ${scanned}/${totalSources} kaynak taranabildi (eşik ${minScanned})`,
     }
   }
+  // Parser çürümesi çoğu zaman "sayfa geldi ama 0 aday" olarak görünür — taranan
+  // kaynak oranı iyi kalırken yayın yarıya iner. Hâlâ geçerli olması gereken
+  // kayıtların yarısından fazlası kaybolduysa yazma.
+  const minCount = Math.ceil(prevLiveCount * (1 - maxDropRatio))
+  if (!allowDrop && prevLiveCount > 0 && publishableCount < minCount) {
+    return {
+      block: true,
+      reason:
+        `yayın ${prevLiveCount} → ${publishableCount} kampanyaya düştü (eşik ${minCount}; ` +
+        'süresi dolanlar hariç). Bilinçliyse --allow-drop ver.',
+    }
+  }
   if (!llmOn && prevEnriched && !allowDowngrade) {
     return {
       block: true,
       reason:
-        'AI zenginleştirmesi kapalı (anahtar yok / --no-llm) ama mevcut veri ' +
+        'AI zenginleştirmesi kapalı ya da başarısız (anahtar yok / --no-llm / anahtar reddedildi / çağrıların çoğu düştü) ama mevcut veri ' +
         'AI-zenginleştirilmiş — sezgisel çıktı temiz adları/ödülleri/özeti ham ' +
         'başlıklara düşürürdü. Gerçekten istiyorsan --allow-downgrade ver.',
     }

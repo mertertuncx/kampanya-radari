@@ -22,14 +22,16 @@
  *   node scripts/fetch-social.mjs --limit 6  # hesap başına gönderi sayısı (vars. 8)
  *   node scripts/fetch-social.mjs --cdp http://localhost:9222
  *   node scripts/fetch-social.mjs --cdp ... --strict  # sağlık kapısı: şüpheli çekimde exit 1, eski veri korunur
+ *   node scripts/fetch-social.mjs --cdp ... --allow-downgrade  # analizli yayını analizsizle ezmeye BİLİNÇLİ izin
  */
-import { writeFileSync, readFileSync } from 'node:fs'
+import { writeFileSync, renameSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { SOCIAL_ACCOUNTS } from '../src/data/social-accounts.js'
 import { TRACKED_INSURERS } from '../src/data/insurers.js'
-import { loadEnv, llmEnabled, analyzeSocialPost } from './llm.mjs'
-import { sleep, mapPool } from './core.mjs'
+import { loadEnv, llmEnabled, llmStats, analyzeSocialPost } from './llm.mjs'
+import { sleep, mapPool, readJsonOr } from './core.mjs'
+import { buildSocialPayload, socialGateVerdict, socialGateInputs, selectTargets } from './social-merge.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -56,14 +58,33 @@ const flagVal = (f, def) => {
 const DRY = hasFlag('--dry')
 const STRICT = hasFlag('--strict') // sağlık kapısı başarısızsa exit 1 (otomasyon/auto-deploy için)
 const NO_LLM = hasFlag('--no-llm')
-const LIMIT = Number(flagVal('--limit', DEFAULT_LIMIT))
+const ALLOW_DOWNGRADE = hasFlag('--allow-downgrade')
+const LIMIT = Number.parseInt(flagVal('--limit', DEFAULT_LIMIT), 10)
+if (!Number.isInteger(LIMIT) || LIMIT < 1) {
+  console.error('[social] --limit pozitif tam sayı olmalı')
+  process.exit(1)
+}
 const CDP_URL = flagVal('--cdp', '') // boş = Playwright kendi headless Chromium'u (anonim)
 const ONLY = flagVal('--only', '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)
+// Ortak handle (qnb) kanonik slug'a çözülür; yazım hatası "0 taze" ile dosyayı
+// yeniden yazmasın diye bilinmeyen slug'da tarayıcı açılmadan durulur.
+const { targets: TARGETS, invalid: INVALID_ONLY } = selectTargets(SOCIAL_ACCOUNTS, ONLY)
+if (INVALID_ONLY.length) {
+  console.error(`[social] --only: bilinmeyen ya da Instagram hesabı olmayan slug: ${INVALID_ONLY.join(', ')}`)
+  process.exit(1)
+}
 
 const jitter = (min, max) => min + Math.floor(Math.random() * (max - min))
+
+/**
+ * Önceki yayın (taşıma/birleştirme/analiz-kapısı tabanı). Yoksa null; bozuksa
+ * (merge-conflict işareti, yarım yazım) FIRLATIR — eskiden sessizce null'dı:
+ * analiz kapısı ve stale taşıma kapanıp bozuk dosya eksik veriyle eziliyordu.
+ */
+const readPrev = () => readJsonOr(OUT_FILE)
 
 /** Tek bir XDT timeline düğümünü (graphql/query) kanonik gönderi şekline indirger.
  *  Yeni mobil-API/XDT şekli: code (shortcode), caption.text, taken_at (saniye),
@@ -101,6 +122,17 @@ function nodeToPost(node) {
  * doğrulama hâlâ web_profile_info'dan (gönderi vermiyor ama meta'yı veriyor).
  */
 async function fetchProfile(page, handle) {
+  const edges = await captureTimeline(page, handle)
+  const { followers, isVerified } = await fetchProfileMeta(page, handle)
+  return {
+    followers,
+    isVerified,
+    posts: edges.slice(0, LIMIT).map((e) => nodeToPost(e.node)),
+  }
+}
+
+/** Profil sayfasının graphql/query timeline yanıtındaki edge'ler; yakalanamazsa throw. */
+async function captureTimeline(page, handle) {
   let edges = null
   const onResp = async (r) => {
     if (edges || !/graphql\/query/.test(r.url())) return
@@ -126,10 +158,14 @@ async function fetchProfile(page, handle) {
   if (!edges) {
     throw new Error('timeline yakalanamadı (graphql/query boş — oturum kapalı / oran sınırı?)')
   }
+  return edges
+}
 
-  // Takipçi + doğrulama: web_profile_info hâlâ meta'yı veriyor (gönderileri değil).
+/** Takipçi + doğrulama: web_profile_info hâlâ meta'yı veriyor (gönderileri değil).
+ *  Alınamazsa ikisi de null = BİLİNMİYOR (false varsayılmaz). */
+async function fetchProfileMeta(page, handle) {
   let followers = null
-  let isVerified = false
+  let isVerified = null
   try {
     const meta = await page.evaluate(
       async ({ h, appId }) => {
@@ -153,15 +189,11 @@ async function fetchProfile(page, handle) {
       followers = meta.followers
       isVerified = meta.isVerified
     }
-  } catch {
-    // meta opsiyonel — asıl veri gönderilerdir
+  } catch (err) {
+    // meta opsiyonel — asıl veri gönderilerdir; ama sessiz yutma yok
+    console.error(`[social] @${handle} profil meta alınamadı: ${err?.message || err}`)
   }
-
-  return {
-    followers,
-    isVerified,
-    posts: edges.slice(0, LIMIT).map((e) => nodeToPost(e.node)),
-  }
+  return { followers, isVerified }
 }
 
 /** Oturum gerçekten açık mı — ds_user_id/sessionid çerez kontrolü (IG logged-out
@@ -179,157 +211,145 @@ async function assertLoggedIn(page) {
   }
 }
 
-async function main() {
+/** Tarayıcı + sayfa: --cdp verilmişse kullanıcının debug Chrome'u, yoksa kendi headless'ımız. */
+async function openBrowser() {
   const { chromium } = await import('@playwright/test')
-  let browser
-  let viaCdp = false
-  if (CDP_URL) {
-    // OPSİYONEL login yolu: kullanıcının debug Chrome'undaki canlı oturuma bağlan.
-    try {
-      browser = await chromium.connectOverCDP(CDP_URL)
-      viaCdp = true
-    } catch {
-      console.error(
-        `[social] CDP'ye bağlanılamadı (${CDP_URL}). Debug Chrome açık mı? (node scripts/social-chrome.mjs)`,
-      )
-      process.exit(1)
-    }
-  } else {
+  if (!CDP_URL) {
     // VARSAYILAN: Playwright kendi headless Chromium'u — altyapı-bağımsız, anonim.
-    browser = await chromium.launch()
+    const browser = await chromium.launch()
+    const context = await browser.newContext({ locale: 'tr-TR', userAgent: UA })
+    return { browser, viaCdp: false, page: await context.newPage() }
   }
+  let browser
+  try {
+    // OPSİYONEL login yolu: kullanıcının debug Chrome'undaki canlı oturuma bağlan.
+    browser = await chromium.connectOverCDP(CDP_URL)
+  } catch {
+    console.error(`[social] CDP'ye bağlanılamadı (${CDP_URL}). Debug Chrome açık mı? (node scripts/social-chrome.mjs)`)
+    process.exit(1)
+  }
+  const context = browser.contexts()[0] ?? (await browser.newContext({ locale: 'tr-TR', userAgent: UA }))
+  return { browser, viaCdp: true, page: await context.newPage() }
+}
 
-  const context = viaCdp
-    ? browser.contexts()[0] ?? (await browser.newContext({ locale: 'tr-TR', userAgent: UA }))
-    : await browser.newContext({ locale: 'tr-TR', userAgent: UA })
-  const page = await context.newPage()
+/** Bir handle'ı 3 denemeyle çeker; başarısızlıkta `{ error }` (sessiz yutma yok). */
+async function fetchWithRetry(page, handle) {
+  // Oran sınırına (401/429) takılabilir → 3 deneme, başarısızlıkta daha uzun (insansı) backoff.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return { data: await fetchProfile(page, handle) }
+    } catch (e) {
+      if (attempt === 3) {
+        console.error(`[social] HATA @${handle}: ${e.message} (3 deneme tükendi)`)
+        return { error: e.message }
+      }
+      console.error(`[social] @${handle} ${e.message} → yeniden denenecek (${attempt}/3)`)
+      await sleep(jitter(9000, 16000))
+    }
+  }
+}
 
+/** Handle'ları sırayla (insansı pacing) çeker. */
+async function fetchAllProfiles(page, handles) {
+  const byHandle = new Map()
+  const errors = []
+  for (const handle of handles) {
+    console.error(`[social] çekiliyor: @${handle}`)
+    const r = await fetchWithRetry(page, handle)
+    if (r.data) byHandle.set(handle, r.data)
+    else errors.push({ handle, error: r.error })
+    await sleep(jitter(4000, 10000)) // insansı pacing
+  }
+  return { byHandle, errors }
+}
+
+/**
+ * Stage 2: caption + görsel analizi (görsel URL'leri TAZE iken — fbcdn bağlantıları
+ * süreli). Gönderiler handle düzeyinde TEK kez analiz edilir (qnb ortak handle);
+ * eşzamanlılık havuzla sınırlı. Girdi DEĞİŞMEZ — analizli YENİ harita döner.
+ * Başarısız çağrı `{}` bırakır; buildSocialPayload önceki analizi taşır.
+ */
+async function analyzeAll(byHandle, targets) {
+  const nameByHandle = new Map(targets.map((a) => [a.instagram, NAME_BY_SLUG.get(a.slug) || a.slug]))
+  const jobs = [...byHandle].flatMap(([handle, data]) => data.posts.map((post) => ({ handle, post })))
+  console.error(`[social] ${jobs.length} gönderi analiz ediliyor (LLM)...`)
+  const analyses = await mapPool(jobs, ANALYZE_CONCURRENCY, ({ handle, post }) =>
+    analyzeSocialPost({
+      insurer: nameByHandle.get(handle),
+      caption: post.caption,
+      imageUrl: post.thumbnailUrl || post.mediaUrl,
+    }),
+  )
+  const s = llmStats()
+  console.error(
+    `[social] LLM: ${s.ok}/${s.calls} çağrı başarılı` +
+      (s.dead ? ' — ANAHTAR REDDEDİLDİ (401/402/403); boş kalanlara önceki analiz taşınır' : ''),
+  )
+  let i = 0
+  return new Map(
+    [...byHandle].map(([handle, data]) => [
+      handle,
+      { ...data, posts: data.posts.map((post) => ({ ...post, analysis: analyses[i++] })) },
+    ]),
+  )
+}
+
+/** Sağlık kapısından geçerse atomik yazar; geçmezse eski veri korunur. */
+function gateAndWrite(payload, { handleCount, byHandle, prev }) {
+  // Önceki yayın AI-analizliyse analizsiz çıktı onu ezmesin (ölü anahtar/kredi bitti).
+  const verdict = socialGateVerdict(
+    socialGateInputs({
+      payload,
+      freshHandles: new Set(byHandle.keys()),
+      targetHandles: handleCount,
+      prev,
+      allowDowngrade: ALLOW_DOWNGRADE,
+      dry: DRY,
+    }),
+  )
+  if (DRY) {
+    console.error(`[social] --dry: dosya yazılmadı (sağlık kapısı: ${verdict?.reason ?? 'geçer'}; analiz kapısı --dry'da uygulanmaz).`)
+    console.error(payload.accounts.map((a) => `  ${a.slug} (@${a.instagram}): ${a.posts.length} gönderi`).join('\n'))
+    return
+  }
+  // SAĞLIK KAPISI — şüpheli/eksik çekim eski veriyi EZMESİN (auto-deploy kalkanı).
+  if (verdict) {
+    console.error(`[social] SAĞLIK KAPISI: ${verdict.reason} — eski veri KORUNDU, yazılmadı.`)
+    if (STRICT) process.exitCode = verdict.exitCode // refresh-social doğru ipucunu versin
+    return
+  }
+  writeFileSync(`${OUT_FILE}.tmp`, JSON.stringify(payload, null, 2) + '\n')
+  renameSync(`${OUT_FILE}.tmp`, OUT_FILE)
+  console.error(`[social] yazıldı → ${OUT_FILE}`)
+}
+
+async function main() {
+  // Önceki yayın ÇEKİMDEN ÖNCE okunur: bozuksa IG'ye boşa istek atmadan durulur.
+  const prev = await readPrev()
+  const { browser, viaCdp, page } = await openBrowser()
   try {
     await assertLoggedIn(page)
-
     // qnb-emeklilik & qnb-sigorta aynı handle → handle bazında bir kez çek.
-    const targets = SOCIAL_ACCOUNTS.filter(
-      (a) => a.instagram && (ONLY.length === 0 || ONLY.includes(a.slug)),
-    )
-    const uniqueHandles = [...new Set(targets.map((a) => a.instagram))]
-    const byHandle = new Map()
-    const errors = []
-
-    for (const handle of uniqueHandles) {
-      console.error(`[social] çekiliyor: @${handle}`)
-      // Anonim web_profile_info oran-sınırına (401/429) takılabilir → 3 deneme,
-      // başarısızlıkta daha uzun (insansı) backoff. Login'li oturumda nadirdir.
-      let done = false
-      for (let attempt = 1; attempt <= 3 && !done; attempt++) {
-        try {
-          byHandle.set(handle, await fetchProfile(page, handle))
-          done = true
-        } catch (e) {
-          if (attempt === 3) {
-            console.error(`[social] HATA @${handle}: ${e.message} (3 deneme tükendi)`)
-            errors.push({ handle, error: e.message })
-          } else {
-            console.error(`[social] @${handle} ${e.message} → yeniden denenecek (${attempt}/3)`)
-            await sleep(jitter(9000, 16000))
-          }
-        }
-      }
-      await sleep(jitter(4000, 10000)) // insansı pacing
-    }
-
-    // Stage 2: caption + görsel analizi (görsel URL'leri TAZE iken — fbcdn
-    // bağlantıları süreli). byHandle gönderileri slug'lar arası paylaşıldığından
-    // (qnb) handle düzeyinde TEK kez analiz edilir; eşzamanlılık havuzla sınırlı.
+    const uniqueHandles = [...new Set(TARGETS.map((a) => a.instagram))]
+    const fetched = await fetchAllProfiles(page, uniqueHandles)
     const willAnalyze = !DRY && !NO_LLM && llmEnabled()
-    if (willAnalyze) {
-      const nameByHandle = new Map(
-        targets.map((a) => [a.instagram, NAME_BY_SLUG.get(a.slug) || a.slug]),
-      )
-      const allPosts = []
-      for (const [handle, data] of byHandle) {
-        for (const post of data.posts) allPosts.push({ handle, post })
-      }
-      console.error(`[social] ${allPosts.length} gönderi analiz ediliyor (LLM)...`)
-      await mapPool(allPosts, ANALYZE_CONCURRENCY, async ({ handle, post }) => {
-        post.analysis = await analyzeSocialPost({
-          insurer: nameByHandle.get(handle),
-          caption: post.caption,
-          imageUrl: post.thumbnailUrl || post.mediaUrl,
-        })
-      })
-    } else if (!DRY && !NO_LLM) {
-      console.error('[social] LLM kapalı (anahtar yok) — analiz atlandı.')
-    }
+    if (!willAnalyze && !DRY && !NO_LLM) console.error('[social] LLM kapalı (anahtar yok) — analiz atlandı.')
+    const byHandle = willAnalyze ? await analyzeAll(fetched.byHandle, TARGETS) : fetched.byHandle
 
-    // Ortak handle TEKİLLEŞTİR: qnb-emeklilik, qnb-sigorta ile AYNI @qnb_sigorta
-    // hesabını paylaşır → aynı gönderiler iki slug altında çift çıkmasın. İlk
-    // slug (qnb-sigorta) hesabı taşır; sonraki paylaşan slug elenir.
-    const seenHandle = new Set()
-    const accounts = targets
-      .filter((a) => {
-        if (seenHandle.has(a.instagram)) return false
-        seenHandle.add(a.instagram)
-        return true
-      })
-      .map((a) => {
-        const data = byHandle.get(a.instagram)
-        return {
-          slug: a.slug,
-          instagram: a.instagram,
-          profileUrl: a.url,
-          verified: data?.isVerified ?? a.verified,
-          followers: data?.followers ?? null,
-          posts: data?.posts ?? [],
-        }
-      })
-
-    const allOut = accounts.flatMap((a) => a.posts)
-    const payload = {
+    const payload = buildSocialPayload({
+      targets: TARGETS,
+      byHandle,
+      prev,
+      errors: fetched.errors,
       generatedAt: new Date().toISOString(),
-      analyzed: willAnalyze,
-      accountCount: accounts.length,
-      postCount: allOut.length,
-      campaignPostCount: allOut.filter((p) => p.analysis?.isCampaign).length,
-      accounts,
-      errors,
-    }
-
+      partial: ONLY.length > 0,
+    })
+    const stale = payload.accounts.filter((a) => a.stale).length
     console.error(
-      `[social] ${payload.accountCount} hesap, ${payload.postCount} gönderi` +
-        `${willAnalyze ? `, ${payload.campaignPostCount} kampanya gönderisi` : ''}` +
-        `, ${errors.length} hata`,
+      `[social] ${payload.accountCount} hesap (${byHandle.size} taze${stale ? `, ${stale} önceki veriden` : ''}), ` +
+        `${payload.postCount} gönderi, ${payload.campaignPostCount} kampanya gönderisi, ${fetched.errors.length} hata`,
     )
-    if (DRY) {
-      console.error('[social] --dry: dosya yazılmadı.')
-      console.error(
-        accounts
-          .map((a) => `  ${a.slug} (@${a.instagram}): ${a.posts.length} gönderi`)
-          .join('\n'),
-      )
-    } else {
-      // SAĞLIK KAPISI — şüpheli/eksik çekim eski veriyi EZMESİN (auto-deploy kalkanı).
-      // Kampanya boru hattıyla aynı mantık: 0 gönderi veya öncekine göre >%50 düşüş
-      // → yazma; --strict ise exit 1 (sarmalayıcı deploy'u iptal eder).
-      let prevCount = 0
-      try {
-        prevCount = JSON.parse(readFileSync(OUT_FILE, 'utf8')).postCount ?? 0
-      } catch {
-        prevCount = 0
-      }
-      const healthy =
-        payload.postCount > 0 &&
-        payload.accountCount > 0 &&
-        (prevCount === 0 || payload.postCount >= prevCount * 0.5)
-      if (!healthy) {
-        console.error(
-          `[social] SAĞLIK KAPISI: şüpheli çekim (şimdi ${payload.postCount} gönderi, önce ${prevCount}) — eski veri KORUNDU, yazılmadı.`,
-        )
-        if (STRICT) process.exit(1)
-        return
-      }
-      writeFileSync(OUT_FILE, JSON.stringify(payload, null, 2) + '\n')
-      console.error(`[social] yazıldı → ${OUT_FILE}`)
-    }
+    gateAndWrite(payload, { handleCount: uniqueHandles.length, byHandle, prev })
   } finally {
     // CDP'de browser.close() bazı sürümlerde gerçek Chrome'u kapatır → yalnız
     // page kapat (kullanıcının debug Chrome'u açık kalır). Kendi launch'ımızda
@@ -343,3 +363,4 @@ main().catch((e) => {
   console.error('[social] beklenmeyen hata:', e)
   process.exit(1)
 })
+
