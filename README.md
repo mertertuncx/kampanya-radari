@@ -98,16 +98,17 @@ kaynaktan (şirket sayfası, EGM/SEDDK/TEFAS, Instagram) türetilir ve kaynağı
 
 ![Mobil](docs/screenshots/mobile.png)
 
+### Şirketler
+İzlenen her şirket tek satır: aktif kampanya (tıkla → kampanyaları), EGM gönüllü BES fon
+büyüklüğü, sektör payı, katılımcı ve son 45 gün Instagram gönderisi.
+
+![Şirketler tablosu](docs/screenshots/sirketler.png)
+
 ### Resmî Sektör Verisi
-EGM kapsam gauge'i + sektör künyeleri, gönüllü/OKS karşılaştırması, şirket başına
-kırılım ve TEFAS fon getirileri.
+EGM kapsam göstergesi + sektör künyeleri, gönüllü/OKS karşılaştırması, şirket başına
+kırılım, TEFAS fon getirileri ve "Tüm resmî veri" tablosu (sıralanabilir, CSV).
 
-![Resmî Sektör Verisi](docs/screenshots/resmi-sektor.png)
-
-### Tüm resmî veri tablosu
-Şirket / fon / sektör sekmeleri; sıralanabilir, aranabilir, CSV indirilebilir.
-
-![Veri tablosu](docs/screenshots/veri-tablosu.png)
+![Resmî Sektör Verisi](docs/screenshots/resmi.png)
 
 ## Nasıl çalışır? (Mimari)
 
