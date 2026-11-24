@@ -15,6 +15,10 @@ import {
   synthesisSentence,
   formatFollowers,
   TONE_SIGNAL,
+  socialAnchorMs,
+  windowPosts,
+  mediaSrcOf,
+  countPostsBySlug,
 } from '../src/lib/social.js'
 
 const NOW = Date.parse('2026-06-20T12:00:00Z')
@@ -283,7 +287,93 @@ describe('synthesisFacts + synthesisSentence', () => {
   })
   it('eksik olguda zarif kısalır', () => {
     expect(synthesisSentence({ totalPosts: 10, campaignCount: 2, topAccounts: [], topTheme: null }))
-      .toBe("10 gönderiden 2'i kampanya sinyali.")
+      .toBe("10 gönderiden 2'si kampanya sinyali.")
     expect(synthesisSentence({ totalPosts: 0 })).toBe('')
+  })
+  it('speaks in the past tense, anchored to the snapshot date, when the data is stale', () => {
+    const facts = {
+      totalPosts: 105,
+      campaignCount: 18,
+      topAccounts: ['Allianz', 'HDI Fiba'],
+      topTheme: { theme: 'emeklilik', count: 30 },
+    }
+    const s = synthesisSentence(facts, { asOf: '28 Haz 2026' })
+    expect(s).toBe(
+      "105 gönderiden 18'i kampanya sinyaliydi. 28 Haz 2026 öncesindeki haftada Allianz ve " +
+        'HDI Fiba en aktifti. Dönemin en çok konuşulan teması “emeklilik” oldu.',
+    )
+    expect(s).not.toMatch(/en aktif\./)
+  })
+  it('keeps the present-tense sentence for fresh data (no asOf)', () => {
+    const s = synthesisSentence({
+      totalPosts: 3,
+      campaignCount: 1,
+      topAccounts: ['AgeSA'],
+      topTheme: null,
+    })
+    expect(s).toBe("3 gönderiden 1'i kampanya sinyali. AgeSA en aktif.")
+  })
+})
+
+describe('countPostsBySlug — pencereli gönderi sayımı (PDF "Gönderi" sütunu)', () => {
+  it('counts only the posts it is given, per account slug', () => {
+    const flat = flattenPosts(
+      [
+        acc({ posts: [post(), post(), post({ timestamp: iso(90) })] }),
+        acc({ slug: 'allianz', posts: [post()] }),
+      ],
+      imap,
+    )
+    const windowed = filterByWindow(flat, 45, NOW)
+    const counts = countPostsBySlug(windowed)
+    expect(counts.get('agesa')).toBe(2)
+    expect(counts.get('allianz')).toBe(1)
+    expect(counts.get('axa')).toBeUndefined()
+  })
+})
+
+describe('socialAnchorMs — pencere derleme anına sabitlenir', () => {
+  it('geçerli generatedAt → o an (ziyaret anı değil)', () => {
+    const gen = '2026-06-01T10:00:00Z'
+    expect(socialAnchorMs(gen, NOW)).toBe(Date.parse(gen))
+  })
+  it('eksik/bozuk generatedAt → şimdi', () => {
+    expect(socialAnchorMs(null, NOW)).toBe(NOW)
+    expect(socialAnchorMs('bozuk', NOW)).toBe(NOW)
+  })
+  it('gelecekteki derleme anı (saat kayması) şimdiye kırpılır', () => {
+    expect(socialAnchorMs('2099-01-01T00:00:00Z', NOW)).toBe(NOW)
+  })
+})
+
+describe('windowPosts — bölümün gerçekten gösterdiği gönderiler', () => {
+  it('aylar sonra ziyarette bile derleme anına göre pencere dolu kalır', () => {
+    const genMs = NOW
+    const accounts = [acc({ posts: [post({ timestamp: iso(5) }), post({ timestamp: iso(80) })] })]
+    const monthsLater = NOW + 140 * 86_400_000
+    const anchor = socialAnchorMs(new Date(genMs).toISOString(), monthsLater)
+    expect(windowPosts(accounts, imap, anchor)).toHaveLength(1)
+    // eski davranış (ziyaret anına göre) bölümü boşaltıyordu:
+    expect(filterByWindow(flattenPosts(accounts, imap), 45, monthsLater)).toHaveLength(0)
+  })
+})
+
+describe('mediaSrcOf — yüklenemeyecek görsel istenmez', () => {
+  const ORIGIN = 'https://kampanya.mertertunc.com'
+  it('dış (fbcdn) imzalı URL → null (CSP engeller, süresi dolar)', () => {
+    const p = { thumbnailUrl: 'https://instagram.fsaw2-2.fna.fbcdn.net/v/x.jpg?oe=6870', mediaUrl: null }
+    expect(mediaSrcOf(p, ORIGIN)).toBeNull()
+  })
+  it('null/boş görsel alanları → null', () => {
+    expect(mediaSrcOf({ thumbnailUrl: null, mediaUrl: null }, ORIGIN)).toBeNull()
+    expect(mediaSrcOf({ thumbnailUrl: '  ' }, ORIGIN)).toBeNull()
+    expect(mediaSrcOf(null, ORIGIN)).toBeNull()
+  })
+  it('aynı origin (self-hosted) göreli yol → mutlak URL', () => {
+    expect(mediaSrcOf({ thumbnailUrl: '/social/abc.jpg' }, ORIGIN)).toBe(`${ORIGIN}/social/abc.jpg`)
+  })
+  it('data:image kullanılır; javascript: reddedilir', () => {
+    expect(mediaSrcOf({ thumbnailUrl: 'data:image/png;base64,AAA' }, ORIGIN)).toBe('data:image/png;base64,AAA')
+    expect(mediaSrcOf({ thumbnailUrl: 'javascript:alert(1)' }, ORIGIN)).toBeNull()
   })
 })

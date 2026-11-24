@@ -7,6 +7,7 @@ import {
   formatTRYCompact,
   formatPercentTR,
   formatPercentSigned,
+  formatShareTR,
   groupFundsByInsurer,
   bestFundReturn,
   medianReturn,
@@ -120,6 +121,28 @@ describe('computeCoverage — izlenen ∩ resmî liste', () => {
     ]
     expect(computeCoverage(TRACKED, companies).matchedCount).toBe(1)
   })
+  it('payda TEKİL şirkettir: aynı slug iki unvanla → bir şirket (Allianz ×2 → %100)', () => {
+    const companies = [
+      { name: 'Allianz Hayat ve Emeklilik AŞ', slug: 'allianz' },
+      { name: 'Allianz Yaşam ve Emeklilik AŞ', slug: 'allianz' },
+      { name: 'Anadolu Hayat Emeklilik AŞ', slug: 'anadolu-hayat' },
+    ]
+    const cov = computeCoverage(TRACKED, companies)
+    expect(cov.officialCount).toBe(2)
+    expect(cov.matchedCount).toBe(2)
+    expect(cov.matchedPct).toBe(100)
+  })
+  it('slug olmadan aynı ad iki kez → tek şirket, untracked bir kez listelenir', () => {
+    const companies = [
+      { name: 'Generali Sigorta A.Ş.', slug: null },
+      { name: 'generali sigorta a.ş.', slug: null },
+      { name: 'Anadolu Hayat Emeklilik AŞ', slug: 'anadolu-hayat' },
+    ]
+    const cov = computeCoverage(TRACKED, companies)
+    expect(cov.officialCount).toBe(2)
+    expect(cov.untracked).toEqual(['Generali Sigorta A.Ş.'])
+    expect(cov.matchedPct).toBe(50)
+  })
   it('boş liste → sıfırlar, pct 0 (bölme yok)', () => {
     const cov = computeCoverage(TRACKED, [])
     expect(cov.officialCount).toBe(0)
@@ -148,6 +171,27 @@ describe('tr-TR formatlayıcılar', () => {
   it('formatPercentSigned — getiri her zaman işaretli', () => {
     expect(formatPercentSigned(42.3)).toBe('+%42,3')
     expect(formatPercentSigned(0)).toBe('%0')
+  })
+  // Vienna Life gönüllü BES sektör payı %0,027 → "%0" (hiç fonu yok gibi) okunuyordu.
+  it('formatShareTR — sıfır olmayan küçük pay "<%0,1", tam 0 ve normal paylar değişmez', () => {
+    expect(formatShareTR(0.027)).toBe('<%0,1')
+    expect(formatShareTR(0.0001)).toBe('<%0,1')
+    expect(formatShareTR(0.0499)).toBe('<%0,1')
+    expect(formatShareTR(0.05)).toBe('%0,1') // 1 ondalık yuvarlama eşiği: artık 0 değil
+    expect(formatShareTR(0.06)).toBe('%0,1')
+    expect(formatShareTR(21.43)).toBe('%21,4')
+    expect(formatShareTR(100)).toBe('%100')
+    expect(formatShareTR(0)).toBe('%0')
+    expect(formatShareTR(-0)).toBe('%0')
+    expect(formatShareTR(-0.027)).toBe('-<%0,1')
+    expect(formatShareTR(-1.24)).toBe('-%1,2')
+    expect(formatShareTR(null)).toBe('—')
+    expect(formatShareTR(Number.NaN)).toBe('—')
+  })
+  it('formatPercentTR / formatPercentSigned küçük değer biçimi DEĞİŞMEDİ (getiri semantiği)', () => {
+    expect(formatPercentTR(0.027)).toBe('%0')
+    expect(formatPercentSigned(0.027)).toBe('+%0')
+    expect(formatPercentSigned(-0.027)).toBe('-%0')
   })
 })
 

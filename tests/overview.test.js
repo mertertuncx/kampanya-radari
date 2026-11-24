@@ -65,3 +65,26 @@ describe('computeOverviewFacts — topReward ₺ tabanlı, birim karışıklığ
     expect(facts.endingThisWeek).toBe(1) // 2026-06-18, REF+7 içinde
   })
 })
+
+describe('computeOverviewFacts — "bugün" her zaman TR takvim günü (#48)', () => {
+  const augStart = [{ insurer: 'A', name: 'x', startDate: '2026-08-01', endDate: '2026-08-05' }]
+
+  it('UTC zaman damgası METNİ (payload generatedAt) TR gününe çevrilir', () => {
+    // 2026-07-31T22:30Z = 1 Ağustos 01:30 İstanbul → Ağustos başlangıcı "bu ay başladı"
+    const fromString = computeOverviewFacts(augStart, '2026-07-31T22:30:00.000Z')
+    const fromDate = computeOverviewFacts(augStart, new Date('2026-07-31T22:30:00.000Z'))
+    expect(fromString.startedThisMonth).toBe(1)
+    expect(fromString).toEqual(fromDate)
+  })
+
+  it("'YYYY-MM-DD' olduğu gibi TR günüdür", () => {
+    expect(computeOverviewFacts(augStart, '2026-07-31').startedThisMonth).toBe(0)
+    expect(computeOverviewFacts(augStart, '2026-08-01').startedThisMonth).toBe(1)
+  })
+
+  it('geçersiz refDate açık RangeError fırlatır', () => {
+    expect(() => computeOverviewFacts(augStart, 'bozuk')).toThrow(RangeError)
+    expect(() => computeOverviewFacts(augStart, '2026-02-31')).toThrow(RangeError)
+    expect(() => computeOverviewFacts(augStart, new Date('bozuk'))).toThrow(RangeError)
+  })
+})

@@ -6,7 +6,7 @@ vi.mock('../scripts/core.mjs', async (orig) => {
   return { ...actual, sleep: () => Promise.resolve() }
 })
 
-import { chatJSON, parseJsonLoose } from '../scripts/llm.mjs'
+import { chatJSON, parseJsonLoose, resetLlmState, llmEnabled, llmHealthy } from '../scripts/llm.mjs'
 
 const okRes = (obj) => ({ ok: true, status: 200, json: async () => obj })
 const errRes = (status) => ({ ok: false, status, json: async () => ({}) })
@@ -35,6 +35,7 @@ describe('chatJSON — dayanıklılık (fetch mock)', () => {
     process.env.OPENROUTER_MODEL = 'google/gemini-2.5-flash'
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     global.fetch = vi.fn()
+    resetLlmState()
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -68,6 +69,26 @@ describe('chatJSON — dayanıklılık (fetch mock)', () => {
     expect(body2.response_format.type).toBe('json_object')
   })
 
+  it('json_schema reddi deneme hakkı YEMEZ: 400 → kesik → tam ⇒ başarı (3 istek) [bulgu #68]', async () => {
+    // `attempt -= 1` olmadan kesik yanıttan sonra deneme kalmaz ve sonuç null olurdu.
+    global.fetch
+      .mockResolvedValueOnce(errRes(400)) // schema reddedildi (hak yemez)
+      .mockResolvedValueOnce(okRes(content('{"x":1'))) // kesik → yeniden dene
+      .mockResolvedValueOnce(okRes(content('{"x":1}'))) // tam
+    const r = await chatJSON('sys', 'usr', { schema: { type: 'object' } })
+    expect(r).toEqual({ x: 1 })
+    expect(global.fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('408 (OpenRouter üst-akış zaman aşımı) geçicidir → bir kez yeniden dener [bulgu #53]', async () => {
+    global.fetch
+      .mockResolvedValueOnce(errRes(408))
+      .mockResolvedValueOnce(okRes(content('{"ok":1}')))
+    const r = await chatJSON('sys', 'usr')
+    expect(r).toEqual({ ok: 1 })
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+  })
+
   it('kesik yanıtı bir kez daha dener, sonra başarılı olur', async () => {
     global.fetch
       .mockResolvedValueOnce(okRes(content('{"x":1'))) // kesik → parse null
@@ -89,5 +110,48 @@ describe('chatJSON — dayanıklılık (fetch mock)', () => {
     const r = await chatJSON('sys', 'usr')
     expect(r).toBeNull()
     expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('chatJSON — kalıcı hata / sağlık (denetim regresyonları)', () => {
+  beforeEach(() => {
+    process.env.OPENROUTER_API_KEY = 'test-key'
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    global.fetch = vi.fn()
+    resetLlmState()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete process.env.OPENROUTER_API_KEY
+  })
+
+  it('402 (kredi bitti) anahtarı koşu boyunca devre dışı bırakır; sağlık false', async () => {
+    global.fetch.mockResolvedValue(errRes(402))
+    expect(await chatJSON('s', 'u')).toBeNull()
+    expect(llmEnabled()).toBe(false)
+    expect(llmHealthy()).toBe(false)
+    // sonraki çağrı ağa hiç çıkmaz
+    expect(await chatJSON('s', 'u')).toBeNull()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('çağrıların çoğu başarısızsa sağlık false (anahtar var olsa da)', async () => {
+    global.fetch.mockResolvedValue(errRes(500))
+    await chatJSON('s', 'u')
+    await chatJSON('s', 'u')
+    expect(llmEnabled()).toBe(true)
+    expect(llmHealthy()).toBe(false)
+  })
+
+  it('json_schema reddi hatırlanır: sonraki çağrı doğrudan json_object', async () => {
+    global.fetch
+      .mockResolvedValueOnce(errRes(400))
+      .mockResolvedValueOnce(okRes(content('{"a":1}')))
+      .mockResolvedValueOnce(okRes(content('{"b":2}')))
+    await chatJSON('s', 'u', { schema: { type: 'object' } })
+    await chatJSON('s', 'u', { schema: { type: 'object' } })
+    expect(global.fetch).toHaveBeenCalledTimes(3)
+    const third = JSON.parse(global.fetch.mock.calls[2][1].body)
+    expect(third.response_format.type).toBe('json_object')
   })
 })

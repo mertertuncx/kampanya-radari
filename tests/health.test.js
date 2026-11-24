@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   evaluateHealthGate,
+  liveCountOf,
   payloadIsEnriched,
   unregisteredSlugs,
   enrichmentFillRate,
@@ -69,6 +70,30 @@ describe('evaluateHealthGate — şüpheli koşu koruması', () => {
   it('eşiğin tam üstü tarama geçer', () => {
     // 14 tarandı = eşik → geçer
     expect(evaluateHealthGate({ ...healthy, scanned: 14 }).block).toBe(false)
+  })
+})
+
+describe('evaluateHealthGate — sayı düşüşü koruması', () => {
+  it('hâlâ geçerli kayıtların yarısından fazlası kaybolursa bloklanır', () => {
+    const r = evaluateHealthGate({ ...healthy, publishableCount: 2, prevLiveCount: 20 })
+    expect(r.block).toBe(true)
+    expect(r.reason).toMatch(/20 → 2/)
+  })
+  it('eşikte (yarısı) geçer; --allow-drop kaçış kapısı', () => {
+    expect(evaluateHealthGate({ ...healthy, publishableCount: 10, prevLiveCount: 20 }).block).toBe(
+      false,
+    )
+    expect(
+      evaluateHealthGate({ ...healthy, publishableCount: 2, prevLiveCount: 20, allowDrop: true })
+        .block,
+    ).toBe(false)
+  })
+  it('liveCountOf: süresi dolmuşları taban saymaz', () => {
+    const prev = {
+      campaigns: [{ endDate: '2026-07-31' }, { endDate: '2026-12-31' }, {}],
+    }
+    expect(liveCountOf(prev, '2026-11-11')).toBe(2)
+    expect(liveCountOf(null, '2026-11-11')).toBe(0)
   })
 })
 
