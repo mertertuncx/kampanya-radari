@@ -88,7 +88,8 @@ kaynaktan (şirket sayfası, EGM/SEDDK/TEFAS, Instagram) türetilir ve kaynağı
   linkleri** (`?kat=&firma=&tur=&q=`); **PDF rapor** dışa aktarımı.
 - **RSS + arşiv** — yeni kampanyalar `rss.xml`'de; süresi dolanlar 180 gün arşivde.
 - **Erişilebilir & duyarlı** — semantik HTML, klavye, görünür odak, tüm hareket
-  `prefers-reduced-motion` güvenli (3D RM/mobilde mount edilmez), 320–1920 px akıcı.
+  `prefers-reduced-motion` güvenli (RM'de 3D evren tek statik kare çizer, döngü yok;
+  hero aurora WebGL'i RM'de ve ≤480 px ekranda hiç kurulmaz), 320–1920 px akıcı.
 - **Sıfır arka uç** — tamamen statik SPA; tüm veri derleme zamanında üretilip
   repoya commit edilir ("data-as-code").
 
@@ -156,18 +157,22 @@ highlights[]?, startDate?, endDate?, firstSeen?, sourceUrl, sourceName
 | Dosya | Sorumluluk |
 |---|---|
 | `scripts/sources.js` | Kampanya kaynak tanımları + `parse(html, source)` kapanışları — **22 kaynak**: 10 sigortacının kendi sayfası + 12 banka-partner kanalı (aktif + izleme; hedef = EGM'nin 15 hayat+emeklilik şirketi). |
-| `scripts/fetch-campaigns.mjs` | Orkestrasyon: çek (gerekirse headless render) → parse → AI sınıflandır → detay/PDF zenginleştir → dedupe → süreyi ele → **sağlık kapısı** → JSON. |
+| `scripts/fetch-campaigns.mjs` | Orkestrasyon: çek (gerekirse headless render) → parse → AI sınıflandır → detay/PDF zenginleştir → dedupe → önceki yayından eksik alan taşı → süreyi ele → **sağlık kapısı** (0 kampanya / taranamayan kaynak / yarıdan fazla düşüş / AI-zengin verinin sezgisele düşmesi / ölü LLM anahtarı) → atomik JSON yazımı. |
+| `scripts/enrich.mjs` · `net.mjs` · `registry.mjs` | Zenginleştirme (regex + LLM) · zaman aşımlı ağ G/Ç + akış boyut tavanlı PDF · sıra-bağımsız id, firstSeen kaydı, arşiv, taşıma. |
 | `scripts/fetch-official.mjs` | **EGM** sektör istatistikleri (ana sayfa) + **SEDDK** lisanslı emeklilik şirketi listesi + **EGM Emakin RPC** şirket-bazlı (katılımcı/OKS/emekli/devlet katkısı/katkı payı). |
-| `scripts/fetch-funds.mjs` | **TEFAS** EMK fonları: 399 fonun getiri (1a–5y) + fon büyüklüğü + yatırımcı + EGM'den segment/faiz/kurucu/gider oranı; sigortacıya eşler. |
+| `scripts/fetch-funds.mjs` · `funds-merge.mjs` | **TEFAS** EMK fonları: 399 fonun getiri (1a–5y) + fon büyüklüğü + yatırımcı + EGM'den segment/faiz/kurucu/gider oranı; sigortacıya eşler. TEFAS'ın "tümü 0" boşluğu eksik veri sayılır: önceki değer (≤30 gün, `carried` işaretli) taşınır, taşınamazsa `null` — asla sahte %0. |
 | `scripts/egm-rpc.mjs` | EGM Emakin BPM RPC paylaşılan istemcisi (token + getReportData). |
 | `scripts/official-parse.mjs` | Resmî kaynak parser'ları (EGM/SEDDK), saf + test edilir. |
 | `scripts/classify · extract · dedupe · overview · reward · parse-helpers` | Sınıflandırma, tarih/özet/metrik çıkarımı, tekilleştirme, kesin özet-olguları, ödül-tutarı, liste-ayrıştırma çekirdeği. |
-| `scripts/llm.mjs` | İsteğe bağlı OpenRouter LLM katmanı (sınıflandırma + alan doldurma + özet). |
-| `scripts/build-rss.mjs` | `rss.xml` üretimi. |
+| `scripts/llm.mjs` · `llm-prompts.mjs` · `llm-validate.mjs` | İsteğe bağlı OpenRouter LLM katmanı (sınıflandırma + alan doldurma + özet). 401/402/403'te koşunun kalanı sezgisele düşer; önbellek istem-sürümlü + okumada TTL; kaynak metinde geçmeyen sayı taşıyan AI alanı düşürülür. |
+| `scripts/rss.mjs` | `rss.xml` üretici (saf) — her `vite build`'de Vite eklentisiyle dist'e yazılır; `npm run rss:print` stdout'a basar. |
+| `scripts/social-merge.mjs` | Sosyal Nabız birleştirme: çekilemeyen hesap silinmez (önceki hali taşınır), imzalı/süreli Instagram CDN URL'leri yayınlanmaz. |
+| `src/lib/tr-date.js` · `reward-core.js` · `overview-facts.js` | Ön yüz + boru hattının ORTAK saf çekirdeği: İstanbul takvim günü, ₺ ödül tutarı, özet künyeleri (ön yüz bunları render anında canlı hesaplar). |
 | `src/lib/official.js` | Saf yardımcılar: kapsam hesabı, şirket↔slug eşleme (Türkçe ı/i fold), tr-TR formatlayıcılar, fon agregatları. |
 
-`prebuild`, `vite build`'den önce `fetch-campaigns → fetch-official → fetch-funds →
-build-rss` zincirini çalıştırır. Sosyal veri ayrı bir derleme adımıyla üretilip
+`prebuild`, `vite build`'den önce `fetch-campaigns → fetch-official → fetch-funds`
+zincirini çalıştırır (her biri payload `generatedAt`'i taze ise atlar). RSS ayrı bir
+adım değildir; `vite build` sırasında üretilir. Sosyal veri ayrı bir derleme adımıyla üretilip
 `social.generated.json`'a commit edilir.
 
 ## Resmî veri kaynakları
@@ -209,9 +214,17 @@ cp .env.example .env
 - **React 19 + Vite 8** (JSX; TypeScript yok), **düz CSS** + OKLCH tasarım token'ları.
 - Tipografi: **Bricolage Grotesque** (display) + **Inter** (gövde) + **JetBrains Mono**.
 - Tasarım: **"Obsidian Aurora"** sinematik dark-fintech.
-- **3D & hareket:** **three.js** (3D evren konstelasyonu + hero aurora), **GSAP** +
-  @gsap/react + **Lenis** (scroll/scrub), **Motion** (gesture/state), **d3** — tümü
-  `prefers-reduced-motion` güvenli; ağır 3D lazy yüklenir.
+- **3D & hareket:** **three.js** (3D evren konstelasyonu + hero aurora; ayrı lazy
+  chunk), **Lenis** (yumuşak kaydırma; dinamik import — dokunmatikte ve
+  reduced-motion'da hiç inmez), saf **CSS scroll-driven animation** + keyframe/geçişler
+  (hero çıkış scrub'ı, reveal'lar; desteklemeyen tarayıcıda olay-güdümlü JS geri
+  düşüşü) — ayrı bir animasyon kütüphanesi yok; tümü `prefers-reduced-motion` güvenli.
+  3B sahneler (evren + hero aurora) sürekli kare döngüsünü yalnız donanım GPU'da
+  çalıştırır: reduced-motion'da ve yazılım WebGL'de (SwiftShader, WARP "Microsoft
+  Basic Render Driver", llvmpipe/softpipe — `webgl-support.js` kademesi) ilk kareyi
+  (yazılım yolunda evrenin ~2 s'lik intro'su dahil) çizip durur, yalnız
+  etkileşim/boyut/odak değişiminde yeniden çizer; donanım GPU'da davranış aynı.
+  E2E döngü yolunu init-script ile seçer (`tests/e2e/gl-tier.js`; ürün bayrağı yok).
 - Derleme zamanı çekme: **cheerio**, **pdf-parse**, **curl**/`fetch` (resmî API'ler),
   isteğe bağlı **Playwright** (bot korumalı sayfaların headless render'ı).
 - Test: **Vitest** (birim) + **Playwright** (E2E + axe). **ESLint** (düz yapılandırma).
@@ -219,7 +232,7 @@ cp .env.example .env
 
 ## Kurulum ve çalıştırma
 
-Gereksinim: Node.js 18+.
+Gereksinim: Node.js 20.19+ ya da 22.13+ (Vite 8 / ESLint 10 alt sınırı; CI Node 22 kullanır).
 
 ```bash
 git clone https://github.com/mertertuncx/kampanya-radari.git

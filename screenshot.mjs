@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import { existsSync, mkdirSync } from 'fs';
 
 const outDir = './screenshots';

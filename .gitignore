@@ -38,10 +38,10 @@ playwright-report/
 # Tek-seferlik login storageState alternatifi (kullanılırsa)
 social-auth.json
 
-# Env
+# Env (.env.example HARİÇ tüm .env* dosyaları)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Editor
 .vscode/*

@@ -1,0 +1,7 @@
+# Satır sonları depoda LF (Windows checkout CRLF üretip tüm-dosya diff gürültüsü yaratıyordu).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.woff2 binary
+*.cmd text eol=crlf

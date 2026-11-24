@@ -5,17 +5,31 @@
 #   schedule:
 #     - cron: '0 6 * * *'   # her gün 06:00 UTC (09:00 TRT)
 #
-# Opsiyonel secret'lar:
-#   OPENROUTER_API_KEY     — yoksa pipeline sezgisel modda koşar (build kırılmaz)
-#   CLOUDFLARE_API_TOKEN   — varsa build + Pages deploy adımları da koşar
+# Secret'lar:
+#   OPENROUTER_API_KEY     — KAMPANYA yenilemesi için gerekli. Yoksa kampanya adımı
+#                            uyarıyla ATLANIR (commit'li AI-zengin veri sezgisel
+#                            çıktıyla ezilmez); resmî veri + fonlar yine yenilenir.
+#   CLOUDFLARE_API_TOKEN   — opsiyonel; varsa build + Pages deploy adımları da koşar
 #   CLOUDFLARE_ACCOUNT_ID  — deploy için token'la birlikte gerekli
+#
+# Derleyiciler BAĞIMSIZ adımlardır: birinin sağlık kapısı (--strict) düşerse o
+# derleyici dosyasını yazmaz (önceki iyi veri korunur), diğerlerinin doğrulanmış
+# verisi yine commit'lenip yayınlanır; koşu sonda kırmızıya döner.
+#
+# Deploy dalı = tetiklenen dal: main → production; başka bir dalda (refresh.yml
+# değişikliğini denerken) → Pages ÖNİZLEME (production ezilmez).
+#
+# Güvenlik: sırlar YALNIZ ihtiyaç duyan adıma verilir (npm kurulum betikleri,
+# güvenilmeyen HTML/PDF ayrıştırma sırları görmez); checkout token'ı diske
+# kalıcı yazılmaz; push için token yalnız o adımda kullanılır; wrangler sabit
+# sürümle, betiksiz ve sırsız bir adımda kurulur.
 name: Kampanya verisi yenile
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: refresh
@@ -23,23 +37,36 @@ concurrency:
 
 jobs:
   refresh:
+    # Etiketten tetiklenirse push hedefi (HEAD:<etiket>) anlamsız olur — yalnız dal.
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Bu iş akışının YAZDIĞI (bot'a ait) veri dosyaları.
+      DATA_FILES: >-
+        src/data/campaigns.generated.json src/data/first-seen.json
+        src/data/official.generated.json src/data/funds.generated.json
+        src/data/funds-table.generated.json
+      WRANGLER_VERSION: 4.154.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      # Kurulum betikleri çalışmaz (tedarik zinciri); Playwright tarayıcısı ayrıca kurulur.
+      # Kilit dosyası özeti: dal ucuna geçince bağımlılıklar değiştiyse build öncesi yeniden kurulur.
+      - run: |
+          npm ci --ignore-scripts
+          sha256sum package-lock.json > "$RUNNER_TEMP/lock.sha256"
 
       - name: Playwright tarayıcı önbelleği
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -47,46 +74,161 @@ jobs:
       - name: Chromium kur (needsBrowser kaynakları için)
         run: npx playwright install --with-deps chromium
 
+      # Sağlık kapısı (0 kampanya / taranamayan kaynak / yarıdan fazla düşüş /
+      # AI-zengin verinin sezgisele düşmesi / ölü LLM anahtarı) --strict ile
+      # adımı kırmızıya boyar ve dosyaya yazmaz.
       - name: Kampanyaları derle (sağlık kapısı strict)
-        run: node scripts/fetch-campaigns.mjs --force --strict
-
-      - name: Kalite bekçisi + normalize diff
-        id: diffcheck
+        id: campaigns
+        continue-on-error: true
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          NEW=$(jq '.count' src/data/campaigns.generated.json)
-          PREV=$(git show HEAD:src/data/campaigns.generated.json | jq '.count')
-          echo "kampanya sayısı: $PREV → $NEW"
-          # Yarıdan fazla düşüş = şüpheli koşu (bot engeli / parser çürümesi) —
-          # iyi veriyi ezme, koşuyu kırmızıya boya.
-          if [ "$PREV" -gt 0 ] && [ $((NEW * 2)) -lt "$PREV" ]; then
-            echo "::error::Kampanya sayısı yarıdan fazla düştü ($PREV → $NEW) — commit edilmiyor."
-            exit 1
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::warning::OPENROUTER_API_KEY yok — kampanya yenilemesi ATLANDI (AI-zengin veri sezgisel çıktıyla ezilmez). Resmî veri + fonlar yine yenilenir."
+            exit 0
           fi
-          # generatedAt + overview (LLM, koşudan koşuya değişir) soyularak kıyas:
-          # gerçek içerik değişmediyse boş commit üretme.
-          jq 'del(.generatedAt, .overview)' src/data/campaigns.generated.json > /tmp/new.json
-          git show HEAD:src/data/campaigns.generated.json | jq 'del(.generatedAt, .overview)' > /tmp/prev.json
-          if cmp -s /tmp/new.json /tmp/prev.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "İçerik değişmedi — commit yok."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+          node scripts/fetch-campaigns.mjs --force --strict
 
-      - name: Commit + push
-        if: steps.diffcheck.outputs.changed == 'true'
+      - name: Resmî veri (sağlık kapısı strict)
+        id: official
+        continue-on-error: true
+        run: node scripts/fetch-official.mjs --force --strict
+
+      - name: Fonlar (sağlık kapısı strict)
+        id: funds
+        continue-on-error: true
+        run: node scripts/fetch-funds.mjs --force --strict
+
+      # Kuyrukta bekleyen koşu (concurrency) ya da koşu sırasında insan push'u:
+      # checkout edilen SHA artık dalın ucu değil. Bu koşunun YENİDEN YAZDIĞI veri
+      # dosyaları saklanır, dalın GÜNCEL ucuna geçilir, dosyalar geri konur; diff ve
+      # commit uçta yapılır, push reddedilirse aynı işlem tekrarlanır. (Kapısı düşen
+      # derleyicinin dosyası checkout'taki haldedir → taşınmaz, uçtaki veri kalır.)
+      # Uç, checkout'tan bu yana:
+      #   - boru hattı/şema kodunu değiştirdiyse (scripts/, src/lib/, src/data/*.js,
+      #     package-lock.json) → commit YOK, adım düşer: bu veri eski kodla + eski
+      #     önceki-yayınla üretildi; yeni UI ile eşlenip yayınlanmasın → iş akışını
+      #     yeniden tetikleyin (re-dispatch).
+      #   - bir veri dosyasını değiştirdiyse (insan düzeltmesi / yeniden türetme) →
+      #     o dosyanın GRUBUNDA (kampanya+first-seen, fon+fon-tablosu) UÇTAKİ sürüm
+      #     kalır; bu koşununki sessizce onu geri almaz, çiftler karışmaz.
+      # Normalize diff: koşuya bağlı alanlar (generatedAt, AI özet, koşu tarihi asOf,
+      # kaynak ok bayrakları, taranan kaynak sayısı) gerçek içerik değişimi sayılmaz.
+      - name: Normalize diff + commit + push (dalın güncel ucuna)
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          shopt -s nullglob
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          keep="$RUNNER_TEMP/fresh-data"
+          mkdir -p "$keep"
+          base=$(git rev-parse HEAD)
+          # Boru hattı/şema kodu (pathspec; kabuk glob'u değil).
+          pipeline=(scripts src/lib ':(glob)src/data/*.js' package-lock.json)
+          # Birlikte üretilen veri dosyaları birlikte taşınır ya da birlikte bırakılır.
+          group_of() {
+            case "$(basename "$1")" in
+              campaigns.generated.json | first-seen.json) echo src/data/campaigns.generated.json src/data/first-seen.json ;;
+              funds.generated.json | funds-table.generated.json) echo src/data/funds.generated.json src/data/funds-table.generated.json ;;
+              *) echo "src/data/$(basename "$1")" ;;
+            esac
+          }
+          for f in $DATA_FILES; do
+            git diff --quiet "$base" -- "$f" || cp "$f" "$keep/"
+          done
+          # Bozuk JSON asla commit'lenmez (set -e: geçersizse adım düşer).
+          for f in "$keep"/*.json; do jq empty "$f"; done
+          norm() {
+            case "$1" in
+              campaigns) jq 'del(.generatedAt, .overview, .overviewFacts.scannedCompanies)' ;;
+              official) jq 'del(.generatedAt, .sources)' ;;
+              *) jq 'del(.generatedAt, .asOf)' ;;
+            esac
+          }
+          content_changed() {
+            local changed=1
+            for f in campaigns official funds funds-table; do
+              path="src/data/$f.generated.json"
+              norm "$f" < "$path" > "$RUNNER_TEMP/new.json"
+              git show "HEAD:$path" | norm "$f" > "$RUNNER_TEMP/prev.json" || true
+              if ! cmp -s "$RUNNER_TEMP/new.json" "$RUNNER_TEMP/prev.json"; then
+                echo "içerik değişti: $f"
+                changed=0
+              fi
+            done
+            return $changed
+          }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/campaigns.generated.json
-          git add src/data/first-seen.json 2>/dev/null || true
-          git commit -m "chore: kampanya verisi yenilendi"
-          git push
+          changed=false
+          for attempt in 1 2 3; do
+            git fetch --quiet --no-tags --depth=1 "$remote" "$GITHUB_REF_NAME"
+            if ! git diff --quiet "$base" FETCH_HEAD -- "${pipeline[@]}"; then
+              echo "::error::Dal ucu checkout'tan bu yana boru hattı/şema kodunu değiştirdi (${pipeline[*]}) — bu koşunun verisi eski kodla üretildi; commit/deploy YOK. İş akışını yeniden tetikleyin (re-dispatch)."
+              exit 1
+            fi
+            git reset --quiet --hard FETCH_HEAD
+            for f in "$keep"/*; do
+              dest="src/data/$(basename "$f")"
+              # shellcheck disable=SC2046 # grup yolları boşluksuz; bilinçli bölme
+              if ! git diff --quiet "$base" FETCH_HEAD -- $(group_of "$f"); then
+                echo "::warning::$dest (ya da grubu) dal ucunda checkout'tan bu yana değişmiş (insan düzeltmesi / başka koşu) — uçtaki sürüm korunur, bu koşununki atlandı."
+                continue
+              fi
+              cp "$f" "$dest"
+            done
+            if ! content_changed; then
+              echo "Dal ucuna göre gerçek içerik değişmedi — commit/deploy yok."
+              break
+            fi
+            git add $DATA_FILES
+            git commit --quiet -m "chore: kampanya + resmî + fon verisi yenilendi"
+            if git push --quiet "$remote" "HEAD:${GITHUB_REF_NAME}"; then
+              changed=true
+              break
+            fi
+            echo "push reddedildi (deneme $attempt/3) — dalın yeni ucuna yeniden uygulanacak"
+            if [ "$attempt" = 3 ]; then exit 1; fi
+          done
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
+      # Deploy commit'lenen veriyle yapılır: `npx vite build` prebuild'i (canlı
+      # yeniden-çekim) ÇALIŞTIRMAZ — prod, repodaki veriden sapmasın.
       - name: Build (deploy için)
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npm run build
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          sha256sum --status -c "$RUNNER_TEMP/lock.sha256" || npm ci --ignore-scripts
+          npx vite build
+
+      # wrangler package.json'da yok: `npx wrangler` her koşuda EN YENİ sürümü indirip
+      # kurulum betikleriyle deploy token'ının bulunduğu adımda çalıştırıyordu.
+      - name: wrangler kur (sabit sürüm, betiksiz, sırsız)
+        if: steps.commit.outputs.changed == 'true'
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts "wrangler@${WRANGLER_VERSION}"
 
       - name: Cloudflare Pages deploy
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx wrangler pages deploy dist --project-name kampanya-radari
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "CLOUDFLARE_API_TOKEN yok — deploy atlandı."; exit 0; fi
+          # --no-install: yalnız az önce kurulan sabit sürüm (ağdan yeni sürüm çekilmez).
+          npx --no-install wrangler pages deploy dist --project-name kampanya-radari --branch "$GITHUB_REF_NAME"
+
+      - name: Derleyici sağlık kapısı özeti
+        if: always()
+        env:
+          CAMPAIGNS: ${{ steps.campaigns.outcome }}
+          OFFICIAL: ${{ steps.official.outcome }}
+          FUNDS: ${{ steps.funds.outcome }}
+        run: |
+          echo "kampanya=$CAMPAIGNS resmî=$OFFICIAL fon=$FUNDS"
+          for o in "$CAMPAIGNS" "$OFFICIAL" "$FUNDS"; do
+            if [ "$o" = failure ]; then
+              echo "::error::En az bir derleyicinin sağlık kapısı düştü — o veri yenilenmedi (önceki korundu)."
+              exit 1
+            fi
+          done
