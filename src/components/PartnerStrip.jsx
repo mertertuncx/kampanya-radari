@@ -21,7 +21,6 @@ export default function PartnerStrip({ campaigns }) {
     >
       <div className="container partners__inner">
         <header className="partners__head">
-          <p className="partners__eyebrow label">İş birlikleri</p>
           <h2 id="partners-title" className="partners__title">
             Kampanya partnerleri
           </h2>

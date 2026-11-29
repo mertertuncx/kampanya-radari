@@ -31,7 +31,13 @@
 }
 .resmi__kicker {
   margin: 0;
-  color: var(--text-faint);
+  font-family: var(--font-display);
+  font-size: var(--text-section-title);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: var(--track-tight);
+  text-transform: uppercase;
+  color: var(--text);
 }
 .resmi__meta {
   display: inline-flex;
@@ -221,7 +227,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   border: 1px solid var(--hairline);
 }
@@ -233,7 +239,7 @@
   color: var(--text-dim);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
@@ -295,7 +301,7 @@
 .fund-row__track {
   position: relative;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: color-mix(in oklch, var(--hairline), transparent 20%);
   overflow: hidden;
 }
@@ -445,7 +451,7 @@
   color: var(--text-dim);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
@@ -520,7 +526,7 @@
 .co-row__track {
   position: relative;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: color-mix(in oklch, var(--hairline), transparent 20%);
   overflow: hidden;
 }
@@ -568,7 +574,7 @@
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--accent-wash);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
     transform var(--dur-fast) var(--ease),

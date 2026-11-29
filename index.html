@@ -10,10 +10,10 @@
       name="description"
       content="Türkiye'de devam eden bireysel emeklilik (BES) ve hayat sigortası ürün kampanyalarını ilgili şirketlerin sayfalarından derleyip tek ekranda gösterir."
     />
-    <!-- theme-color = obsidyen zemin: mobil tarayıcı çubuğu sayfa zeminiyle
+    <!-- theme-color = çek kâğıdı zemin (--bg-deep): mobil tarayıcı çubuğu sayfa zeminiyle
          aynı tonda (--bg-deep) -->
-    <meta name="theme-color" content="#0b0a11" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#e9f0ec" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://kampanya.mertertunc.com/" />
     <link
@@ -53,9 +53,18 @@
     />
     <meta name="twitter:image" content="https://kampanya.mertertunc.com/og.png" />
 
+    <!-- Display fontu (self-hosted) — masthead başlığı ilk ekranın en büyük öğesi;
+         geç takas sıçramasın diye önceden yüklenir. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/big-shoulders-display-latin-900-normal.woff2"
+      crossorigin
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Bricolage Grotesque (display) + Inter (gövde/UI) + JetBrains Mono
+    <!-- Inter (gövde/UI) + JetBrains Mono
          (veri/etiket — tabular-nums sözleşmesi PDF/test için korunur).
          RENDER-BLOKLAMAZ: yalnız preload; stil sayfasını src/lib/fonts.js aynı
          URL'le script-ekli, media="print" → yüklenince "all" olarak bağlar (tek
@@ -70,13 +79,21 @@
       rel="preload"
       as="style"
       data-font-css
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
     />
     <noscript>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
     </noscript>
   </head>
   <body>
+    <!--
+      THESIS: Every live campaign is a "değerli kâğıt" (security-printed ticket); refuses the dark fintech dashboard and the stat-card hero.
+      OWN-WORLD: Mint-grey cheque paper with a faint wave weave; flat ultramarine / vermilion / banknote-violet inks; per-campaign guilloche bands and rosettes generated from the id; red numerator serials; rubber-stamp urgency; perforated ticket stubs; Big Shoulders Display numerals.
+      STORY: A visitor sees the biggest reward and the newest campaigns at once, scans a wide sheet of tickets, then digs into insurers, social pulse and official data.
+      FIRST VIEWPORT: Uppercase title over a heavy rule; left 7/12 the "Büyük ikramiye" ticket with the top reward; right 5/12 "Yeni çıkanlar" results list; printed fact strip below; filters stick under the header.
+      FORM: Turkish security print (Milli Piyango ticket + banknote), list position 5, seed 381978f0.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review and DESIGN.md.
+    -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

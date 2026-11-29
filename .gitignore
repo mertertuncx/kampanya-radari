@@ -53,3 +53,5 @@ social-auth.json
 *.njsproj
 *.sln
 *.sw?
+# Impeccable tool state (mocks, review screenshots)
+.impeccable/

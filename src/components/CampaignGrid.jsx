@@ -6,10 +6,10 @@ import CampaignCard from './CampaignCard.jsx'
 import EmptyState from './EmptyState.jsx'
 import './CampaignGrid.css'
 
-// Daraltılmış ızgarada gösterilen kart sayısı. 10 = bento ritminin TAM satırında
-// biter (2 + 3 + 2 + 3); eskiden 11'di ve son geniş kart yarım satırda yalnız
-// kalıyordu. Diğer sayılarda (filtre/genişletme) son satırı bentoSpans tamamlar.
-const COLLAPSED = 10
+// Daraltılmış ızgarada gösterilen bilet sayısı. 13 = 8 sütunlu bento ritminin TAM
+// satırında biter (3 + 4 + 2 + 4). Diğer sayılarda (filtre/genişletme) son satırı
+// bentoSpans tamamlar.
+const COLLAPSED = 13
 
 /**
  * Yenileme / geri-ileri: kaydırma konumu İLK yerleşimlerde geri yüklenir — girdinin

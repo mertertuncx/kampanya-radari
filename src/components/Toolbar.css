@@ -1,16 +1,16 @@
 /* ============================================================
-   Komut satırı (Toolbar) — koyu terminal araç şeridi. Sticky, camsı
-   zemin. Altı çizili arama, terminal filtre çipleri (aktiflik teal
-   çizilir + dolar), geri çekilen select'ler, tek birincil buton (export).
-   make-interfaces: press'te scale(0.96), tam özellik geçişleri.
+   Araç çubuğu — kâğıt şerit (yapışkan). Altı çizili arama, bilet
+   koçanı gibi kategori sekmeleri (aktif = kategori mürekkebiyle ters
+   baskı), çerçeveli select'ler, tek birincil buton (PDF rapor).
    ============================================================ */
 .toolbar {
   position: sticky;
   top: var(--sticky-header-h, var(--header-h)); /* gerçek başlık yüksekliği (canlı ölçüm) */
   z-index: 10;
   padding-block: 0.7rem;
-  background-color: oklch(12% 0.016 286 / 0.82);
-  border-bottom: 1px solid var(--line);
+  background-color: var(--glass);
+  border-top: 1px solid var(--line-bright);
+  border-bottom: 2px solid var(--text);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .toolbar {
@@ -55,7 +55,7 @@
   inset-inline: 0;
   bottom: -1px;
   height: 2px;
-  background: var(--teal);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--dur-fast) var(--ease);
@@ -116,16 +116,16 @@
     scale var(--dur-micro) var(--ease);
 }
 .toolbar__clear:hover {
-  color: var(--teal);
+  color: var(--accent);
 }
 .toolbar__clear:active {
   scale: 0.96;
 }
 .toolbar__reset {
-  color: var(--teal);
+  color: var(--accent);
 }
 .toolbar__reset:hover {
-  color: var(--teal-bright);
+  color: var(--accent-bright);
 }
 
 .toolbar__tokens {
@@ -136,12 +136,12 @@
 .seg {
   display: inline-flex;
   align-items: stretch;
-  gap: 0.25rem;
   flex: 0 1 auto;
-  padding: 3px;
-  background: var(--bg-deep);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  gap: 0;
 }
 .seg__chip {
   position: relative;
@@ -152,15 +152,20 @@
   padding: 0.35rem 0.7rem;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-faint);
+  border-radius: 0;
+  color: var(--text-dim);
   transition:
     color var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease),
     scale var(--dur-micro) var(--ease);
 }
+/* Koçanlar arası delikli ayraç */
+.seg__chip + .seg__chip {
+  border-left: 1.5px dashed var(--line-bright);
+}
 .seg__chip:hover {
-  color: var(--text-dim);
+  color: var(--text);
+  background: var(--panel-hi);
 }
 /* Canlı veride kampanyası olmayan kategori — seçilemez, sayısı (0) görünür kalır */
 .seg__chip:disabled {
@@ -174,9 +179,9 @@
   scale: 0.96;
 }
 .seg__chip-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: var(--track-label-sm);
   text-transform: uppercase;
 }
@@ -187,17 +192,21 @@
 
 /* Aktif çip: teal dolgu */
 .seg__chip[data-active='true'] {
-  color: var(--bg-deep);
-  background: var(--teal);
+  color: var(--panel);
+  background: var(--text);
 }
 .seg__chip[data-active='true'] .seg__count {
-  color: oklch(20% 0.04 200);
+  color: inherit;
+  opacity: 0.8;
+}
+.seg__chip[data-id='bes'][data-active='true'] {
+  background: var(--bes);
 }
 .seg__chip[data-id='hayat'][data-active='true'] {
-  background: var(--coral);
+  background: var(--hayat);
 }
 .seg__chip[data-id='marka'][data-active='true'] {
-  background: var(--violet);
+  background: var(--marka);
 }
 
 /* ── İkincil: geri çekilen select alanları ─────────────────── */
@@ -219,7 +228,7 @@
   color: var(--text-faint);
 }
 .toolbar__select {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   color: var(--text);
   min-width: 0;
@@ -228,7 +237,7 @@
   padding: 0.3rem 1.6rem 0.3rem 0.7rem;
   background:
     var(--icon-chevron) no-repeat right 0.5rem center / 0.7rem,
-    var(--panel-2);
+    var(--panel);
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-sm);
   appearance: none;
@@ -239,8 +248,8 @@
     color var(--dur-fast) var(--ease);
 }
 .toolbar__select:hover {
-  border-color: var(--teal-deep);
-  color: var(--teal-bright);
+  border-color: var(--accent);
+  color: var(--accent-bright);
 }
 .toolbar__select:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -262,10 +271,10 @@
 }
 .toolbar__count strong {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 900;
   line-height: 1;
-  color: var(--teal-bright);
+  color: var(--accent-bright);
 }
 .toolbar__count-unit {
   color: var(--text-faint);
@@ -282,7 +291,7 @@
   padding: 0.5rem 1rem 0.5rem 0.9rem;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--bg-deep);
+  color: var(--panel);
   background: var(--accent);
   border: none;
   border-radius: var(--radius-sm);
@@ -292,7 +301,7 @@
     scale var(--dur-micro) var(--ease);
 }
 .toolbar__export:hover {
-  filter: brightness(1.08);
+  background: var(--accent-bright);
 }
 .toolbar__export:active {
   scale: 0.96;

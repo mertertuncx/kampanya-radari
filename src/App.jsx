@@ -24,7 +24,6 @@ import {
 import { funds as officialFunds, fundsAsOf, fundsByInsurer, fundsTotals } from './data/funds.js'
 import { TRACKED_INSURERS } from './data/insurers.js'
 import { buildLiveModel, freshnessOf } from './lib/live-model.js'
-import { insurerMapFrom, socialAnchorMs, windowPosts } from './lib/social.js'
 import { useCampaignFilters } from './components/app/useCampaignFilters.js'
 import { usePrintReport } from './components/report/usePrintReport.js'
 import PrintPending from './components/report/PrintPending.jsx'
@@ -46,7 +45,6 @@ const LAST_UPDATED =
   generatedAt ??
   campaigns.reduce((latest, c) => ((c.fetchedAt ?? '') > latest ? c.fetchedAt : latest), '')
 
-const INSURER_MAP = insurerMapFrom(TRACKED_INSURERS)
 const RESULTS_ID = 'kampanyalar'
 const RESULTS_HEADING_ID = 'kampanyalar-baslik'
 
@@ -79,14 +77,6 @@ export default function App() {
   })
   const print = usePrintReport()
 
-  // Başlık sayacı yalnız sayfanın GERÇEKTEN gösterebildiğini sayar: canlı
-  // kampanyalar + Sosyal Nabız'ın çizdiği (derleme anına sabitli pencere) gönderiler.
-  const shownPostCount = useMemo(
-    () =>
-      windowPosts(socialAccounts, INSURER_MAP, socialAnchorMs(socialMeta?.generatedAt, now.getTime()))
-        .length,
-    [now],
-  )
   const selectableSlugs = useMemo(
     () => new Set(model.live.map((c) => c.insurerSlug).filter(Boolean)),
     [model.live],
@@ -108,8 +98,6 @@ export default function App() {
         isSampleData={isSampleData}
         freshness={freshness}
         generatedAt={generatedAt}
-        signalCount={liveCount + shownPostCount}
-        signalTitle={`${liveCount} kampanya · ${shownPostCount} sosyal gönderi`}
       />
       <main id="main">
         <h1 className="visually-hidden">
@@ -117,6 +105,8 @@ export default function App() {
         </h1>
         <Masthead
           stats={model.stats}
+          live={model.live}
+          now={now}
           isSampleData={isSampleData}
           freshness={freshness}
           generatedAt={generatedAt}

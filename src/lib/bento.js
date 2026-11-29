@@ -1,28 +1,28 @@
 /**
- * Kampanya ızgarasının masaüstü (≥1024px, 6 sütun) bento düzeni — saf yardımcı.
+ * Kampanya ızgarasının masaüstü (≥1024px, 8 sütun) bento düzeni — saf yardımcı.
+ * "Geniş açı" (2026-11-29): satırda 4 bilet.
  *
- * Ritim: 1. satır = spotlight (4) + kart (2); sonra satırlar sırayla 3 normal
- * kart (2+2+2) ve 2 geniş kart (3+3). Son satır eksik kalırsa TAMAMLANIR — tek
- * kart tam genişlik (6), normal satırda iki kart geniş (3+3) olur. Böylece kart
- * sayısı (daraltılmış/filtrelenmiş/genişletilmiş) ne olursa olsun hiçbir satırda
- * boş yarım hücre kalmaz (eskiden 11 kartta son geniş kart yalnız kalıyordu).
+ * Ritim: 1. satır = spotlight (4) + 2 kart (2+2); sonra satırlar sırayla 4 normal
+ * bilet (2+2+2+2) ve 2 geniş bilet (4+4). Son satır eksik kalırsa TAMAMLANIR —
+ * tek kart tam genişlik (8); normal satırda 2 kart → 4+4, 3 kart → 2+2+4. Kart
+ * sayısı ne olursa olsun hiçbir satırda boş hücre kalmaz.
  */
 
-export const BENTO_COLUMNS = 6
+export const BENTO_COLUMNS = 8
 
 /** Span türü → kaç sütun kapladığı (CampaignGrid.css ile hizalı). */
-export const BENTO_SPAN_COLS = Object.freeze({ featured: 4, normal: 2, wide: 3, full: 6 })
+export const BENTO_SPAN_COLS = Object.freeze({ featured: 4, normal: 2, wide: 4, full: 8 })
 
 const ROW_PATTERNS = [
-  { kind: 'normal', size: 3 },
+  { kind: 'normal', size: 4 },
   { kind: 'wide', size: 2 },
 ]
 
 /** Eksik kalan son satırı tam dolduran span'ler. */
 function closingRow(take) {
   if (take === 1) return ['full']
-  // Normal satırda 2 kart → 3+3; geniş satırda tam boy zaten 2'dir.
-  return Array.from({ length: take }, () => 'wide')
+  if (take === 2) return ['wide', 'wide']
+  return ['normal', 'normal', 'wide'] // 3 kart: 2+2+4
 }
 
 /**
@@ -32,7 +32,8 @@ function closingRow(take) {
 export function bentoSpans(count) {
   if (!(count > 0)) return []
   if (count === 1) return ['full']
-  const spans = ['featured', 'normal']
+  if (count === 2) return ['wide', 'wide']
+  const spans = ['featured', 'normal', 'normal']
   let row = 0
   while (spans.length < count) {
     const { kind, size } = ROW_PATTERNS[row % ROW_PATTERNS.length]

@@ -13,16 +13,13 @@
   max-width: 60ch;
   margin-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1rem);
 }
-.partners__eyebrow {
-  color: var(--text-faint);
-  margin-bottom: 0.5rem;
-}
 .partners__title {
   font-family: var(--font-display);
   font-size: var(--text-section-title);
-  font-weight: 700;
+  font-weight: 900;
+  line-height: 0.95;
   letter-spacing: var(--track-tight);
-  line-height: 1.05;
+  text-transform: uppercase;
   color: var(--text);
 }
 .partners__lede {
@@ -49,7 +46,7 @@
   gap: 0.55rem;
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--hairline);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--glass);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
@@ -69,7 +66,7 @@
    kontrastını geçemiyordu (axe). Burada text-dim ile kendi içinde tanımlanır. */
 .partner__kind {
   padding: 0.14rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 0.625rem;

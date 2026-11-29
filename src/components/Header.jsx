@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { formatDate } from '../lib/campaigns.js'
+import { GuillocheRosette } from './Guilloche.jsx'
 import './Header.css'
+
+/** Uzun sayfada yön bulma — bölüm çapaları (id'ler bileşenlerde sabit). */
+const SECTIONS = [
+  { href: '#kampanyalar', label: 'Kampanyalar' },
+  { href: '#sirketler', label: 'Şirketler' },
+  { href: '#nabiz', label: 'Sosyal nabız' },
+  { href: '#resmi', label: 'Resmî veri' },
+]
 
 /**
  * Durum çipi: örnek veri → ÖRNEK; taze veri → CANLI; bayat veri → "canlı"
@@ -39,15 +48,14 @@ function StatusChip({ isSampleData, freshness, generatedAt }) {
 }
 
 /**
- * Yapışkan başlık — wordmark + veri durumu çipi + sinyal sayısı. Kaydırılınca
- * (data-scrolled) yalnız alt kenarlık belirginleşir.
+ * Yapışkan başlık — rozet işaretli wordmark + veri durumu damgası + bölüm
+ * gezinmesi (eski dekoratif "N sinyal" sayacının yerine). Kaydırılınca
+ * (data-scrolled) alt kenarlık belirginleşir.
  */
 export default function Header({
   isSampleData,
   freshness = null,
   generatedAt = null,
-  signalCount = null,
-  signalTitle = null,
 }) {
   const [scrolled, setScrolled] = useState(false)
 
@@ -76,7 +84,7 @@ export default function Header({
       <div className="container site-header__inner">
         {/* Erişilebilir ad görünür metinle BAŞLAR (WCAG 2.5.3): "Kampanya Radarı". */}
         <a className="wordmark" href="/" aria-label="Kampanya Radarı — ana sayfa">
-          <span className="wordmark__mark" aria-hidden="true" />
+          <GuillocheRosette seed="kampanya-radari" className="wordmark__mark" curves={2} />
           <span className="wordmark__text">
             Kampanya <span className="wordmark__accent">Radarı</span>
           </span>
@@ -88,12 +96,17 @@ export default function Header({
           generatedAt={generatedAt}
         />
 
-        <p className="site-header__tag mono" title={signalTitle ?? undefined}>
-          {signalCount != null
-            ? `${signalCount.toLocaleString('tr-TR')} sinyal`
-            : 'BES · Hayat'}
-          {signalTitle && <span className="visually-hidden"> ({signalTitle})</span>}
-        </p>
+        <nav className="site-nav" aria-label="Bölümler">
+          <ul className="site-nav__list">
+            {SECTIONS.map((sec) => (
+              <li key={sec.href}>
+                <a className="site-nav__link" href={sec.href}>
+                  {sec.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </header>
   )

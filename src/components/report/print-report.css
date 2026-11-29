@@ -29,7 +29,7 @@
     margin-bottom: 12pt;
   }
   .rep-cover__brand {
-    font-family: var(--font-display, var(--font-body));
+    font-family: var(--font-body);
     font-weight: 700;
     font-size: 12.5pt;
     letter-spacing: -0.01em;
@@ -39,7 +39,7 @@
   }
   .rep-cover__title {
     margin: 4pt 0 6pt;
-    font-family: var(--font-display, var(--font-body));
+    font-family: var(--font-body);
     font-size: 22pt;
     line-height: 1.05;
     letter-spacing: -0.02em;
@@ -79,7 +79,7 @@
     padding: 9pt 12pt;
   }
   .rep-sec__title {
-    font-family: var(--font-display, var(--font-body));
+    font-family: var(--font-body);
     font-size: 14pt;
     font-weight: 700;
     color: var(--print-ink-strong);
@@ -158,7 +158,7 @@
   }
   .rep-kpi__value {
     display: block;
-    font-family: var(--font-display, var(--font-body));
+    font-family: var(--font-body);
     font-size: 13pt;
     font-weight: 700;
     color: var(--print-bes);

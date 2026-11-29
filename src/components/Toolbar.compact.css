@@ -31,7 +31,7 @@
     /* Pill arka plan + kenar → metin değil, dokunulabilir kontrol gibi okunur. */
     background: var(--surface-2);
     border: 1px solid var(--accent-wash);
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
   }
   .toolbar__toggle[aria-expanded='true'] {
     color: var(--teal);
@@ -74,7 +74,7 @@
     line-height: 1;
     color: var(--bg-deep);
     background: var(--teal);
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
   }
 
   /* Panel: kendi satırı, içerik genişliği çubuğu ASLA taşırmaz (min-width:0 +
@@ -161,7 +161,7 @@
     color: var(--teal);
     background: var(--teal-wash);
     border: 1px solid color-mix(in oklch, var(--teal) 30%, transparent);
-    border-radius: 999px;
+    border-radius: var(--radius-sm);
     transition:
       border-color var(--dur-fast) var(--ease),
       color var(--dur-fast) var(--ease);

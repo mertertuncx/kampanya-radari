@@ -48,19 +48,19 @@
   font-size: 0.78em;
   letter-spacing: var(--track-label-sm);
   line-height: 1;
-  color: var(--bg-deep);
+  color: var(--panel);
   background: var(--accent);
   padding: 0.28em 0.5em 0.22em;
   border-radius: var(--radius-sm);
 }
 
 .ai-overview__text {
-  max-inline-size: 38ch;
-  font-family: var(--font-display);
-  font-size: clamp(1.35rem, 1rem + 1.7vw, 2.15rem);
-  line-height: 1.45;
+  max-inline-size: 52ch;
+  font-family: var(--font-body);
+  font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+  line-height: 1.5;
   font-weight: 500;
-  letter-spacing: var(--track-head);
+  letter-spacing: -0.005em;
   color: var(--text);
   text-wrap: pretty;
 }
@@ -92,8 +92,8 @@
 }
 .ai-overview__fact strong {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
+  font-size: var(--text-2xl);
+  font-weight: 900;
   line-height: 1;
   color: var(--teal-bright);
 }
@@ -142,10 +142,9 @@
 .ai-overview__dist-track {
   position: relative;
   height: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   /* Daha koyu, belirgin kanal → bar zemine göre net okunur (eski silik track) */
-  background: oklch(20% 0.012 287);
-  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.04);
+  background: var(--line);
   overflow: hidden;
 }
 .ai-overview__dist-bar {

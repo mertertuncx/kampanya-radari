@@ -1,7 +1,7 @@
 /* ============================================================
-   Temel — reset, düz koyu zemin, tipografi. Mono veri etiketleri,
-   tabular sayılar her yüzeyde. Dekorasyon yok; kısa geçişler
-   reduced-motion'da söner.
+   Temel — reset, çek kâğıdı zemin, tipografi. Zeminde güvenlik baskısı
+   dalga deseni (tek SVG, çok düşük kontrast); tabular sayılar her yüzeyde.
+   Kısa geçişler reduced-motion'da söner.
    ============================================================ */
 *,
 *::before,
@@ -32,7 +32,7 @@ html {
   /* make-interfaces: kök katmanda font smoothing → daha keskin metin */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color-scheme: dark;
+  color-scheme: light;
   /* Erişilebilirlik: kullanıcı yakınlaştırması (pinch / çift-dokunuş) açık —
      kök katmanda touch-action kısıtı YOK (varsayılan auto). */
 }
@@ -49,6 +49,19 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* Güvenlik kâğıdı dokusu — body'nin ARKA PLAN GÖRSELİ değil, sabit bir katman:
+   axe arka plan görseli gördüğünde kontrastı "belirsiz" sayıp ölçmüyordu
+   (e2e kontrast kapısı kör kalıyordu). Mürekkep ~%7 — okunurluğu etkilemez. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--paper-weave);
+  background-size: 240px 48px;
+}
+
 #root {
   position: relative;
   z-index: 1;
@@ -59,11 +72,21 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 800;
   line-height: var(--leading-tight);
   letter-spacing: var(--track-head);
   color: var(--text);
   text-wrap: balance;
+}
+
+/* Kart/alt bölüm başlıkları uzun Türkçe adlardır → dar display değil, gövde
+   yüzü (okunurluk). Display yalnız bölüm başlıkları ve ikramiye rakamlarında. */
+h3,
+h4 {
+  font-family: var(--font-body);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
 }
 
 p {
@@ -86,7 +109,7 @@ ul {
   padding: 0;
 }
 
-/* Odak halkası — obsidyen üstünde net irize aksan hattı + iç boşluk (CLS yok).
+/* Odak halkası — kâğıt üstünde ultramarin mürekkep hattı + iç boşluk (CLS yok).
    Tek kaynak: --focus-ring (tüm bileşenler buna referans verir). border-radius
    VERİLMEZ: outline öğenin kendi köşesini izler; eskiden hap/yuvarlak kontroller
    odakta 5px dikdörtgene dönüşüyordu. */
@@ -95,13 +118,13 @@ ul {
   outline-offset: 2px;
 }
 
-/* Seçim rengi — aksan mürekkebi */
+/* Seçim — fosforlu kalem değil, ultramarin mürekkep üstüne kâğıt */
 ::selection {
-  background: var(--accent-wash);
-  color: var(--accent-bright);
+  background: var(--accent);
+  color: var(--panel);
 }
 
-/* Koyu scrollbar */
+/* Kâğıt scrollbar */
 * {
   scrollbar-color: var(--line-bright) transparent;
 }
@@ -125,10 +148,10 @@ ul {
   padding-inline: var(--container-gutter);
 }
 
-/* Mono küçük-kapital etiket — terminal künyesi (eyebrow/label/kicker) */
+/* Küçük-kapital etiket — basılı form alan adı */
 .label {
-  font-family: var(--font-mono);
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: var(--text-xs);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
@@ -313,10 +336,11 @@ main [id] {
 .section-head__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 650;
-  letter-spacing: var(--track-head);
-  line-height: 1.15;
+  font-size: var(--text-section-title);
+  font-weight: 900;
+  letter-spacing: var(--track-tight);
+  line-height: 0.95;
+  text-transform: uppercase;
   color: var(--text);
 }
 .section-head__lede {

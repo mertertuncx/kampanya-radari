@@ -123,7 +123,7 @@ export default function ResmiVeri({
     >
       <div className="container resmi__inner">
         <div className="resmi__kickrow">
-          <h2 id="resmi-kicker" className="resmi__kicker label">
+          <h2 id="resmi-kicker" className="resmi__kicker">
             Resmî Sektör Verisi · EGM &amp; TEFAS
           </h2>
           {sector?.asOf && (

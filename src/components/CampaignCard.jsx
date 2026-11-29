@@ -9,6 +9,8 @@ import {
 import { getStatus } from '../lib/card-status.js'
 import { bankChannelOf } from '../lib/channels.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
+import { serialOf } from '../lib/guilloche.js'
+import { GuillocheBand } from './Guilloche.jsx'
 import InsurerBadge from './InsurerBadge.jsx'
 import './CampaignCard.css'
 
@@ -28,8 +30,10 @@ function participationDates({ startDate, endDate }) {
 }
 
 /**
- * Kampanya kartı — koyu panel, sol kategori aksanı, ödül, gerçek süre çubuğu +
- * son tarih, kaynak linki. Animasyon yok. E2E hook'ları korunur (article.card,
+ * Kampanya bileti — "değerli kâğıt": kategori mürekkebinde, kampanya id'sinden
+ * üretilen guilloche şeridi; ikramiye (ödül) dar display rakamla; aciliyet lastik
+ * damga; koçan (dipnot) delikli çizgiyle ayrılır, seri no + kaynak linki taşır.
+ * Animasyon yok. E2E hook'ları korunur (article.card,
  * data-category/featured/tone, kaynak linki target=_blank rel=noopener).
  *
  * DOM sırası: başlık (h3) İLK — ekran okuyucuda H ile her kart başlığına inen
@@ -72,6 +76,7 @@ export default function CampaignCard({
       data-span={span === 'wide' || span === 'full' ? span : undefined}
       data-tone={status.tone}
     >
+      <GuillocheBand seed={campaign.id ?? heading} className="card__band" lines={featured ? 11 : 8} />
       <h3 className="card__title">{heading}</h3>
 
       <header className="card__head">
@@ -174,8 +179,13 @@ export default function CampaignCard({
       )}
 
       <footer className="card__foot">
-        <span className="card__src mono" lang="en">
-          {campaign.sourceName}
+        <span className="card__stub">
+          <span className="card__serial mono" aria-hidden="true">
+            No {serialOf(campaign.id ?? heading)}
+          </span>
+          <span className="card__src mono" lang="en">
+            {campaign.sourceName}
+          </span>
         </span>
         {sourceHref ? (
           <a className="card__source" href={sourceHref} target="_blank" rel="noopener noreferrer">

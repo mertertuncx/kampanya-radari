@@ -2,6 +2,7 @@
 // bileşen CSS'inden ÖNCE gelmeli: aksi hâlde aynı özgüllükteki `.label` /
 // `:focus-visible` bileşenin kendi renk/boyut/köşe kararlarını sessizce eziyordu.
 // print.css ise SONDA kalır (baskıda ekran kromunu gizleyen kuralları kazanmalı).
+import './styles/display-font.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import { StrictMode } from 'react'
