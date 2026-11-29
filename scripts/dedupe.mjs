@@ -263,6 +263,23 @@ export const INSURER_FAMILY = { 'turkiye-sigorta': 'turkiye-hayat' }
 export const familyOf = (slug) => INSURER_FAMILY[slug] || slug
 export const isCanonicalInsurer = (slug) => !(slug in INSURER_FAMILY)
 
+/**
+ * Dedupe SONRASI hâlâ kanonik olmayan kollarda kalan kayıtları (ör. Türkiye Hayat
+ * sayfası o koşuda alınamadığında Türkiye Sigorta'nın BES/hayat ikizleri; `id`
+ * BİLEREK kaynak slug'ıyla kalır ki çalkalanmasın — dedupeKey zaten familyOf
+ * kullandığından firstSeen/carryForward eşleşmesi değişmez) aile
+ * kanoniğine taşır — insurerSlug kayıt defteri sözleşmesi bozulmasın. Saf.
+ * @param {object[]} list
+ * @param {Record<string, string>} nameBySlug  kanonik slug → resmî şirket adı
+ */
+export function canonicalizeFamily(list, nameBySlug) {
+  return list.map((c) => {
+    if (!c || isCanonicalInsurer(c.insurerSlug)) return c
+    const slug = familyOf(c.insurerSlug)
+    return { ...c, insurerSlug: slug, insurer: nameBySlug[slug] || c.insurer }
+  })
+}
+
 // Veri eksiksizliği skoru — yinelenenler arasında "en dolu" kaydı seçmek için.
 export function completenessScore(c) {
   let s = 0

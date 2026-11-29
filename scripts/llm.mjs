@@ -8,6 +8,11 @@
  *
  * İstemler/şemalar: llm-prompts.mjs · doğrulayıcılar: llm-validate.mjs.
  * Anahtar `.env.local`/`.env`'den okunur (loadEnv). Model `OPENROUTER_MODEL`.
+ *
+ * Yerel/OpenAI-uyumlu uç (ör. Ollama, ücretsiz): `LLM_BASE_URL`
+ * (ör. http://127.0.0.1:11434/v1) verilirse OpenRouter yerine ona gidilir;
+ * anahtar `LLM_API_KEY` (yoksa 'local'), model `LLM_MODEL`, zaman aşımı
+ * `LLM_TIMEOUT_MS`. Bkz. `npm run fetch:campaigns:local`.
  */
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -59,9 +64,65 @@ export {
   validType,
 }
 
-const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
+const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 const DEFAULT_MODEL = 'google/gemini-2.5-flash'
-const TIMEOUT_MS = 30_000
+const DEFAULT_TIMEOUT_MS = 30_000
+
+let _warnedBase = false
+
+/**
+ * Yerel/OpenAI-uyumlu uç (`LLM_BASE_URL`), sondaki / kırpılmış. Yalnız https
+ * ya da loopback http kabul edilir — anahtar düz metinle ağa çıkmasın.
+ * Geçersizse '' döner (llmConfigured → false, uyarı bir kez).
+ */
+const customBase = () => {
+  const raw = (process.env.LLM_BASE_URL || '').trim().replace(/\/+$/, '')
+  if (!raw) return ''
+  if (isSafeBase(raw)) return raw
+  if (!_warnedBase) {
+    _warnedBase = true
+    console.warn('\n   (LLM: LLM_BASE_URL yalnız https ya da loopback http olabilir — yok sayıldı)')
+  }
+  return ''
+}
+
+function isSafeBase(url) {
+  try {
+    const u = new URL(url)
+    if (u.protocol === 'https:') return true
+    return u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)
+  } catch {
+    return false // ayrıştırılamayan URL = geçersiz uç (customBase uyarır)
+  }
+}
+
+/**
+ * LLM yapılandırılmış mı? Yerel uçta `LLM_MODEL` ZORUNLU: OpenRouter modeline
+ * düşmek yerel sunucuya olmayan bir model yollar ve önbellek anahtarlarını
+ * Gemini kayıtlarıyla çakıştırırdı.
+ */
+function llmConfigured() {
+  if (process.env.LLM_BASE_URL) return Boolean(customBase() && process.env.LLM_MODEL)
+  return Boolean(process.env.OPENROUTER_API_KEY)
+}
+
+/** Sohbet ucu: `LLM_BASE_URL` varsa `<base>/chat/completions`, yoksa OpenRouter. */
+export function llmEndpoint() {
+  const base = customBase()
+  return base ? `${base}/chat/completions` : OPENROUTER_ENDPOINT
+}
+
+/** Kullanılacak anahtar; yerel uçta anahtar zorunlu değil ('local'). */
+export function llmApiKey() {
+  if (customBase()) return process.env.LLM_API_KEY || 'local'
+  return process.env.OPENROUTER_API_KEY || ''
+}
+
+function timeoutMs() {
+  const n = Number(process.env.LLM_TIMEOUT_MS)
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TIMEOUT_MS
+}
+
 const DAY_MS = 86_400_000
 
 // Kalem-düzeyi önbellek (classify + dup kararları). Anahtar istem sürümünü
@@ -108,10 +169,11 @@ export function disableCache() {
 
 /** LLM kullanılabilir mi? (anahtar var, --no-llm yok, anahtar ölmedi) */
 export function llmEnabled() {
-  return !_disabled && !_dead && !!process.env.OPENROUTER_API_KEY
+  return !_disabled && !_dead && llmConfigured()
 }
 
 export function llmModel() {
+  if (process.env.LLM_BASE_URL) return process.env.LLM_MODEL || ''
   return process.env.OPENROUTER_MODEL || DEFAULT_MODEL
 }
 
@@ -119,6 +181,7 @@ export function llmModel() {
 export function resetLlmState() {
   _disabled = false
   _dead = false
+  _warnedBase = false
   _schemaRejected = false
   _errCount = 0
   _ungrounded = 0
@@ -135,7 +198,7 @@ export const llmStats = () => ({ ..._stats, dead: _dead })
  * sayar — aksi halde AI alanı da sezgisel alanı da boş çıktı yayınlanıyordu.
  */
 export function llmHealthy() {
-  if (!(!_disabled && process.env.OPENROUTER_API_KEY) || _dead) return false
+  if (_disabled || _dead || !llmConfigured()) return false
   if (_stats.calls === 0) return true
   return _stats.ok > 0 && _stats.failed / _stats.calls < 0.5
 }
@@ -192,6 +255,9 @@ function requestBody(system, user, { maxTokens, schema, schemaName }) {
     max_tokens: maxTokens,
     // Gemini "düşünme" token'ları max_tokens'tan yenir ve JSON'u kesiyordu.
     ...(/gemini/i.test(llmModel()) ? { reasoning: { enabled: false } } : {}),
+    // Yerel uçta (Ollama) düşünme modu içeriği boş bırakıyordu → kapat. Ollama'ya
+    // özgü; katı bir OpenAI-uyumlu sunucu için LLM_REASONING_EFFORT ile değiştir.
+    ...(customBase() ? { reasoning_effort: process.env.LLM_REASONING_EFFORT || 'none' } : {}),
     response_format: useSchema
       ? { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } }
       : { type: 'json_object' },
@@ -204,9 +270,9 @@ function requestBody(system, user, { maxTokens, schema, schemaName }) {
 
 async function postOnce(apiKey, body) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs())
   try {
-    const res = await fetch(ENDPOINT, {
+    const res = await fetch(llmEndpoint(), {
       method: 'POST',
       headers: {
         authorization: `Bearer ${apiKey}`,
@@ -242,7 +308,7 @@ function classifyStatus(status, usedSchema) {
  * anahtarı koşunun kalanı için devre dışı bırakır (llmEnabled → false).
  */
 export async function chatJSON(system, user, { maxTokens = 700, schema = null, schemaName = 'sonuc' } = {}) {
-  const apiKey = process.env.OPENROUTER_API_KEY
+  const apiKey = llmApiKey()
   if (!apiKey || !llmEnabled()) return null
   _stats.calls += 1
   const lastAttempt = 1

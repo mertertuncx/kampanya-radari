@@ -26,7 +26,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { basename, dirname, resolve } from 'node:path'
 import { classify } from './classify.mjs'
-import { dedupeCampaigns, blockCandidates, applySemanticMerge } from './dedupe.mjs'
+import { dedupeCampaigns, blockCandidates, applySemanticMerge, canonicalizeFamily } from './dedupe.mjs'
 import { computeOverviewFacts } from './overview.mjs'
 import {
   evaluateHealthGate,
@@ -263,7 +263,10 @@ export async function postProcess(collected, prev, today) {
 
   const { list: titleDeduped, removed } = dedupeCampaigns(refined)
   if (removed) console.log(`(${removed} yinelenen kampanya birleştirildi)`)
-  const unique = await semanticDedupe(titleDeduped)
+  const unique = canonicalizeFamily(
+    await semanticDedupe(titleDeduped),
+    Object.fromEntries(TRACKED_INSURERS.map((i) => [i.slug, i.name])),
+  )
   const { list: carried, carried: carriedCount } = carryForward(unique, prev, today)
   if (carriedCount)
     console.log(`(${carriedCount} kampanyanın eksik alanı önceki yayından taşındı)`)

@@ -412,6 +412,9 @@ export const sources = [
     label: 'Katılım ← Kuveyt Türk',
     defaultCategory: 'bes',
     url: 'https://www.kuveytturk.com.tr/kampanyalar',
+    // Node fetch TLS el sıkışmasında ECONNRESET alıyor (2026-11-29; curl ve
+    // Chromium 200) → headless render.
+    needsBrowser: true,
     parse: (html) =>
       parseAnchorList(html, {
         base: 'https://www.kuveytturk.com.tr',
