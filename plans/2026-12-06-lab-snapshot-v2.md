@@ -27,3 +27,4 @@ Goal: extend `scripts/lab-snapshot.mjs` so the lab can show richer detail cards.
 
 ## Out of scope
 lab/ UI files, src/, dependencies.
+codex: gpt-6.2-sol/medium, ~4 min, pass
