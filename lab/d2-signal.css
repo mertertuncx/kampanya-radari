@@ -445,7 +445,7 @@ html[data-dir='sinyal'] body {
 }
 
 .sg-grid[data-density='tight'] {
-  grid-auto-rows: 14rem;
+  grid-auto-rows: 14.75rem;
 }
 
 /* ===== Mükemmelleştirme turu ===== */
@@ -566,4 +566,78 @@ html[data-dir='sinyal'] body {
 .sg-card[data-fig='mil'] .sg-card__fig,
 .sg-card[data-fig='taksit'] .sg-card__fig {
   font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
+}
+
+/* ===== Amblemler ===== */
+.sg {
+  --em-fill: var(--acid);
+}
+.sg-chip__em,
+.sg-seg .em {
+  margin-right: 0.15rem;
+  align-self: center;
+}
+.sg-chip[aria-pressed='true'] .sg-chip__em {
+  --em-fill: var(--ink);
+  color: var(--acid);
+}
+.sg-card__em {
+  position: absolute;
+  top: 2.55rem;
+  right: 0.9rem;
+  z-index: 1;
+  line-height: 0;
+  transition: rotate 420ms var(--ease), scale 420ms var(--ease);
+}
+.sg-card__in:hover .sg-card__em {
+  rotate: -8deg;
+  scale: 1.08;
+  --em-fill: var(--paper);
+}
+.sg-card__type,
+.sg-card__fig {
+  padding-right: 4rem;
+}
+.sg-feat__em {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  line-height: 0;
+  --em-fill: var(--acid);
+}
+.sg-feat[data-pos='0'] .sg-feat__em {
+  --em-fill: var(--paper);
+}
+.sg-feat__who {
+  padding-right: 8rem;
+}
+.sg-grid[data-density='tight'] .sg-card__em svg {
+  width: 40px;
+  height: 40px;
+}
+@media (max-width: 700px) {
+  .sg-feat__em svg {
+    width: 84px;
+    height: 84px;
+  }
+}
+.sg-card[data-fig='none'] .sg-card__reward {
+  padding-right: 4rem;
+}
+@media (min-width: 900px) {
+  .sg .sg-feat__in {
+    min-height: 21.5rem;
+  }
+}
+.sg-feat__em svg {
+  width: 92px;
+  height: 92px;
+}
+.sg-card__fig {
+  font-size: clamp(1.8rem, 1.2rem + 1.1vw, 2.4rem);
+  padding-right: 3.8rem;
+}
+.sg-card__em svg {
+  width: 48px;
+  height: 48px;
 }

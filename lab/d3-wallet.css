@@ -378,3 +378,50 @@ html[data-dir='cuzdan'] body {
 .wl-search input:focus-visible {
   outline: 0;
 }
+
+/* ===== Amblemler ===== */
+.wl-deck {
+  --em-fill: oklch(88% 0.07 var(--h));
+}
+.wl-chip__em {
+  align-self: center;
+  --em-fill: #e7eaf0;
+}
+.wl-chip[aria-pressed='true'] .wl-chip__em {
+  color: #fff;
+  --em-fill: #3a3f4b;
+}
+.wl-deck__types {
+  grid-column: 2;
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+  color: var(--deep);
+  --em-fill: #fff;
+}
+.wl-deck__chev {
+  grid-row: 1 / span 3;
+}
+.wl-deck__logo {
+  grid-row: span 3;
+}
+.wl-card__in {
+  position: relative;
+}
+.wl-card__em {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  line-height: 0;
+  color: var(--deep);
+  transition: rotate 420ms var(--ease), translate 420ms var(--ease);
+}
+.wl-card__in:hover .wl-card__em {
+  rotate: 8deg;
+  translate: 0 -2px;
+}
+.wl-card__row,
+.wl-card__fig,
+.wl-card__reward[data-lead='true'] {
+  padding-right: 3.6rem;
+}

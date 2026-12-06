@@ -19,6 +19,7 @@ import './d2-signal.css'
 import './detail.css'
 import { createDetail } from './detail.js'
 import { typeIcon } from './icons.js'
+import { emblem } from './emblems.js'
 import {
   CAT,
   TYPE,
@@ -64,6 +65,7 @@ function card(c, today, rank) {
         <span class="sg-card__cat">${CAT[c.category] ?? ''}</span>
       </span>
       <span class="sg-card__type">${typeIcon(c.type)}${TYPE[c.type] ?? 'Kampanya'}</span>
+      <span class="sg-card__em">${emblem(c.type, 'em', 56)}</span>
       ${fig ? `<span class="sg-card__fig">${escapeHtml(fig.text)}</span>` : ''}
       <span class="sg-card__reward">${escapeHtml(c.reward ?? '')}</span>
       <span class="sg-card__name">${escapeHtml(c.name)}</span>
@@ -80,6 +82,7 @@ function featured(c, today, i) {
   return `<li class="sg-feat" data-pos="${i}" data-id="${escapeHtml(c.id)}">
     <button type="button" class="sg-feat__in">
       <span class="sg-feat__no">${String(i + 1).padStart(2, '0')}</span>
+      <span class="sg-feat__em">${emblem(c.type, 'em', 120)}</span>
       <span class="sg-feat__who">${escapeHtml(c.short)} · ${TYPE[c.type] ?? ''}</span>
       <span class="sg-feat__fig" data-text="${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}">${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}</span>
       <span class="sg-feat__reward">${escapeHtml(c.reward ?? c.name)}</span>

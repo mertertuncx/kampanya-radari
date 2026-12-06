@@ -4,6 +4,7 @@
  */
 import { gsap } from 'gsap'
 import { Flip } from 'gsap/Flip'
+import { emblem } from './emblems.js'
 
 gsap.registerPlugin(Flip)
 
@@ -225,7 +226,7 @@ export function insurerRanking(list) {
 export function chipRow(container, counts, onChange, cls = 'chip') {
   container.innerHTML = CATS.map(
     (c, i) =>
-      `<button type="button" class="${cls}" data-cat="${c.id}" aria-pressed="${i === 0}">${c.label}<span class="${cls}__n">${counts[c.id] ?? 0}</span></button>`,
+      `<button type="button" class="${cls}" data-cat="${c.id}" aria-pressed="${i === 0}">${c.id === 'all' ? '' : emblem(c.id, `${cls}__em`, 22)}${c.label}<span class="${cls}__n">${counts[c.id] ?? 0}</span></button>`,
   ).join('')
   container.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-cat]')

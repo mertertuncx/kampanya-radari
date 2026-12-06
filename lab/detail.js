@@ -6,6 +6,7 @@
  */
 import { CAT, Flip, TYPE, daysLeft, dayIndex, escapeHtml, gsap, headlineFigure, reduceMotion, safeHref, shortDate, todayTr } from './shared.js'
 import { typeIcon } from './icons.js'
+import { emblem } from './emblems.js'
 
 const NUM = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
 const BIG = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 })
@@ -50,6 +51,7 @@ function render(c, data, today) {
     <button type="button" class="dt-close" aria-label="Kapat">×</button>
     <header class="dt-head">
       ${c.logo ? `<img class="dt-logo" src="${c.logo}" alt="" width="44" height="44" />` : ''}
+      <span class="dt-ems">${emblem(c.category, 'em', 56)}${emblem(c.type, 'em', 56)}</span>
       <div><p class="dt-who">${escapeHtml(c.insurer)}</p>
       <p class="dt-tags"><span>${typeIcon(c.type)} ${TYPE[c.type] ?? 'Kampanya'}</span><span>${CAT[c.category] ?? ''}</span>${c.product ? `<span>${escapeHtml(c.product)}</span>` : ''}</p></div>
     </header>

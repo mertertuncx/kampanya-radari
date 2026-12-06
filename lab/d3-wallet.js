@@ -18,6 +18,7 @@ import './d3-wallet.css'
 import './detail.css'
 import { createDetail } from './detail.js'
 import { typeIcon } from './icons.js'
+import { emblem } from './emblems.js'
 import {
   CAT,
   TYPE,
@@ -52,6 +53,7 @@ function miniCard(c, today) {
   const urgent = left != null && left >= 0 && left <= 7
   return `<li class="wl-card" data-cat="${c.category}" data-id="${escapeHtml(c.id)}">
     <button type="button" class="wl-card__in">
+      <span class="wl-card__em">${emblem(c.type, 'em', 52)}</span>
       <span class="wl-card__row"><span class="wl-card__type">${typeIcon(c.type)}${TYPE[c.type] ?? 'Kampanya'}</span>${isFresh(c, today) ? '<span class="wl-card__new">Yeni</span>' : ''}</span>
       ${fig ? `<span class="wl-card__fig">${escapeHtml(fig.text)}</span>` : ''}
       <span class="wl-card__reward" data-lead="${!fig}">${escapeHtml(c.reward ?? c.name)}</span>
@@ -69,6 +71,7 @@ function deck(group, today) {
       <span class="wl-deck__logo">${group.logo ? `<img src="${group.logo}" alt="" width="40" height="40" loading="lazy" />` : escapeHtml(group.short.slice(0, 2))}</span>
       <span class="wl-deck__name">${escapeHtml(group.insurer)}</span>
       <span class="wl-deck__meta"><span class="wl-deck__n" data-total="${group.items.length}">${group.items.length} kampanya</span>${best ? ` · en iyi ${fmtTRY(best.amount)}` : ''}${freshN ? ` · <b>${freshN} yeni</b>` : ''}</span>
+      <span class="wl-deck__types" aria-hidden="true">${[...new Set(group.items.map((c) => c.type))].slice(0, 5).map((t) => emblem(t, 'em', 30)).join('')}</span>
       <span class="wl-deck__chev" aria-hidden="true"></span>
     </button>
     <ul class="wl-deck__cards">${group.items.map((c) => miniCard(c, today)).join('')}</ul>
@@ -176,7 +179,7 @@ export default function mount(root, data) {
     const cardEl = e.target.closest('.wl-card')
     if (cardEl) {
       const panelHue = cardEl.closest('.wl-deck').style.getPropertyValue('--h')
-      root.querySelector('.dt').style.setProperty('--h', panelHue)
+      document.querySelector('.dt[data-theme="wallet"]')?.style.setProperty('--h', panelHue)
       detail.open(cardEl.querySelector('button'), cardEl.dataset.id)
     }
   })
