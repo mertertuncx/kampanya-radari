@@ -27,6 +27,7 @@
     "social:refresh": "node scripts/refresh-social.mjs",
     "deploy": "npm run fetch:campaigns && npm run build && npx wrangler pages deploy dist --project-name kampanya-radari",
     "rss:print": "node scripts/build-rss.mjs",
+    "lab:data": "node scripts/lab-snapshot.mjs",
     "eval:llm:local": "node --env-file=llm-local.env scripts/eval-llm.mjs"
   },
   "dependencies": {

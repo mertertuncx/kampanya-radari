@@ -34,3 +34,4 @@ design-direction lab page (lab/), so the lab never imports the app's data module
 
 ## Out of scope
 Anything under src/, the lab page itself, dependencies.
+codex: gpt-6.2-sol/medium, ~3 min, pass
