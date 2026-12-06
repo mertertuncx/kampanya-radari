@@ -94,6 +94,7 @@ export default function mount(root, data) {
   const decks = [...wall.querySelectorAll('.wl-deck')]
   const cards = [...wall.querySelectorAll('.wl-card')]
   let cat = 'all'
+  let fadeSwap = null
 
   // Desteler FLIP ile kayar; kartlar ayrı, kendi koreografisiyle süzülür (iç içe
   // mutlak konumlandırma yok → üst üste binme/takılma yok).
@@ -164,8 +165,24 @@ export default function mount(root, data) {
     countsByCat(list),
     (next) => {
       cat = next
-      moveDecks(applyCat)
-      revealCards(openDeck())
+      // Filtre açık destenin boyunu çok değiştirebilir (9 kart ↔ 1 kart): desteleri
+      // yüzlerce piksel kaydırmak yerine kısa bir söndür → değiştir → sırayla belir.
+      if (reduceMotion()) return applyCat()
+      fadeSwap?.kill()
+      fadeSwap = gsap
+        .timeline()
+        .to(wall, { opacity: 0, y: 6, duration: 0.16, ease: 'power2.in' })
+        .add(() => {
+          applyCat()
+          gsap.set(wall, { opacity: 1, y: 0 })
+          const shown = [...wall.querySelectorAll('.wl-deck:not([hidden])')]
+          const firstCards = [...(openDeck()?.querySelectorAll('.wl-card:not([hidden])') ?? [])]
+          gsap.fromTo(
+            [...shown.slice(0, 1), ...firstCards, ...shown.slice(1)],
+            { opacity: 0, y: 14 },
+            { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', stagger: 0.03, clearProps: 'opacity,transform' },
+          )
+        })
     },
     'wl-chip',
   )

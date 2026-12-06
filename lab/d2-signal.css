@@ -256,12 +256,13 @@ html[data-dir='sinyal'] body {
 
 /* — Izgara — */
 .sg-grid {
+  position: relative; /* FLIP'te sönen kartların konum referansı */
   display: grid;
   gap: 0.9rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  align-items: start;
+  align-items: stretch; /* satırdaki kartlar eşit boy */
 }
 .sg-grid[data-density='wide'] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
@@ -270,6 +271,7 @@ html[data-dir='sinyal'] body {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
 }
 .sg-card {
+  display: flex;
   min-width: 0;
 }
 .sg-card__in {
@@ -279,6 +281,7 @@ html[data-dir='sinyal'] body {
   flex-direction: column;
   gap: 0.55rem;
   width: 100%;
+  height: 100%;
   padding: 1.1rem 1.1rem 0;
   border: 2px solid var(--ink);
   background: var(--paper);
@@ -371,7 +374,7 @@ html[data-dir='sinyal'] body {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin: 0.4rem -1.1rem 0;
+  margin: auto -1.1rem 0; /* dipnot hep kartın dibinde */
   padding: 0.7rem 1.1rem;
   border-top: 2px solid var(--ink);
   font-size: 0.82rem;
@@ -406,4 +409,41 @@ html[data-dir='sinyal'] body {
 }
 .sg-grid[data-density='tight'] .sg-card__fig {
   font-size: 1.8rem;
+}
+
+/* Kart içi ritim: ödül 3, ad 2 satırla sınırlı → aynı satırdaki kartlar dengeli */
+.sg-card__reward {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sg-card__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sg-card__foot {
+  margin-top: auto;
+}
+.sg-card__name + .sg-card__foot,
+.sg-card__reward + .sg-card__name {
+  margin-bottom: 0;
+}
+
+/* Tüm satırlar aynı boy (Mert: "kartlar arası boyut farkı"): satır yüksekliği eşit,
+   içerik sabit satır sayısında. Rakamı olan kartta ödül cümlesi 2 satır. */
+.sg-grid {
+  grid-auto-rows: 17.5rem;
+}
+.sg-card[data-fig='tl'] .sg-card__reward,
+.sg-card[data-fig='pct'] .sg-card__reward,
+.sg-card[data-fig='mil'] .sg-card__reward,
+.sg-card[data-fig='taksit'] .sg-card__reward {
+  -webkit-line-clamp: 2;
+}
+
+.sg-grid[data-density='tight'] {
+  grid-auto-rows: 14rem;
 }

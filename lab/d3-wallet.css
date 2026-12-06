@@ -74,6 +74,7 @@ html[data-dir='cuzdan'] body {
 
 /* — Desteler — */
 .wl-wall {
+  position: relative; /* FLIP'te sönen destelerin konum referansı */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   gap: 2.5rem 1.5rem;

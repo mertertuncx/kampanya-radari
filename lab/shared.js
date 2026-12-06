@@ -69,15 +69,20 @@ const running = new WeakMap()
  */
 export function flipReflow(container, items, mutate, { duration = 0.7, ease = 'expo.out', nested = false } = {}) {
   running.get(container)?.progress(1)
+  const shown = (el) => !el.hidden && el.offsetParent !== null
+  const before = new Set(items.filter(shown))
   const state = Flip.getState(items, { props: 'opacity' })
   const h0 = container.offsetHeight
   mutate()
   if (reduceMotion()) return
   const h1 = container.offsetHeight
+  // Yalnız ÇIKAN öğeler akış dışı (absolute) söner; kalanlar ve girenler akışta
+  // kalır → hiçbir kart kapsayıcının köşesine/sayfanın üstüne sıçramaz.
+  const leaving = [...before].filter((el) => !shown(el))
   const tl = Flip.from(state, {
     duration,
     ease,
-    absolute: true,
+    absolute: leaving.length ? leaving : false,
     prune: true,
     nested,
     onEnter: (els) =>
@@ -89,8 +94,8 @@ export function flipReflow(container, items, mutate, { duration = 0.7, ease = 'e
     onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.96, duration: 0.2, ease: 'power2.in' }),
     onComplete: () => running.delete(container),
   })
-  // Kartlar akış dışındayken (absolute) kapsayıcı çökmesin: yükseklik her zaman tutulur.
-  tl.fromTo(container, { height: h0 }, { height: h1, duration, ease, clearProps: 'height' }, 0)
+  // Yükseklik değişimi de akar (sayfa altı zıplamaz).
+  if (h0 !== h1) tl.fromTo(container, { height: h0 }, { height: h1, duration, ease, clearProps: 'height' }, 0)
   running.set(container, tl)
 }
 
