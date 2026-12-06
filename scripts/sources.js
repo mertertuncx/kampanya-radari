@@ -425,18 +425,18 @@ export const sources = [
       }),
   },
   {
-    // Fibabanka → HDI Fibaemeklilik. Sigorta-özel hub (perakende az) → görece
-    // geniş titleMatch güvenli. Şu an süresi dolmuş; yeni sigorta kampanyası yakalanır.
+    // Fibabanka → HDI Fibaemeklilik. 2026-12-06: sigorta alt sayfası kaldırıldı (404);
+    // ana kampanya hub'ı taranır, BES/hayat dışını sıkı titleMatch eler.
     insurer: 'HDI Fibaemeklilik',
     insurerSlug: 'hdi-fibaemeklilik',
     label: 'HDI Fiba ← Fibabanka',
     defaultCategory: 'bes',
-    url: 'https://www.fibabanka.com.tr/kampanyalar/guncel-ozel-kampanyalar/sigorta',
+    url: 'https://www.fibabanka.com.tr/kampanyalar',
     parse: (html) =>
       parseAnchorList(html, {
         base: 'https://www.fibabanka.com.tr',
-        match: /^\/kampanyalar\/guncel-ozel-kampanyalar\/sigorta\/.+/i,
-        indexPath: '/kampanyalar/guncel-ozel-kampanyalar/sigorta',
+        match: /^\/kampanyalar\/.+/i,
+        indexPath: '/kampanyalar',
         def: 'bes',
         titleMatch: /\bbes\b|bireysel emeklilik|hayat sigortas|ek katkı/i,
       }),
