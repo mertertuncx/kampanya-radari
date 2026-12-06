@@ -55,3 +55,4 @@ social-auth.json
 *.sw?
 # Impeccable tool state (mocks, review screenshots)
 .impeccable/
+dist-lab/
