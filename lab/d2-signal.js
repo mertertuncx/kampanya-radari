@@ -65,7 +65,7 @@ function card(c, today, rank) {
       <span class="sg-card__reward">${escapeHtml(c.reward ?? '')}</span>
       <span class="sg-card__name">${escapeHtml(c.name)}</span>
       <span class="sg-card__foot" data-urgent="${urgent}">
-        ${urgent ? `<b>${left === 0 ? 'Son gün' : `${left} gün kaldı`}</b>` : `<span>${shortDate(c.startDate)} → ${c.endDate ? shortDate(c.endDate) : 'süresiz'}</span>`}
+        ${urgent ? `<b>${left === 0 ? 'Son gün' : `${left} gün kaldı`}</b>` : `<span>${shortDate(c.startDate)} → ${c.endDate ? shortDate(c.endDate) : 'bitiş belirtilmemiş'}</span>`}
         <span class="sg-card__more" aria-hidden="true">Detay →</span>
       </span>
     </button>
@@ -82,7 +82,7 @@ function featured(c, today, i) {
       <span class="sg-feat__fig">${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}</span>
       <span class="sg-feat__reward">${escapeHtml(c.reward ?? c.name)}</span>
       <span class="sg-feat__why">${
-        isFresh(c, today) ? 'Bu hafta başladı' : left != null && left <= 7 ? `${left} gün kaldı` : Number.isFinite(c.amount) ? 'Yüksek ödül' : 'Öne çıkan'
+        isFresh(c, today) ? 'Son 14 günde başladı' : left != null && left <= 7 ? `${left} gün kaldı` : Number.isFinite(c.amount) ? 'Yüksek ödül' : 'Öne çıkan'
       }</span>
     </button>
   </li>`

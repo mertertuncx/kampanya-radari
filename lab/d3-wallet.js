@@ -54,7 +54,7 @@ function miniCard(c, today) {
       ${fig ? `<span class="wl-card__fig">${escapeHtml(fig.text)}</span>` : ''}
       <span class="wl-card__reward" data-lead="${!fig}">${escapeHtml(c.reward ?? c.name)}</span>
       <span class="wl-card__name">${escapeHtml(c.name)}</span>
-      <span class="wl-card__foot"><span>${CAT[c.category] ?? ''}</span><span data-urgent="${urgent}">${left == null ? 'Süresiz' : left <= 0 ? 'Son gün' : `${left} gün`}</span></span>
+      <span class="wl-card__foot"><span>${CAT[c.category] ?? ''}</span><span data-urgent="${urgent}">${left == null ? 'Bitiş belirtilmemiş' : left <= 0 ? 'Son gün' : `${left} gün`}</span></span>
     </button>
   </li>`
 }

@@ -61,8 +61,8 @@ function render(c, data, today) {
         ${c.summary ? `<p class="dt-summary">${escapeHtml(c.summary)}</p>` : ''}
         ${c.action ? `<section class="dt-how"><h3>Nasıl katılırım?</h3><p>${escapeHtml(c.action)}</p></section>` : ''}
         <section class="dt-time"><h3>Süre</h3>
-          <p class="dt-dates"><span>${shortDate(c.startDate)}</span><span class="dt-arrow">→</span><span>${c.endDate ? shortDate(c.endDate) : 'bitiş tarihi yok'}</span>
-          <b data-urgent="${left != null && left <= 7}">${left == null ? 'süresiz' : left <= 0 ? 'son gün' : `${left} gün kaldı`}</b></p>
+          <p class="dt-dates"><span>${shortDate(c.startDate)}</span><span class="dt-arrow">→</span><span>${c.endDate ? shortDate(c.endDate) : 'bitiş tarihi belirtilmemiş'}</span>
+          ${left == null ? '' : `<b data-urgent="${left <= 7}">${left <= 0 ? 'son gün' : `${left} gün kaldı`}</b>`}</p>
           ${pct != null ? `<div class="dt-bar" role="img" aria-label="Sürenin yüzde ${pct}'i geçti"><span style="--p:${pct / 100}"></span></div>` : ''}
         </section>
         ${href ? `<a class="dt-go" href="${href}" target="_blank" rel="noopener noreferrer">Kampanya sayfasına git <span aria-hidden="true">→</span><span class="dt-go__host">${escapeHtml(c.sourceName ?? '')}</span></a>` : ''}
@@ -77,7 +77,7 @@ function render(c, data, today) {
 
 /**
  * Detay katmanını kur. Dönen open(cardEl, id) kartı panele dönüştürür.
- * @param {HTMLElement} root  yönün kök öğesi (katman buraya eklenir)
+ * @param {HTMLElement} root  yönün kök öğesi (tema değişkenleri için; katman body'ye eklenir)
  */
 export function createDetail(root, data, { theme = 'light' } = {}) {
   const today = todayTr()
@@ -86,10 +86,13 @@ export function createDetail(root, data, { theme = 'light' } = {}) {
   layer.dataset.theme = theme
   layer.hidden = true
   layer.innerHTML = '<div class="dt-scrim"></div><article class="dt-panel" role="dialog" aria-modal="true" aria-labelledby="dt-title"></article>'
-  root.appendChild(layer)
+  // body'ye eklenir: açıkken sahne ve üst çubuk `inert` olur, odak panelde kalır.
+  document.body.appendChild(layer)
+  const background = () => [document.getElementById('stage'), document.querySelector('.lab-bar')].filter(Boolean)
   const panel = layer.querySelector('.dt-panel')
   const scrim = layer.querySelector('.dt-scrim')
   let origin = null
+  let closing = null
 
   const fill = (id) => {
     const c = data.campaigns.find((x) => x.id === id)
@@ -100,13 +103,24 @@ export function createDetail(root, data, { theme = 'light' } = {}) {
   }
 
   function open(cardEl, id) {
+    if (closing) {
+      closing.kill()
+      closing = null
+      gsap.killTweensOf([panel, scrim])
+      gsap.set([panel, scrim], { clearProps: 'all' })
+    }
     if (!fill(id)) return
     origin = cardEl
+    // Kart ile panel aynı flip kimliğini taşır → Flip kartın kutusunu panele aktarır.
+    if (cardEl) cardEl.dataset.flipId = 'dt-card'
+    panel.dataset.flipId = 'dt-card'
     const state = cardEl ? Flip.getState(cardEl) : null
+    if (cardEl) delete cardEl.dataset.flipId
     layer.hidden = false
+    background().forEach((el) => (el.inert = true))
     document.documentElement.style.overflow = 'hidden'
     if (!reduceMotion()) {
-      if (state) Flip.from(state, { targets: panel, duration: 0.65, ease: 'expo.out', absolute: true, scale: true })
+      if (state) Flip.from(state, { targets: panel, duration: 0.65, ease: 'expo.out', scale: true })
       gsap.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power2.out' })
       gsap.from(panel.querySelectorAll('.dt-head, .dt-main > *, .dt-side > *'), { opacity: 0, y: 14, duration: 0.55, delay: 0.18, stagger: 0.035, ease: 'power3.out' })
       const bar = panel.querySelector('.dt-bar span')
@@ -135,16 +149,20 @@ export function createDetail(root, data, { theme = 'light' } = {}) {
   }
 
   function close() {
-    if (layer.hidden) return
+    if (layer.hidden || closing) return
     const done = () => {
+      closing = null
       layer.hidden = true
+      background().forEach((el) => (el.inert = false))
       document.documentElement.style.overflow = ''
       gsap.set(panel, { clearProps: 'all' })
       origin?.focus({ preventScroll: true })
     }
     if (reduceMotion()) return done()
-    gsap.to(panel, { opacity: 0, y: 24, scale: 0.97, duration: 0.28, ease: 'power2.in' })
-    gsap.to(scrim, { opacity: 0, duration: 0.3, onComplete: done })
+    closing = gsap
+      .timeline({ onComplete: done })
+      .to(panel, { opacity: 0, y: 24, scale: 0.97, duration: 0.28, ease: 'power2.in' })
+      .to(scrim, { opacity: 0, duration: 0.3 }, 0)
   }
 
   layer.addEventListener('click', (e) => {
@@ -153,7 +171,21 @@ export function createDetail(root, data, { theme = 'light' } = {}) {
     if (more) swap(more.dataset.id)
   })
   const onKey = (e) => {
-    if (e.key === 'Escape') close()
+    if (layer.hidden) return
+    if (e.key === 'Escape') return close()
+    if (e.key !== 'Tab') return
+    // Odak tuzağı: arka plan inert; panelin ilk/son odaklanabiliri arasında döner.
+    const f = [...panel.querySelectorAll('button, a[href]')]
+    if (!f.length) return
+    const first = f[0]
+    const last = f[f.length - 1]
+    if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+      e.preventDefault()
+      first.focus()
+    }
   }
   document.addEventListener('keydown', onKey)
   return {
@@ -161,6 +193,8 @@ export function createDetail(root, data, { theme = 'light' } = {}) {
     destroy: () => {
       document.removeEventListener('keydown', onKey)
       document.documentElement.style.overflow = ''
+      background().forEach((el) => (el.inert = false))
+      layer.remove()
     },
   }
 }

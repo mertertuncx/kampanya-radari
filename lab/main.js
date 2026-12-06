@@ -1,6 +1,6 @@
 import './lab.css'
 import data from './data.json'
-import { gsap, reduceMotion } from './shared.js'
+import { gsap, reduceMotion, todayTr } from './shared.js'
 import signal from './d2-signal.js'
 import wallet from './d3-wallet.js'
 
@@ -9,6 +9,10 @@ const DIRECTIONS = [
   { id: 'sinyal', label: 'A · Tek renk sinyal', note: 'Kemik zemin, tek asit sarısı. Dev rakamlar, akan yeni kampanya bandı, geniş/kompakt ızgara.', mod: signal },
   { id: 'cuzdan', label: 'B · Cüzdan', note: 'Her şirket bir kart destesi: dokun, açılsın; kampanyaya dokun, detay kartı büyüsün.', mod: wallet },
 ]
+
+// Snapshot eskiyse bile bugün (TR) bitmiş kampanya hiçbir yerde canlı görünmez.
+const TODAY = todayTr()
+const live = { ...data, campaigns: data.campaigns.filter((c) => !c.endDate || c.endDate >= TODAY) }
 
 const stage = document.getElementById('stage')
 const tabs = document.querySelector('.lab-bar__tabs')
@@ -33,7 +37,7 @@ function show(id) {
     stage.dataset.dir = dir.id
     document.documentElement.dataset.dir = dir.id
     window.scrollTo(0, 0)
-    cleanup = dir.mod(stage, data) ?? null
+    cleanup = dir.mod(stage, live) ?? null
   }
   if (reduceMotion() || !stage.firstChild) {
     swap()

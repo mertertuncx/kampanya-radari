@@ -89,7 +89,8 @@ export function flipReflow(container, items, mutate, { duration = 0.7, ease = 'e
     onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.96, duration: 0.2, ease: 'power2.in' }),
     onComplete: () => running.delete(container),
   })
-  if (h0 !== h1) tl.fromTo(container, { height: h0 }, { height: h1, duration, ease, clearProps: 'height' }, 0)
+  // Kartlar akış dışındayken (absolute) kapsayıcı çökmesin: yükseklik her zaman tutulur.
+  tl.fromTo(container, { height: h0 }, { height: h1, duration, ease, clearProps: 'height' }, 0)
   running.set(container, tl)
 }
 
@@ -123,8 +124,13 @@ export function headlineFigure(c) {
   const r = String(c.reward ?? '')
   const pct = r.match(/%\s?(\d+(?:[.,]\d+)?)/)
   if (pct) return { kind: 'pct', text: `%${pct[1]}` }
-  const mil = r.match(/(\d[\d.]*)\s*(?:'?[ey]?\s*varan\s*)?mil\b/i)
-  if (mil) return { kind: 'mil', text: `${mil[1]} mil` }
+  // Kademeli mil (ör. "5.000 Mil veya 50.000'e varan Mil"): en yüksek kademe, "varan" ile.
+  const miles = [...r.matchAll(/(\d[\d.]*)\s*(?:'?[ey]?\s*varan\s*)?mil\b/gi)]
+  if (miles.length) {
+    const toNum = (s) => Number(s.replace(/\./g, ''))
+    const best = miles.reduce((a, m) => (toNum(m[1]) > toNum(a[1]) ? m : a))
+    return { kind: 'mil', text: miles.length > 1 ? `${best[1]} mile varan` : `${best[1]} mil` }
+  }
   const tak = r.match(/(\d+)\s*taksit/i)
   if (tak) return { kind: 'taksit', text: `${tak[1]} taksit` }
   return null
