@@ -1,17 +1,13 @@
 import './lab.css'
 import data from './data.json'
 import { gsap, reduceMotion } from './shared.js'
-import broadsheet from './d1-broadsheet.js'
 import signal from './d2-signal.js'
 import wallet from './d3-wallet.js'
-import timeline from './d4-timeline.js'
 
 /** Yönler — sıra = sunum sırası. Her biri mount(el, data) → cleanup döner. */
 const DIRECTIONS = [
-  { id: 'gazete', label: '1 · Ekonomi sayfası', note: 'Finans gazetesinin piyasa sayfası: serif manşet, rakam silindiri, şirket sıralaması, akan tablo.', mod: broadsheet },
-  { id: 'sinyal', label: '2 · Tek renk sinyal', note: 'Kemik zemin, tek asit sarısı. Dev rakamlar, akan yeni kampanya bandı, geniş/kompakt ızgara.', mod: signal },
-  { id: 'cuzdan', label: '3 · Cüzdan', note: 'Her şirket bir kart destesi: dokun, açılsın; kampanyaya dokun, detay kartı büyüsün.', mod: wallet },
-  { id: 'zaman', label: '4 · Zaman çizelgesi', note: 'Kampanyalar başlangıç→bitiş çubukları; bugün çizgisi, sürükleyerek gez, biten yaklaştıkça uyarı.', mod: timeline },
+  { id: 'sinyal', label: 'A · Tek renk sinyal', note: 'Kemik zemin, tek asit sarısı. Dev rakamlar, akan yeni kampanya bandı, geniş/kompakt ızgara.', mod: signal },
+  { id: 'cuzdan', label: 'B · Cüzdan', note: 'Her şirket bir kart destesi: dokun, açılsın; kampanyaya dokun, detay kartı büyüsün.', mod: wallet },
 ]
 
 const stage = document.getElementById('stage')

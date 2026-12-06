@@ -1,56 +1,75 @@
 /**
- * Yön 3 — Cüzdan. Her şirket fiziksel bir kart destesi. Desteye dokun → kartlar
- * yelpaze gibi açılıp satıra dizilir (FLIP); karta dokun → detay kartı ekranın
- * ortasına büyür (paylaşılan öğe geçişi). Kart rengi şirketin marka tonundan.
+ * Yön B — Cüzdan (tur 2). Her şirket bir kart destesi; desteye dokun → kartlar
+ * akarak dizilir; karta dokun → zengin detay paneline dönüşür.
+ * Tur 2 değişiklikleri (Mert: "filtre/kart geçişinde takılma", "detayda kartta
+ * yazandan fazlası yok"):
+ *  - Kapalı destenin arka kartları artık sahte katmanlar (CSS); gerçek kartlar
+ *    yalnız açıkken DOM akışında → FLIP ile CSS transform'ları yarışmıyor.
+ *  - Açma/kapama ve filtre tek ortak akışta (flipReflow, nested): desteler kayar,
+ *    kartlar sırayla süzülür, önceki animasyon hep tamamlanır.
+ *  - Detay: özet, nasıl katılırım, süre ilerlemesi, şirketin EGM ölçeği, aynı
+ *    şirketin diğer kampanyaları, diğer şirketlerdeki benzerleri.
+ *  - Kartlar <button>: klavyeyle açılır; Esc kapatır.
  */
 import '@fontsource/figtree/400.css'
 import '@fontsource/figtree/600.css'
 import '@fontsource/figtree/800.css'
 import './d3-wallet.css'
+import './detail.css'
+import { createDetail } from './detail.js'
+import { typeIcon } from './icons.js'
 import {
   CAT,
-  Flip,
+  TYPE,
   chipRow,
   countsByCat,
   daysLeft,
   escapeHtml,
+  flipReflow,
   fmtTRY,
   gsap,
+  headlineFigure,
   insurerRanking,
+  isFresh,
   odometer,
   reduceMotion,
-  safeHref,
-  shortDate,
   todayTr,
   topByAmount,
 } from './shared.js'
 
-/** Yaklaşık marka tonları (OKLCH hue) — laboratuvar için; gerçek marka rengi değil. */
+/** Yaklaşık marka tonları (OKLCH hue) — laboratuvar için; resmî marka rengi değil. */
 const BRAND_HUE = {
   'anadolu-hayat': 245, allianz: 250, agesa: 40, 'hdi-fibaemeklilik': 145, 'qnb-sigorta': 310,
   'qnb-emeklilik': 310, 'turkiye-hayat': 25, 'bnp-paribas-cardif': 160, 'garanti-emeklilik': 165,
   katilim: 150, bereket: 135, metlife: 235,
 }
 
-function miniCard(c, today, i) {
+function miniCard(c, today) {
+  const fig = headlineFigure(c)
   const left = daysLeft(c.endDate, today)
-  return `<li class="wl-card" style="--i:${i}" data-cat="${c.category}" data-id="${escapeHtml(c.id)}" tabindex="-1">
-    <span class="wl-card__cat">${CAT[c.category] ?? ''}</span>
-    <span class="wl-card__amt" data-text="${!Number.isFinite(c.amount)}">${Number.isFinite(c.amount) ? fmtTRY(c.amount) : escapeHtml(c.reward ?? '')}</span>
-    <span class="wl-card__name">${escapeHtml(c.name)}</span>
-    <span class="wl-card__left">${left == null ? 'Süresiz' : left <= 0 ? 'Son gün' : `${left} gün kaldı`}</span>
+  const urgent = left != null && left >= 0 && left <= 7
+  return `<li class="wl-card" data-cat="${c.category}" data-id="${escapeHtml(c.id)}">
+    <button type="button" class="wl-card__in">
+      <span class="wl-card__row"><span class="wl-card__type">${typeIcon(c.type)}${TYPE[c.type] ?? 'Kampanya'}</span>${isFresh(c, today) ? '<span class="wl-card__new">Yeni</span>' : ''}</span>
+      ${fig ? `<span class="wl-card__fig">${escapeHtml(fig.text)}</span>` : ''}
+      <span class="wl-card__reward" data-lead="${!fig}">${escapeHtml(c.reward ?? c.name)}</span>
+      <span class="wl-card__name">${escapeHtml(c.name)}</span>
+      <span class="wl-card__foot"><span>${CAT[c.category] ?? ''}</span><span data-urgent="${urgent}">${left == null ? 'Süresiz' : left <= 0 ? 'Son gün' : `${left} gün`}</span></span>
+    </button>
   </li>`
 }
 
 function deck(group, today) {
   const best = topByAmount(group.items)
-  return `<section class="wl-deck" data-slug="${group.slug}" style="--h:${BRAND_HUE[group.slug] ?? 260}">
+  const freshN = group.items.filter((c) => isFresh(c, today)).length
+  return `<section class="wl-deck" data-slug="${group.slug}" data-n="${Math.min(group.items.length, 3)}" style="--h:${BRAND_HUE[group.slug] ?? 260}">
     <button type="button" class="wl-deck__face" aria-expanded="false">
       <span class="wl-deck__logo">${group.logo ? `<img src="${group.logo}" alt="" width="40" height="40" loading="lazy" />` : escapeHtml(group.short.slice(0, 2))}</span>
       <span class="wl-deck__name">${escapeHtml(group.insurer)}</span>
-      <span class="wl-deck__n">${group.items.length} kampanya${best ? ` · en iyi ${fmtTRY(best.amount)}` : ''}</span>
+      <span class="wl-deck__meta">${group.items.length} kampanya${best ? ` · en iyi ${fmtTRY(best.amount)}` : ''}${freshN ? ` · <b>${freshN} yeni</b>` : ''}</span>
+      <span class="wl-deck__chev" aria-hidden="true"></span>
     </button>
-    <ul class="wl-deck__cards">${group.items.map((c, i) => miniCard(c, today, i)).join('')}</ul>
+    <ul class="wl-deck__cards">${group.items.map((c) => miniCard(c, today)).join('')}</ul>
   </section>`
 }
 
@@ -64,110 +83,96 @@ export default function mount(root, data) {
   <div class="wl">
     <header class="wl-head">
       <h1 class="wl-head__title">Kampanya<br />Radarı</h1>
-      <p class="wl-head__lede">${groups.length} şirketin <span class="wl-odo"></span> canlı kampanyası. Bir desteye dokun, kampanyalar açılsın.</p>
+      <p class="wl-head__lede">${groups.length} şirketin <span class="wl-odo"></span> canlı kampanyası. Bir desteye dokun, kampanyalar açılsın; karta dokun, ayrıntısı gelsin.</p>
       ${top ? `<p class="wl-head__top">En yüksek ödül <b>${fmtTRY(top.amount)}</b> · ${escapeHtml(top.short)}</p>` : ''}
-      <div class="wl-chips"></div>
+      <div class="wl-chips" role="group" aria-label="Kategori"></div>
     </header>
     <div class="wl-wall">${groups.map((g) => deck(g, today)).join('')}</div>
-    <div class="wl-sheet" hidden><div class="wl-sheet__scrim"></div><article class="wl-sheet__card" role="dialog" aria-modal="true" aria-labelledby="wl-sheet-t"></article></div>
   </div>`
 
   const wall = root.querySelector('.wl-wall')
-  const decks = [...root.querySelectorAll('.wl-deck')]
+  const decks = [...wall.querySelectorAll('.wl-deck')]
+  const cards = [...wall.querySelectorAll('.wl-card')]
+  let cat = 'all'
+
+  // Desteler FLIP ile kayar; kartlar ayrı, kendi koreografisiyle süzülür (iç içe
+  // mutlak konumlandırma yok → üst üste binme/takılma yok).
+  const revealCards = (d) => {
+    if (reduceMotion() || !d) return
+    const visible = [...d.querySelectorAll('.wl-card:not([hidden])')]
+    gsap.fromTo(
+      visible,
+      { opacity: 0, y: -18, scale: 0.96 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'expo.out', delay: 0.12, stagger: 0.045, clearProps: 'transform,opacity' },
+    )
+  }
+  const openDeck = () => decks.find((d) => d.dataset.open === 'true') ?? null
+  const moveDecks = (mutate) => flipReflow(wall, decks, mutate, { duration: 0.7 })
+
+  const applyCat = () => {
+    cards.forEach((el) => (el.hidden = !(cat === 'all' || el.dataset.cat === cat)))
+    decks.forEach((d) => (d.hidden = !d.querySelector('.wl-card:not([hidden])')))
+  }
+
+  const setOpen = (target) => {
+    decks.forEach((d) => {
+      const on = d === target
+      d.dataset.open = String(on)
+      d.querySelector('.wl-deck__face').setAttribute('aria-expanded', String(on))
+    })
+  }
+
   odometer(root.querySelector('.wl-odo'), String(list.length), { duration: 1.2, delay: 0.3 })
 
-  const flipAll = (mutate, opts = {}) => {
-    const targets = root.querySelectorAll('.wl-deck, .wl-card')
-    const state = Flip.getState(targets)
-    mutate()
-    if (reduceMotion()) return
-    Flip.from(state, { duration: 0.75, ease: 'expo.inOut', nested: true, stagger: 0.015, ...opts })
-  }
+  const detail = createDetail(root.querySelector('.wl'), data, { theme: 'wallet' })
 
   wall.addEventListener('click', (e) => {
     const face = e.target.closest('.wl-deck__face')
     if (face) {
       const d = face.closest('.wl-deck')
-      const open = d.dataset.open !== 'true'
-      flipAll(() => {
-        decks.forEach((x) => {
-          x.dataset.open = String(x === d && open)
-          x.querySelector('.wl-deck__face').setAttribute('aria-expanded', String(x === d && open))
-        })
-      })
-      if (open) {
+      const opening = d.dataset.open !== 'true'
+      const prev = openDeck()
+      const go = () => {
+        moveDecks(() => setOpen(opening ? d : null))
+        if (opening) revealCards(d)
+      }
+      // Açık deste kapanırken kartları önce hızla söndür, sonra desteleri kaydır.
+      if (prev && !reduceMotion()) {
+        gsap.to(prev.querySelectorAll('.wl-card'), { opacity: 0, y: -10, duration: 0.16, ease: 'power2.in', onComplete: () => {
+          gsap.set(prev.querySelectorAll('.wl-card'), { clearProps: 'opacity,transform' })
+          go()
+        } })
+      } else go()
+      if (opening) {
         window.setTimeout(
           () => d.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }),
-          reduceMotion() ? 0 : 420,
+          reduceMotion() ? 0 : 380,
         )
       }
       return
     }
     const cardEl = e.target.closest('.wl-card')
-    if (cardEl && cardEl.closest('.wl-deck').dataset.open === 'true') openSheet(cardEl)
+    if (cardEl) {
+      const panelHue = cardEl.closest('.wl-deck').style.getPropertyValue('--h')
+      root.querySelector('.dt').style.setProperty('--h', panelHue)
+      detail.open(cardEl.querySelector('button'), cardEl.dataset.id)
+    }
   })
 
-  chipRow(root.querySelector('.wl-chips'), countsByCat(list), (cat) =>
-    flipAll(() => {
-      root.querySelectorAll('.wl-card').forEach((el) => {
-        el.hidden = !(cat === 'all' || el.dataset.cat === cat)
-      })
-      decks.forEach((d) => {
-        d.hidden = !d.querySelector('.wl-card:not([hidden])')
-      })
-    }),
-  'wl-chip')
-
-  const sheet = root.querySelector('.wl-sheet')
-  const sheetCard = root.querySelector('.wl-sheet__card')
-  let lastCard = null
-  function openSheet(cardEl) {
-    const c = list.find((x) => x.id === cardEl.dataset.id)
-    if (!c) return
-    lastCard = cardEl
-    const href = safeHref(c.sourceUrl)
-    sheetCard.style.setProperty('--h', cardEl.closest('.wl-deck').style.getPropertyValue('--h'))
-    sheetCard.innerHTML = `
-      <button type="button" class="wl-sheet__close" aria-label="Kapat">×</button>
-      <p class="wl-sheet__who">${escapeHtml(c.insurer)} · ${CAT[c.category] ?? ''}</p>
-      <h2 id="wl-sheet-t" class="wl-sheet__amt" data-text="${!Number.isFinite(c.amount)}">${Number.isFinite(c.amount) ? fmtTRY(c.amount) : escapeHtml(c.reward ?? '')}</h2>
-      ${Number.isFinite(c.amount) ? `<p class="wl-sheet__reward">${escapeHtml(c.reward ?? '')}</p>` : ''}
-      <p class="wl-sheet__name">${escapeHtml(c.name)}</p>
-      <dl class="wl-sheet__meta"><div><dt>Başlangıç</dt><dd>${shortDate(c.startDate)}</dd></div><div><dt>Bitiş</dt><dd>${shortDate(c.endDate)}</dd></div><div><dt>Kaynak</dt><dd>${escapeHtml(c.sourceName ?? '')}</dd></div></dl>
-      ${href ? `<a class="wl-sheet__go" href="${href}" target="_blank" rel="noopener noreferrer">Kampanya sayfasına git →</a>` : ''}`
-    const state = Flip.getState(cardEl)
-    sheet.hidden = false
-    if (!reduceMotion()) {
-      Flip.from(state, { targets: sheetCard, duration: 0.6, ease: 'expo.out', absolute: true, scale: true })
-      gsap.fromTo('.wl-sheet__scrim', { opacity: 0 }, { opacity: 1, duration: 0.4 })
-      gsap.from(sheetCard.children, { opacity: 0, y: 12, duration: 0.5, delay: 0.2, stagger: 0.04, ease: 'power3.out' })
-    }
-    sheetCard.querySelector('.wl-sheet__close').focus()
-  }
-  function closeSheet() {
-    if (sheet.hidden) return
-    const done = () => {
-      sheet.hidden = true
-      lastCard?.focus({ preventScroll: true })
-    }
-    if (reduceMotion() || !lastCard) return done()
-    const state = Flip.getState(sheetCard)
-    Flip.from(state, { targets: lastCard, duration: 0.5, ease: 'expo.inOut', absolute: true, scale: true })
-    gsap.to('.wl-sheet__scrim', { opacity: 0, duration: 0.3, onComplete: done })
-    gsap.set(sheetCard, { opacity: 0 })
-    gsap.delayedCall(0.3, () => gsap.set(sheetCard, { clearProps: 'opacity' }))
-  }
-  sheet.addEventListener('click', (e) => {
-    if (e.target.classList.contains('wl-sheet__scrim') || e.target.closest('.wl-sheet__close')) closeSheet()
-  })
-  const onKey = (e) => {
-    if (e.key === 'Escape') closeSheet()
-  }
-  document.addEventListener('keydown', onKey)
+  chipRow(
+    root.querySelector('.wl-chips'),
+    countsByCat(list),
+    (next) => {
+      cat = next
+      moveDecks(applyCat)
+      revealCards(openDeck())
+    },
+    'wl-chip',
+  )
 
   if (!reduceMotion()) {
     gsap.from('.wl-head > *', { y: 24, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08 })
-    gsap.from(decks, { y: 40, rotate: (i) => (i % 2 ? 2 : -2), opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05, delay: 0.2 })
+    gsap.from(decks, { y: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05, delay: 0.2, clearProps: 'transform,opacity' })
   }
-  return () => document.removeEventListener('keydown', onKey)
+  return () => detail.destroy()
 }

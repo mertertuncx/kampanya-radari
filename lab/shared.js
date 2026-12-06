@@ -53,26 +53,98 @@ export function safeHref(url) {
   }
 }
 
+/** Kapsayıcı başına çalışan FLIP zaman çizelgesi — yeni filtre gelince eskisi biter. */
+const running = new WeakMap()
+
 /**
- * FLIP filtreleme: öğelerin konumunu kaydet → görünürlüğü değiştir → eski
- * konumdan yenisine akış. Giren öğe ölçekle belirir, çıkan söner.
+ * FLIP yeniden akış (filtre ya da sıralama): öğelerin konumunu kaydet → DOM'u
+ * değiştir (mutate) → eski konumdan yenisine tek, kesintisiz hareket.
+ * Pürüzsüzlük için: önceki animasyon hemen tamamlanır (üst üste binmez), çıkan
+ * öğe hızlı söner, giren öğe kısa bir gecikmeyle süzülür, kapsayıcının yüksekliği
+ * de animasyonla değişir (sayfa zıplamaz). Öğelerde CSS transform/opacity
+ * geçişi OLMAMALI — GSAP ile yarışır.
+ * @param {HTMLElement} container
  * @param {HTMLElement[]} items
- * @param {(el: HTMLElement) => boolean} keep
+ * @param {() => void} mutate
  */
-export function flipFilter(items, keep, { duration = 0.6, ease = 'expo.out' } = {}) {
-  const state = Flip.getState(items)
-  items.forEach((el) => {
-    el.hidden = !keep(el)
-  })
+export function flipReflow(container, items, mutate, { duration = 0.7, ease = 'expo.out', nested = false } = {}) {
+  running.get(container)?.progress(1)
+  const state = Flip.getState(items, { props: 'opacity' })
+  const h0 = container.offsetHeight
+  mutate()
   if (reduceMotion()) return
-  Flip.from(state, {
+  const h1 = container.offsetHeight
+  const tl = Flip.from(state, {
     duration,
     ease,
     absolute: true,
-    nested: true,
-    onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'power3.out' }),
-    onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.94, duration: 0.25, ease: 'power2.in' }),
+    prune: true,
+    nested,
+    onEnter: (els) =>
+      gsap.fromTo(
+        els,
+        { opacity: 0, y: 18, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'expo.out', delay: 0.08, stagger: 0.03 },
+      ),
+    onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.96, duration: 0.2, ease: 'power2.in' }),
+    onComplete: () => running.delete(container),
   })
+  if (h0 !== h1) tl.fromTo(container, { height: h0 }, { height: h1, duration, ease, clearProps: 'height' }, 0)
+  running.set(container, tl)
+}
+
+/** Filtre: keep(el) false olan öğe gizlenir. */
+export function flipFilter(container, items, keep, opts) {
+  flipReflow(container, items, () => items.forEach((el) => (el.hidden = !keep(el))), opts)
+}
+
+/** Sıralama: öğeleri verilen sırayla kapsayıcıya yeniden ekle. */
+export function flipSort(container, items, ordered, opts) {
+  flipReflow(container, items, () => ordered.forEach((el) => container.appendChild(el)), opts)
+}
+
+export const TYPE = {
+  'ek-katki': 'Ek katkı',
+  cekilis: 'Çekiliş',
+  hediye: 'Hediye',
+  indirim: 'İndirim',
+  taksit: 'Taksit',
+  sadakat: 'Sadakat',
+  tavsiye: 'Tavsiye',
+  hosgeldin: 'Hoş geldin',
+}
+
+/**
+ * Kartın "manşet rakamı": ödül metninden en anlamlı tek değer. Her kartın bir
+ * çapası olsun diye ₺ → % → mil → taksit sırasıyla aranır; yoksa null.
+ */
+export function headlineFigure(c) {
+  if (Number.isFinite(c.amount)) return { kind: 'tl', text: fmtTRY(c.amount) }
+  const r = String(c.reward ?? '')
+  const pct = r.match(/%\s?(\d+(?:[.,]\d+)?)/)
+  if (pct) return { kind: 'pct', text: `%${pct[1]}` }
+  const mil = r.match(/(\d[\d.]*)\s*(?:'?[ey]?\s*varan\s*)?mil\b/i)
+  if (mil) return { kind: 'mil', text: `${mil[1]} mil` }
+  const tak = r.match(/(\d+)\s*taksit/i)
+  if (tak) return { kind: 'taksit', text: `${tak[1]} taksit` }
+  return null
+}
+
+/** Önem puanı: ödül büyüklüğü + yenilik + aciliyet (sıralama ve vurgu için). */
+export function importance(c, today = todayTr()) {
+  const amt = Number.isFinite(c.amount) ? Math.log10(Math.max(c.amount, 1)) / 5 : 0 // ₺100.000 → 1
+  const age = c.startDate ? dayIndex(today) - dayIndex(c.startDate) : 999
+  const fresh = age >= 0 && age <= 14 ? 0.6 : 0
+  const left = daysLeft(c.endDate, today)
+  const urgent = left != null && left >= 0 && left <= 7 ? 0.5 : 0
+  const fig = headlineFigure(c) ? 0.15 : 0
+  return amt + fresh + urgent + fig
+}
+
+export const isFresh = (c, today = todayTr()) => {
+  if (!c.startDate) return false
+  const age = dayIndex(today) - dayIndex(c.startDate)
+  return age >= 0 && age <= 14
 }
 
 /**

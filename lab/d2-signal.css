@@ -1,13 +1,14 @@
-/* Yön 2 — Tek renk sinyal */
+/* Yön A — Tek renk sinyal (tur 2) */
 html[data-dir='sinyal'] body {
-  background: #e5e3dc;
+  background: #e4e2da;
 }
 .sg {
-  --bone: #e5e3dc;
-  --bone-2: #d9d6cd;
-  --ink: #101010;
+  --bone: #e4e2da;
+  --paper: #f1f0ea;
+  --ink: #111110;
   --acid: #e4f43a;
-  --muted: #55534d;
+  --muted: #55534c;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color: var(--ink);
   font-family: 'TL Sign', 'Hanken Grotesk', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -16,7 +17,21 @@ html[data-dir='sinyal'] body {
   background: var(--acid);
   color: var(--ink);
 }
+.sg button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.sg-h2 {
+  font-family: 'Unbounded', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.7rem, 1rem + 2.2vw, 2.8rem);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-transform: uppercase;
+}
 
+/* — Hero — */
 .sg-hero {
   display: grid;
   gap: 1.5rem;
@@ -31,12 +46,12 @@ html[data-dir='sinyal'] body {
   }
 }
 .sg-hero__brand {
+  align-self: start;
   font-family: 'Unbounded', system-ui, sans-serif;
   font-weight: 800;
   font-size: clamp(1.6rem, 1rem + 1.6vw, 2.4rem);
   line-height: 0.95;
   text-transform: uppercase;
-  align-self: start;
 }
 .sg-hero__n {
   font-family: 'Unbounded', system-ui, sans-serif;
@@ -46,7 +61,7 @@ html[data-dir='sinyal'] body {
   letter-spacing: -0.05em;
 }
 .sg-hero__lbl {
-  max-width: 28ch;
+  max-width: 30ch;
   margin-top: 0.75rem;
   font-weight: 600;
 }
@@ -54,10 +69,10 @@ html[data-dir='sinyal'] body {
   display: grid;
   gap: 0.5rem;
   padding: 1.4rem;
-  color: var(--ink);
+  border: 0;
   background: var(--acid);
-  text-decoration: none;
-  transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1), rotate 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  transition: translate 300ms var(--ease), rotate 300ms var(--ease);
 }
 .sg-hero__top:hover {
   translate: 0 -4px;
@@ -65,12 +80,12 @@ html[data-dir='sinyal'] body {
 }
 .sg-hero__toplbl {
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 .sg-hero__topamt {
-  font-family: 'Unbounded', system-ui, sans-serif;
+  font-family: 'TL Sign', 'Unbounded', system-ui, sans-serif;
   font-weight: 800;
   font-size: clamp(2.6rem, 1.6rem + 3vw, 4.6rem);
   line-height: 0.95;
@@ -80,10 +95,9 @@ html[data-dir='sinyal'] body {
   font-weight: 600;
 }
 
-/* Akan bant */
+/* — Bant — */
 .sg-tick {
   overflow: hidden;
-  border-block: 2px solid var(--ink);
   background: var(--ink);
   color: var(--bone);
 }
@@ -96,9 +110,9 @@ html[data-dir='sinyal'] body {
   align-items: center;
   gap: 1.75rem;
   padding: 0.9rem 0.875rem;
-  font-family: 'Unbounded', system-ui, sans-serif;
+  font-family: 'TL Sign', 'Unbounded', system-ui, sans-serif;
   font-weight: 500;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   white-space: nowrap;
 }
 .sg-tick__item b {
@@ -109,87 +123,169 @@ html[data-dir='sinyal'] body {
   color: var(--acid);
 }
 
-/* Liste */
+/* — Öne çıkanlar — */
+.sg-feats,
 .sg-list {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 2.5rem clamp(1rem, 3vw, 2.5rem) 4rem;
+  padding: 2.75rem clamp(1rem, 3vw, 2.5rem) 0;
 }
-.sg-bar {
+.sg-feats__list {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .sg-feats__list {
+    grid-template-columns: 1.35fr 1fr 1fr;
+  }
+}
+.sg .sg-feat__in {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 1.5rem;
-  margin-bottom: 1.75rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  height: 100%;
+  min-height: 18rem;
+  padding: 1.5rem;
+  border: 0;
+  cursor: pointer;
+  background: var(--ink);
+  color: var(--bone);
+  transition: translate 320ms var(--ease);
 }
-.sg-bar h2 {
+.sg .sg-feat[data-pos='0'] .sg-feat__in {
+  background: var(--acid);
+  color: var(--ink);
+}
+.sg-feat__in:hover {
+  translate: 0 -5px;
+}
+.sg-feat__no {
   font-family: 'Unbounded', system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(1.8rem, 1rem + 2.4vw, 3rem);
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  margin-right: auto;
+  font-size: 0.95rem;
 }
-.sg-chips,
-.sg-density {
+.sg-feat__who {
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.sg-feat__fig {
+  margin-top: auto;
+  font-family: 'TL Sign', 'Unbounded', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.6rem, 1.4rem + 3.6vw, 5rem);
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+.sg-feat[data-pos='0'] .sg-feat__fig {
+  font-size: clamp(3rem, 1.6rem + 4.6vw, 6.2rem);
+}
+.sg-feat__reward {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sg-feat__why {
+  align-self: flex-start;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  background: var(--acid);
+}
+.sg-feat[data-pos='0'] .sg-feat__why {
+  color: var(--acid);
+  background: var(--ink);
+}
+
+/* — Liste kontrolleri — */
+.sg-list {
+  padding-bottom: 4rem;
+}
+.sg-bar {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.sg-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.75rem 1.25rem;
+}
+.sg-chips,
+.sg-seg {
+  display: flex;
+  flex-wrap: wrap;
 }
 .sg-chip,
-.sg-density button {
+.sg-seg button {
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
+  margin-left: -2px;
   padding: 0.55rem 0.95rem;
   border: 2px solid var(--ink);
   background: transparent;
   font-weight: 600;
-  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), scale 140ms var(--ease);
+}
+.sg-chip:first-child,
+.sg-seg button:first-child {
+  margin-left: 0;
 }
 .sg-chip__n {
   font-size: 0.75rem;
 }
 .sg-chip[aria-pressed='true'],
-.sg-density button[aria-pressed='true'] {
-  background: var(--acid);
+.sg-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--acid);
 }
 .sg-chip:active,
-.sg-density button:active {
+.sg-seg button:active {
   scale: 0.97;
 }
 
+/* — Izgara — */
 .sg-grid {
   display: grid;
-  gap: 0;
+  gap: 0.9rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid var(--ink);
-  border-left: 2px solid var(--ink);
+  align-items: start;
 }
 .sg-grid[data-density='wide'] {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
 }
 .sg-grid[data-density='tight'] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
 }
 .sg-card {
-  border-right: 2px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
-  background: var(--bone);
+  min-width: 0;
 }
 .sg-card__in {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  height: 100%;
-  padding: 1.2rem;
-  text-decoration: none;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 1.1rem 1.1rem 0;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+  overflow: hidden;
 }
-/* Sarı mürekkep süpürmesi: alttan yukarı clip-path */
+/* Sarı mürekkep süpürmesi: alttan yukarı (transform'a dokunmaz → FLIP ile yarışmaz) */
 .sg-card__in::before {
   content: '';
   position: absolute;
@@ -197,58 +293,117 @@ html[data-dir='sinyal'] body {
   z-index: -1;
   background: var(--acid);
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: clip-path 420ms var(--ease);
 }
 .sg-card__in:hover::before,
 .sg-card__in:focus-visible::before {
   clip-path: inset(0 0 0 0);
 }
+.sg-card__new {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  background: var(--acid);
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
 .sg-card__top {
   display: flex;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.sg-card__big {
-  font-family: 'Unbounded', system-ui, sans-serif;
+  align-items: center;
+  gap: 0.45rem;
+  padding-right: 3.5rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  font-size: clamp(2rem, 1.4rem + 1.6vw, 2.8rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sg-card__top img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--ink);
+}
+.sg-card__cat {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sg-card__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.sg-card__fig {
+  font-family: 'TL Sign', 'Unbounded', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.1rem, 1.5rem + 1.5vw, 2.9rem);
   line-height: 0.95;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
 }
 .sg-card__reward {
   font-weight: 600;
-  font-size: 1.02rem;
+  font-size: 1rem;
   line-height: 1.35;
+}
+/* Rakamsız kampanyada ödül cümlesi çapa olur */
+.sg-card[data-fig='none'] .sg-card__reward {
+  font-family: 'TL Sign', 'Unbounded', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
 }
 .sg-card__name {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.4;
 }
 .sg-card__foot {
   display: flex;
   justify-content: space-between;
-  margin-top: auto;
-  padding-top: 0.8rem;
-  border-top: 1px solid rgb(16 16 16 / 0.25);
+  gap: 1rem;
+  margin: 0.4rem -1.1rem 0;
+  padding: 0.7rem 1.1rem;
+  border-top: 2px solid var(--ink);
   font-size: 0.82rem;
   font-weight: 600;
 }
-.sg-card__foot [data-urgent='true'] {
-  padding: 0 0.35rem;
-  background: var(--ink);
+.sg-card__foot[data-urgent='true'] {
   color: var(--acid);
+  background: var(--ink);
 }
-.sg-grid[data-density='tight'] .sg-card__name,
+.sg-card__foot[data-urgent='true'] b {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.sg-card__more {
+  opacity: 0;
+  translate: -4px 0;
+  transition: opacity 200ms var(--ease), translate 260ms var(--ease);
+}
+.sg-card__in:hover .sg-card__more,
+.sg-card__in:focus-visible .sg-card__more {
+  opacity: 1;
+  translate: 0 0;
+}
+.sg-grid[data-density='tight'] .sg-card__name {
+  display: none;
+}
 .sg-grid[data-density='tight'] .sg-card__reward {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.sg-grid[data-density='tight'] .sg-card__big {
-  font-size: 1.6rem;
+.sg-grid[data-density='tight'] .sg-card__fig {
+  font-size: 1.8rem;
 }
