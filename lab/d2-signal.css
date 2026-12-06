@@ -447,3 +447,123 @@ html[data-dir='sinyal'] body {
 .sg-grid[data-density='tight'] {
   grid-auto-rows: 14rem;
 }
+
+/* ===== Mükemmelleştirme turu ===== */
+.sg-list > .sg-h2 {
+  margin-bottom: 1rem;
+}
+/* Kontroller kaydırırken üstte kalır (uzun listede filtreye geri dönmeye gerek yok) */
+.sg-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 calc(-1 * clamp(1rem, 3vw, 2.5rem)) 1.5rem;
+  padding: 0.75rem clamp(1rem, 3vw, 2.5rem);
+  background: rgb(228 226 218 / 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid transparent;
+  transition: border-color 200ms var(--ease);
+}
+.sg-bar[data-stuck='true'] {
+  border-bottom-color: var(--ink);
+}
+.sg-controls {
+  align-items: center;
+}
+.sg-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: min(100%, 16rem);
+  padding: 0 0.8rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+.sg-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sg-search:focus-within {
+  box-shadow: 0 0 0 3px var(--acid), 0 0 0 5px var(--ink);
+}
+.sg-count {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sg-count b {
+  font-family: 'Unbounded', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+.sg-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 2.5rem 0;
+  font-family: 'Unbounded', system-ui, sans-serif;
+  font-size: 1.3rem;
+}
+.sg-empty[hidden] {
+  display: none;
+}
+.sg-empty__reset {
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--ink);
+  background: var(--acid);
+  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* Klavye odağı: kalın mürekkep + asit hale */
+.sg :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--acid);
+}
+/* Mobil: hero daha kompakt, kontroller yatay kaydırılır */
+@media (max-width: 700px) {
+  .sg-hero__n {
+    font-size: clamp(5.5rem, 30vw, 8rem);
+  }
+  .sg-feat__in {
+    min-height: 14rem;
+  }
+  .sg-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .sg-chips,
+  .sg-seg {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  .sg-search {
+    flex: none;
+    min-width: 13rem;
+  }
+  .sg-count {
+    display: none;
+  }
+}
+.sg-card[hidden] {
+  display: none;
+}
+.sg-search input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.sg-card[data-fig='mil'] .sg-card__fig,
+.sg-card[data-fig='taksit'] .sg-card__fig {
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.1rem);
+}

@@ -287,3 +287,94 @@ html[data-dir='cuzdan'] body {
   color: #b3360f;
   font-weight: 800;
 }
+
+/* ===== Mükemmelleştirme turu ===== */
+.wl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+}
+.wl-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: min(100%, 17rem);
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  box-shadow: 0 1px 2px rgb(21 23 28 / 0.08), 0 4px 14px -8px rgb(21 23 28 / 0.25);
+  transition: box-shadow 200ms var(--ease);
+}
+.wl-search:focus-within {
+  box-shadow: 0 0 0 2px var(--ink), 0 8px 24px -12px rgb(21 23 28 / 0.35);
+}
+.wl-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wl-deck__n {
+  font-variant-numeric: tabular-nums;
+}
+.wl-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 2rem 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.wl-empty[hidden] {
+  display: none;
+}
+.wl-empty__reset {
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* Eğilme için 3B bağlam: kart yüzeyi ışığı yakalasın */
+.wl-deck[data-open='true'] .wl-card__in {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.wl :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+/* Detay paneli: şirket renginde üst bant */
+.dt[data-theme='wallet'] .dt-panel {
+  border-top: 10px solid oklch(80% 0.09 var(--h, 260));
+}
+@media (max-width: 700px) {
+  .wl-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .wl-chips {
+    flex-wrap: nowrap;
+  }
+  .wl-chip,
+  .wl-search {
+    flex: none;
+  }
+  .wl-search {
+    min-width: 13rem;
+  }
+}
+.wl-search input:focus-visible {
+  outline: 0;
+}

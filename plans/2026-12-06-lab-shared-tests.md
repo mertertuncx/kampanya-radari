@@ -27,3 +27,4 @@ Goal: lock the behaviour of the lab's pure helpers with Vitest tests. Tests only
 
 ## Out of scope
 Any file under lab/, src/, scripts/.
+codex: gpt-6.2-sol/medium, ~4 min, pass

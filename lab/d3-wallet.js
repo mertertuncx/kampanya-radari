@@ -35,6 +35,8 @@ import {
   reduceMotion,
   todayTr,
   topByAmount,
+  debounce,
+  matchQuery,
 } from './shared.js'
 
 /** Yaklaşık marka tonları (OKLCH hue) — laboratuvar için; resmî marka rengi değil. */
@@ -66,7 +68,7 @@ function deck(group, today) {
     <button type="button" class="wl-deck__face" aria-expanded="false">
       <span class="wl-deck__logo">${group.logo ? `<img src="${group.logo}" alt="" width="40" height="40" loading="lazy" />` : escapeHtml(group.short.slice(0, 2))}</span>
       <span class="wl-deck__name">${escapeHtml(group.insurer)}</span>
-      <span class="wl-deck__meta">${group.items.length} kampanya${best ? ` · en iyi ${fmtTRY(best.amount)}` : ''}${freshN ? ` · <b>${freshN} yeni</b>` : ''}</span>
+      <span class="wl-deck__meta"><span class="wl-deck__n" data-total="${group.items.length}">${group.items.length} kampanya</span>${best ? ` · en iyi ${fmtTRY(best.amount)}` : ''}${freshN ? ` · <b>${freshN} yeni</b>` : ''}</span>
       <span class="wl-deck__chev" aria-hidden="true"></span>
     </button>
     <ul class="wl-deck__cards">${group.items.map((c) => miniCard(c, today)).join('')}</ul>
@@ -85,16 +87,27 @@ export default function mount(root, data) {
       <h1 class="wl-head__title">Kampanya<br />Radarı</h1>
       <p class="wl-head__lede">${groups.length} şirketin <span class="wl-odo"></span> canlı kampanyası. Bir desteye dokun, kampanyalar açılsın; karta dokun, ayrıntısı gelsin.</p>
       ${top ? `<p class="wl-head__top">En yüksek ödül <b>${fmtTRY(top.amount)}</b> · ${escapeHtml(top.short)}</p>` : ''}
-      <div class="wl-chips" role="group" aria-label="Kategori"></div>
+      <div class="wl-tools">
+        <label class="wl-search"><span class="visually-hidden">Kampanya ara</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" placeholder="Şirket, ödül, ürün ara" autocomplete="off" />
+        </label>
+        <div class="wl-chips" role="group" aria-label="Kategori"></div>
+      </div>
     </header>
     <div class="wl-wall">${groups.map((g) => deck(g, today)).join('')}</div>
+    <div class="wl-empty" hidden><p>Bu aramada kampanya yok.</p><button type="button" class="wl-empty__reset">Temizle</button></div>
   </div>`
 
   const wall = root.querySelector('.wl-wall')
   const decks = [...wall.querySelectorAll('.wl-deck')]
   const cards = [...wall.querySelectorAll('.wl-card')]
   let cat = 'all'
+  let q = ''
   let fadeSwap = null
+  const byIdData = new Map(list.map((c) => [c.id, c]))
+  const empty = root.querySelector('.wl-empty')
+  const input = root.querySelector('.wl-search input')
 
   // Desteler FLIP ile kayar; kartlar ayrı, kendi koreografisiyle süzülür (iç içe
   // mutlak konumlandırma yok → üst üste binme/takılma yok).
@@ -111,8 +124,16 @@ export default function mount(root, data) {
   const moveDecks = (mutate) => flipReflow(wall, decks, mutate, { duration: 0.7 })
 
   const applyCat = () => {
-    cards.forEach((el) => (el.hidden = !(cat === 'all' || el.dataset.cat === cat)))
-    decks.forEach((d) => (d.hidden = !d.querySelector('.wl-card:not([hidden])')))
+    cards.forEach((el) => (el.hidden = !((cat === 'all' || el.dataset.cat === cat) && matchQuery(byIdData.get(el.dataset.id), q))))
+    decks.forEach((d) => {
+      const n = d.querySelectorAll('.wl-card:not([hidden])').length
+      d.hidden = n === 0
+      const label = d.querySelector('.wl-deck__n')
+      const total = Number(label.dataset.total)
+      // Filtre varken "3 / 9 kampanya": destenin ne kadarının eşleştiğini gösterir.
+      label.textContent = n === total ? `${total} kampanya` : `${n} / ${total} kampanya`
+    })
+    empty.hidden = decks.some((d) => !d.hidden)
   }
 
   const setOpen = (target) => {
@@ -160,11 +181,7 @@ export default function mount(root, data) {
     }
   })
 
-  chipRow(
-    root.querySelector('.wl-chips'),
-    countsByCat(list),
-    (next) => {
-      cat = next
+  const refilter = () => {
       // Filtre açık destenin boyunu çok değiştirebilir (9 kart ↔ 1 kart): desteleri
       // yüzlerce piksel kaydırmak yerine kısa bir söndür → değiştir → sırayla belir.
       if (reduceMotion()) return applyCat()
@@ -183,9 +200,40 @@ export default function mount(root, data) {
             { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out', stagger: 0.03, clearProps: 'opacity,transform' },
           )
         })
-    },
-    'wl-chip',
-  )
+  }
+  chipRow(root.querySelector('.wl-chips'), countsByCat(list), (next) => {
+    cat = next
+    refilter()
+  }, 'wl-chip')
+  input.addEventListener('input', debounce(() => {
+    q = input.value
+    refilter()
+  }))
+  root.querySelector('.wl-empty__reset').addEventListener('click', () => {
+    input.value = ''
+    q = ''
+    root.querySelector('.wl-chip[data-cat="all"]').click()
+  })
+
+  // İmleçle hafif eğilme — açık destedeki kartlar fiziksel nesne gibi tepki verir
+  // (yay benzeri yumuşatma, quickTo). Dokunmatik ve azaltılmış harekette kapalı.
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  const onMove = (e) => {
+    const btn = e.target.closest('.wl-deck[data-open="true"] .wl-card__in')
+    if (!btn) return
+    const r = btn.getBoundingClientRect()
+    const px = (e.clientX - r.left) / r.width - 0.5
+    const py = (e.clientY - r.top) / r.height - 0.5
+    gsap.to(btn, { rotateY: px * 7, rotateX: -py * 7, transformPerspective: 700, duration: 0.5, ease: 'power3.out', overwrite: 'auto' })
+  }
+  const onLeave = (e) => {
+    const btn = e.target.closest?.('.wl-card__in')
+    if (btn && !btn.contains(e.relatedTarget)) gsap.to(btn, { rotateX: 0, rotateY: 0, duration: 0.7, ease: 'elastic.out(1, 0.6)' })
+  }
+  if (fine && !reduceMotion()) {
+    wall.addEventListener('pointermove', onMove)
+    wall.addEventListener('pointerout', onLeave)
+  }
 
   if (!reduceMotion()) {
     gsap.from('.wl-head > *', { y: 24, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08 })

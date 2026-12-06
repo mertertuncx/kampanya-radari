@@ -29,6 +29,9 @@ import {
   flipFilter,
   flipReflow,
   flipSort,
+  debounce,
+  matchQuery,
+  whyFeatured,
   fmtTRY,
   gsap,
   headlineFigure,
@@ -74,16 +77,13 @@ function card(c, today, rank) {
 
 function featured(c, today, i) {
   const fig = headlineFigure(c)
-  const left = daysLeft(c.endDate, today)
   return `<li class="sg-feat" data-pos="${i}" data-id="${escapeHtml(c.id)}">
     <button type="button" class="sg-feat__in">
       <span class="sg-feat__no">${String(i + 1).padStart(2, '0')}</span>
       <span class="sg-feat__who">${escapeHtml(c.short)} · ${TYPE[c.type] ?? ''}</span>
-      <span class="sg-feat__fig">${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}</span>
+      <span class="sg-feat__fig" data-text="${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}">${fig ? escapeHtml(fig.text) : escapeHtml(TYPE[c.type] ?? 'Kampanya')}</span>
       <span class="sg-feat__reward">${escapeHtml(c.reward ?? c.name)}</span>
-      <span class="sg-feat__why">${
-        isFresh(c, today) ? 'Son 14 günde başladı' : left != null && left <= 7 ? `${left} gün kaldı` : Number.isFinite(c.amount) ? 'Yüksek ödül' : 'Öne çıkan'
-      }</span>
+      <span class="sg-feat__why">${escapeHtml(whyFeatured(c, today))}</span>
     </button>
   </li>`
 }
@@ -135,9 +135,13 @@ export default function mount(root, data) {
     </section>
 
     <section class="sg-list" aria-labelledby="sg-list-t">
+      <h2 id="sg-list-t" class="sg-h2">Tüm kampanyalar</h2>
       <div class="sg-bar">
-        <h2 id="sg-list-t" class="sg-h2">Tüm kampanyalar</h2>
         <div class="sg-controls">
+          <label class="sg-search"><span class="visually-hidden">Kampanya ara</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" placeholder="Şirket, ödül, ürün ara" autocomplete="off" />
+          </label>
           <div class="sg-chips" role="group" aria-label="Kategori"></div>
           <div class="sg-seg" role="group" aria-label="Sırala">${SORTS.map(
             (s, i) => `<button type="button" data-sort="${s.id}" aria-pressed="${i === 0}">${s.label}</button>`,
@@ -146,21 +150,44 @@ export default function mount(root, data) {
             <button type="button" data-d="wide" aria-pressed="true">Geniş</button>
             <button type="button" data-d="tight" aria-pressed="false">Kompakt</button>
           </div>
+          <p class="sg-count" aria-live="polite"><b>${list.length}</b> kampanya</p>
         </div>
       </div>
       <ul class="sg-grid" data-density="wide">${ranked.map((c, i) => card(c, today, i)).join('')}</ul>
+      <div class="sg-empty" hidden><p>Bu filtrede kampanya yok.</p><button type="button" class="sg-empty__reset">Filtreleri temizle</button></div>
     </section>
   </div>`
 
   const grid = root.querySelector('.sg-grid')
   const items = [...grid.querySelectorAll('.sg-card')]
   const byId = new Map(items.map((el) => [el.dataset.id, el]))
+  const byIdData = new Map(list.map((c) => [c.id, c]))
+  const countEl = root.querySelector('.sg-count b')
+  const empty = root.querySelector('.sg-empty')
+  const input = root.querySelector('.sg-search input')
   let cat = 'all'
+  let q = ''
 
+  const keep = (el) => (cat === 'all' || el.dataset.cat === cat) && matchQuery(byIdData.get(el.dataset.id), q)
+  const refilter = () => {
+    flipFilter(grid, items, keep)
+    const n = items.filter((el) => !el.hidden).length
+    odometer(countEl, String(n), { duration: 0.6, stagger: 0.02 })
+    empty.hidden = n > 0
+  }
   chipRow(root.querySelector('.sg-chips'), countsByCat(list), (next) => {
     cat = next
-    flipFilter(grid, items, (el) => cat === 'all' || el.dataset.cat === cat)
+    refilter()
   }, 'sg-chip')
+  input.addEventListener('input', debounce(() => {
+    q = input.value
+    refilter()
+  }))
+  root.querySelector('.sg-empty__reset').addEventListener('click', () => {
+    input.value = ''
+    q = ''
+    root.querySelector('.sg-chip[data-cat="all"]').click()
+  })
 
   root.querySelectorAll('[data-sort]').forEach((btn) =>
     btn.addEventListener('click', () => {
@@ -184,8 +211,17 @@ export default function mount(root, data) {
   })
 
   odometer(root.querySelector('.sg-odo'), String(list.length), { duration: 1.4, delay: 0.3 })
+  // Öne çıkanların rakamları da silindirle açılır (yalnız rakam içerenler)
+  root.querySelectorAll('.sg-feat__fig').forEach((el, i) => {
+    if (/\d/.test(el.dataset.text)) odometer(el, el.dataset.text, { duration: 1.3, delay: 0.55 + i * 0.12, stagger: 0.03 })
+  })
 
-  const disposers = [() => detail.destroy()]
+  // Kontrol çubuğu yapıştığında alt çizgisi belirir (başlık görünümden çıkınca).
+  const bar = root.querySelector('.sg-bar')
+  const io = new IntersectionObserver(([e]) => (bar.dataset.stuck = String(!e.isIntersecting)), { threshold: 0 })
+  io.observe(root.querySelector('#sg-list-t'))
+
+  const disposers = [() => detail.destroy(), () => io.disconnect()]
   if (!reduceMotion()) {
     const tween = gsap.to(root.querySelector('.sg-tick__track'), { xPercent: -50, duration: 42, ease: 'none', repeat: -1 })
     const tick = root.querySelector('.sg-tick')

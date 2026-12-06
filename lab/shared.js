@@ -236,3 +236,39 @@ export function chipRow(container, counts, onChange, cls = 'chip') {
 }
 
 export { gsap, Flip }
+
+/** Türkçe duyarsız arama için katlama (İ/ı, aksanlar). */
+export function fold(s) {
+  return String(s ?? '')
+    .toLocaleLowerCase('tr')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i')
+}
+
+/** Kampanya bir arama sorgusuyla eşleşiyor mu (şirket, ad, ödül, ürün, tür). */
+export function matchQuery(c, q) {
+  const needle = fold(q).trim()
+  if (!needle) return true
+  const hay = fold([c.insurer, c.short, c.name, c.reward, c.product, TYPE[c.type], c.summary].join(' '))
+  return needle.split(/\s+/).every((w) => hay.includes(w))
+}
+
+/** Öne çıkan kartın gerçek nedeni (tek satır, kampanyanın kendi verisinden). */
+export function whyFeatured(c, today = todayTr()) {
+  const left = daysLeft(c.endDate, today)
+  if (left != null && left >= 0 && left <= 7) return left === 0 ? 'Bugün bitiyor' : `${left} gün kaldı`
+  if (isFresh(c, today)) return 'Son 14 günde başladı'
+  if (c.type === 'cekilis') return 'Çekiliş'
+  if (Number.isFinite(c.amount) && c.amount >= 10000) return 'Yüksek ₺ ödül'
+  return TYPE[c.type] ?? 'Öne çıkan'
+}
+
+/** Basit gecikmeli çağrı (yazarken her tuşta yeniden akış olmasın). */
+export function debounce(fn, ms = 140) {
+  let t = 0
+  return (...args) => {
+    window.clearTimeout(t)
+    t = window.setTimeout(() => fn(...args), ms)
+  }
+}
