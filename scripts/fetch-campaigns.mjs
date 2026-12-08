@@ -35,11 +35,13 @@ import {
   unregisteredSlugs,
   enrichmentWarnings,
 } from './health.mjs'
-import { writeJsonAtomic, isEntryModule } from './core.mjs'
+import { readJsonOr, writeJsonAtomic, isEntryModule } from './core.mjs'
 import { fetchHtml, renderHtml, closeBrowser } from './net.mjs'
 import { toFull, classifyCandidates, enrichAll } from './enrich.mjs'
 import { campaignIssues, payloadIssues } from './payload-contract.mjs'
 import { sourceUrlKey } from './url-key.mjs'
+import { staleSources, updateSourceHealth } from './source-health.mjs'
+import { sanitizeRecord } from './sanitize.mjs'
 import {
   assignIds,
   loadFirstSeen,
@@ -129,6 +131,7 @@ async function scrapeSource(source, seenUrls, enrichFailures) {
   const stat = {
     // Banka-partner kanalları tabloda kendi etiketiyle görünür (ör. "AgeSA ← Akbank").
     insurer: source.label ?? source.insurer,
+    url: source.url,
     listOk: false,
     candidates: 0,
     kept: 0,
@@ -137,7 +140,7 @@ async function scrapeSource(source, seenUrls, enrichFailures) {
   }
   const fail = (msg) => {
     console.log(msg)
-    return { stat, fulls: [], scanned: false }
+    return { stat: { ...stat, error: msg }, fulls: [], scanned: false }
   }
   process.stdout.write(`→ ${stat.insurer} ... `)
   let html
@@ -260,7 +263,7 @@ export function isPublishable(c) {
 
 /** Eleme → dedupe → taşıma → id → süre ayrımı → yayın denetimi. */
 export async function postProcess(collected, prev, today) {
-  const refined = collected.filter(keepAfterEnrich)
+  const refined = collected.map(sanitizeRecord).filter(keepAfterEnrich)
   const postDropped = collected.length - refined.length
   if (postDropped)
     console.log(`(${postDropped} kampanya zenginleştirme sonrası hayat-dışı/perakende elendi)`)
@@ -477,13 +480,30 @@ export async function writeRunFiles(
   await write(out, payload, { indent: 2 })
 }
 
+async function recordSourceHealth(stats, healthPath, write) {
+  const previous = await readJsonOr(healthPath, null).catch((err) => {
+    console.warn(`  ⚠ kaynak sağlık kaydı okunamadı: ${errMsg(err)}`)
+    return null
+  })
+  const ledger = updateSourceHealth(previous, stats, new Date().toISOString())
+  try {
+    await write(healthPath, ledger, { indent: 2 })
+  } catch (err) {
+    console.warn(`  ⚠ kaynak sağlık kaydı yazılamadı: ${errMsg(err)}`)
+  }
+  for (const { name, consecutiveFailures, lastOkAt, lastError } of staleSources(ledger)) {
+    console.warn(`  ⚠ ${name}: ${consecutiveFailures} koşudur başarısız (son başarı: ${lastOkAt ?? 'hiç'}) — ${lastError}`)
+  }
+}
+
 /**
  * Koşunun ana akışı. Varsayılanlar gerçek yollar/G/Ç'dir; testler `out`,
- * `firstSeenPath`, `scan` ve `write`'ı enjekte eder (ağ/yazım olmadan sıra denetimi).
+ * `firstSeenPath`, `healthPath`, `scan` ve `write`'ı enjekte eder.
  */
 export async function main({
   out = OUT,
   firstSeenPath = FIRST_SEEN,
+  healthPath = resolve(ROOT, 'src/data/source-health.json'),
   scan: scanSources = scrapeAll,
   write = writeJsonAtomic,
 } = {}) {
@@ -502,6 +522,7 @@ export async function main({
   // Bozuk firstSeen kaydı burada fırlatır → koşu hiçbir şey yazmadan biter.
   const firstSeen = await loadFirstSeen(firstSeenPath)
   const scan = await scanSources(sources)
+  await recordSourceHealth(scan.sourceStats, healthPath, write)
   await closeBrowser()
   if (!scan.collected.length) {
     console.log('\nKampanya bulunamadı. Dosya yazılmadı (önceki veri korunur).\n')

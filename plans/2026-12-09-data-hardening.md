@@ -171,3 +171,4 @@ New `scripts/sanitize.mjs`:
   `dist-lab/` → added to eslint ignores (Claude, pre-cycle).
 - Committed data audit: 0 fatal; 1 zero-width char in an HDI title (cycle 5 target).
 - codex D1+D2: gpt-6.2-sol/xhigh, ~10 min, pass (1179 tests, lint 0). dedupe.mjs untouched (URL compare only a sort tiebreak).
+- codex D3+D4+D5: gpt-6.2-sol/xhigh, ~25 min, pass (1235 tests, lint 0 after Claude removed a non-plan export warning in Pictogram.jsx). Review: retry only on transient status/codes, 429 honours Retry-After capped 10s; health ledger written before the gate; sanitize runs first in postProcess.

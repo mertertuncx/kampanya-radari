@@ -7,6 +7,8 @@
  * kapatılır.
  */
 
+import { sleep } from './core.mjs'
+
 export const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
   '(KHTML, like Gecko) Chrome/124.0 Safari/537.36 KampanyaRadari/0.1'
@@ -14,10 +16,38 @@ const TIMEOUT_MS = 20_000
 const RENDER_TIMEOUT_MS = 45_000
 const RENDER_SETTLE_MS = 2_000
 const PDF_TIMEOUT_MS = 30_000
+const MAX_RETRY_DELAY_MS = 10_000
+const TRANSIENT_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504])
+const TRANSIENT_CODES = new Set([
+  'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT',
+])
 export const MAX_PDF_BYTES = 10 * 1024 * 1024 // dev/bozuk PDF belleği şişirmesin
 // Liste/detay HTML'i ve JSON-API yanıtları (Paraf "tüm kampanyalar" JSON'u dahil)
 // birkaç MB'dir; bunun çok üstü ele geçirilmiş/yanlış yönlenmiş kaynak demektir.
 export const MAX_HTML_BYTES = 24 * 1024 * 1024
+
+export function isTransient(err) {
+  return TRANSIENT_STATUSES.has(err?.status)
+    || err?.code === 'ETIMEOUT'
+    || TRANSIENT_CODES.has(err?.code)
+    || TRANSIENT_CODES.has(err?.cause?.code)
+    || (err instanceof TypeError && err.message === 'fetch failed')
+}
+
+export async function withRetry(fn, { attempts = 3, baseMs = 1500, label, sleepFn = sleep } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn(i)
+    } catch (err) {
+      if (i + 1 >= attempts || !isTransient(err)) throw err
+      const delay = err.status === 429 && Number.isFinite(err.retryAfterMs)
+        ? err.retryAfterMs
+        : baseMs * 2 ** i
+      console.warn(`  ↻ ${label}: ${err.message} — ${i + 2}. deneme`)
+      await sleepFn(Math.min(delay, MAX_RETRY_DELAY_MS))
+    }
+  }
+}
 
 // — Paylaşılan tarayıcı (yalnızca gerekince başlatılır) —
 let browser = null
@@ -42,21 +72,25 @@ export async function closeBrowser() {
  * DENETLER — 403/captcha sayfası "tarandı" sayılıp boş liste yayınlanmasın.
  */
 export async function renderHtml(url) {
-  const b = await getBrowser()
-  const page = await b.newPage({ userAgent: UA, locale: 'tr-TR' })
-  try {
-    const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: RENDER_TIMEOUT_MS })
-    const status = res?.status() ?? 0
-    if (status && (status < 200 || status >= 400)) throw new Error(`HTTP ${status} (render)`)
-    await page.waitForTimeout(RENDER_SETTLE_MS)
-    // Boyut TARAYICIDA ölçülür (yalnız bir sayı Node'a geçer); tavanı aşan DOM
-    // hiç serileştirilip Node belleğine taşınmaz.
-    const chars = await page.evaluate(() => document.documentElement?.outerHTML.length ?? 0)
-    assertHtmlSize(chars, url)
-    return await page.content()
-  } finally {
-    await page.close()
-  }
+  return withRetry(async () => {
+    const b = await getBrowser()
+    const page = await b.newPage({ userAgent: UA, locale: 'tr-TR' })
+    try {
+      const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: RENDER_TIMEOUT_MS })
+      const status = res?.status() ?? 0
+      if (status && (status < 200 || status >= 400)) {
+        throw Object.assign(new Error(`HTTP ${status} (render)`), { status })
+      }
+      await page.waitForTimeout(RENDER_SETTLE_MS)
+      // Boyut TARAYICIDA ölçülür (yalnız bir sayı Node'a geçer); tavanı aşan DOM
+      // hiç serileştirilip Node belleğine taşınmaz.
+      const chars = await page.evaluate(() => document.documentElement?.outerHTML.length ?? 0)
+      assertHtmlSize(chars, url)
+      return await page.content()
+    } finally {
+      await page.close()
+    }
+  }, { attempts: 2, label: url })
 }
 
 /** HTML/JSON boyut tavanı (karakter ≈ bayt alt sınırı). Aşılırsa throw — çağıran
@@ -78,10 +112,16 @@ function assertHtmlSize(size, url) {
  */
 async function fetchWithin(url, init, ms, read) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(new Error(`zaman aşımı (${ms} ms): ${url}`)), ms)
+  const timer = setTimeout(() => {
+    const err = Object.assign(new Error(`zaman aşımı (${ms} ms): ${url}`), { code: 'ETIMEOUT' })
+    controller.abort(err)
+  }, ms)
   try {
     const res = await fetch(url, { ...init, signal: controller.signal, redirect: 'follow' })
     return await read(res)
+  } catch (err) {
+    // Body readers can surface AbortError instead of the signal's timeout reason.
+    throw err?.name === 'AbortError' && controller.signal.aborted ? controller.signal.reason : err
   } finally {
     clearTimeout(timer)
   }
@@ -99,7 +139,13 @@ async function discardBody(res) {
 
 /** HTTP hatasında gövde kapatılıp atılacak hata. */
 async function httpError(res, label = 'HTTP') {
-  return new Error(`${label} ${res.status}${await discardBody(res)}`)
+  const err = Object.assign(new Error(`${label} ${res.status}${await discardBody(res)}`), { status: res.status })
+  if (res.status === 429) {
+    const retryAfter = res.headers.get('retry-after')?.trim()
+    const seconds = retryAfter ? Number(retryAfter) : NaN
+    if (Number.isFinite(seconds) && seconds >= 0) err.retryAfterMs = seconds * 1000
+  }
+  return err
 }
 
 // `accept` opsiyonel: JSON-API kaynakları (ör. Paraf/QNB kampanya endpoint'leri)
@@ -109,10 +155,10 @@ export async function fetchHtml(url, accept = 'text/html,application/xhtml+xml',
   const headers = { 'user-agent': UA, accept, 'accept-language': 'tr-TR,tr;q=0.9' }
   // res.text() gövdeyi SINIRSIZ okurdu; akışla tavanlı okunur (res.text() ile aynı:
   // UTF-8 çözümü, BOM atlanır).
-  const buf = await fetchWithin(url, { headers }, timeoutMs, async (res) => {
+  const buf = await withRetry(() => fetchWithin(url, { headers }, timeoutMs, async (res) => {
     if (!res.ok) throw await httpError(res)
     return readCapped(res, MAX_HTML_BYTES)
-  })
+  }), { label: url })
   if (!buf) throw new Error(`yanıt boyut sınırı aşıldı (${MAX_HTML_BYTES / 1024 / 1024} MB): ${url}`)
   return new TextDecoder('utf-8').decode(buf)
 }
