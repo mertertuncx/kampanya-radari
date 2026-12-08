@@ -34,7 +34,7 @@
 .ai-overview__badge {
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 0.78em;
+  font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   line-height: 1;
   color: var(--board-sign);
@@ -46,7 +46,7 @@
 .ai-overview__text {
   max-inline-size: 52ch;
   font-family: var(--font-body);
-  font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+  font-size: var(--text-lg);
   line-height: 1.5;
   font-weight: 500;
   letter-spacing: -0.005em;

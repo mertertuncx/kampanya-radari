@@ -250,29 +250,29 @@ main [id] {
      Yakındaysa (dipte) stil değişmez: çapanın content-visibility değişimi aynı karedeki
      ızgara açılmasında scroll anchoring'i bastırıyordu (~1.4k px sıçrama). */
   .resmi__body {
-    contain-intrinsic-block-size: auto 1990px;
+    contain-intrinsic-block-size: auto 2130px;
     /* Üstteki/alttaki alt bölümlerin gölge + odak halkası payı */
     margin-block: -1rem;
     padding-block: 1rem;
   }
   @media (max-width: 768px) {
     .resmi__body {
-      contain-intrinsic-block-size: auto 2120px;
+      contain-intrinsic-block-size: auto 2215px;
     }
   }
   @media (max-width: 560px) {
     .resmi__body {
-      contain-intrinsic-block-size: auto 2170px;
+      contain-intrinsic-block-size: auto 2265px;
     }
   }
   @media (max-width: 460px) {
     .resmi__body {
-      contain-intrinsic-block-size: auto 2295px;
+      contain-intrinsic-block-size: auto 2390px;
     }
   }
   @media (max-width: 360px) {
     .resmi__body {
-      contain-intrinsic-block-size: auto 2355px;
+      contain-intrinsic-block-size: auto 2420px;
     }
   }
   .resmi__body[data-prerendered] {

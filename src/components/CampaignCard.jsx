@@ -77,7 +77,7 @@ export default function CampaignCard({
     >
       <h3 className="card__title">{heading}</h3>
 
-      <span className="card__picto" aria-hidden="true">
+      <span className="card__picto">
         <Pictogram name={campaign.category} />
       </span>
 

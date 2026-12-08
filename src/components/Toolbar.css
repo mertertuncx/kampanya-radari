@@ -240,7 +240,7 @@
 }
 .toolbar__count strong {
   font-family: var(--font-display);
-  font-size: 1.6rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1;
   color: var(--sign-ink);

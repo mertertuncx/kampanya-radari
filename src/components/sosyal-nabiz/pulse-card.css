@@ -94,7 +94,7 @@
   top: 0.6rem;
   left: 0.6rem;
   z-index: 4;
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--amber-bright);
   background: var(--glass-strong);
@@ -112,7 +112,7 @@
   top: 0.6rem;
   right: 0.6rem;
   z-index: 4;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   color: var(--accent-2);
   background: var(--glass-strong);
   border-radius: var(--radius-sm);
@@ -189,7 +189,7 @@
 .pulse-card__offer {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
+  font-size: var(--text-lg);
   line-height: 1.2;
   letter-spacing: var(--track-head);
   color: var(--amber-bright);
@@ -220,7 +220,7 @@
   align-items: center;
   gap: 0.25rem;
   font-family: var(--font-body);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--text-faint);
   background: transparent;
@@ -246,7 +246,7 @@
 .pulse-theme-chip__mark {
   flex: none;
   color: var(--marka);
-  font-size: 0.8em;
+  font-size: var(--text-xs);
 }
 .pulse-theme-chip:hover {
   border-color: var(--marka);

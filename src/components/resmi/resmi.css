@@ -40,7 +40,7 @@
 }
 .resmi__meta-dot {
   color: var(--text);
-  font-size: 0.7em;
+  font-size: var(--text-xs);
 }
 .resmi__lede {
   max-inline-size: 62ch;
@@ -108,7 +108,7 @@
 }
 .cov-gauge__pct {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  font-size: var(--text-xl);
   font-weight: 700;
   line-height: 1;
   letter-spacing: var(--track-tight);
@@ -174,7 +174,7 @@
 }
 .sector-stat__value {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 1.05rem + 1vw, 1.75rem);
+  font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: var(--track-tight);
@@ -387,7 +387,7 @@
 }
 .oks-col__value {
   font-family: var(--font-display);
-  font-size: clamp(1.2rem, 0.95rem + 0.9vw, 1.55rem);
+  font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: var(--track-tight);

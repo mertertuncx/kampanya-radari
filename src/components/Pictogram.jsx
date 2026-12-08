@@ -59,7 +59,7 @@ const GLYPHS = {
  * decorative (the text beside it carries the meaning).
  */
 export default function Pictogram({ name, title, className = 'picto', rotate = 0 }) {
-  const d = GLYPHS[name] ?? GLYPHS.diger
+  const d = Object.hasOwn(GLYPHS, name) ? GLYPHS[name] : GLYPHS.diger
   const a11y = title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true }
   return (
     <svg

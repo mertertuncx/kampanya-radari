@@ -1,8 +1,9 @@
 /**
  * Split-flap text: the page's one authored motion (styles/motion.css). Each
  * character is its own flap and drops into place from the top hinge, left to
- * right, the way a departures board settles. Remount with a new `key` (or a new
- * `text`) to play it again when the value changes.
+ * right, the way a departures board settles. Cells are keyed by index, so a new
+ * `text` alone only animates new trailing cells: remount with a new `key` to
+ * replay the whole value.
  *
  * Accessibility: the flaps are aria-hidden; the whole value is exposed once as
  * visually hidden text, so a screen reader reads "₺100.000", not nine letters.

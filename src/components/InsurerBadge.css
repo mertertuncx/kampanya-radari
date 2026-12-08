@@ -14,11 +14,11 @@
   overflow: hidden;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: var(--text-xs);
   letter-spacing: -0.01em;
-  color: oklch(98% 0.01 var(--h));
-  background: oklch(38% 0.11 var(--h));
-  border: 1px solid oklch(30% 0.1 var(--h));
+  color: var(--board-ink);
+  background: var(--board);
+  border: 1px solid var(--board);
 }
 
 /* Logo varyantı — açık "logo tile": logolar koyu zemine gömülmez */
@@ -38,7 +38,7 @@
 .insurer-badge[data-size='lg'] {
   width: 2.7rem;
   height: 2.7rem;
-  font-size: 1.05rem;
+  font-size: var(--text-md);
   border-radius: var(--radius-lg);
 }
 .insurer-badge[data-size='lg'][data-logo='true'] {

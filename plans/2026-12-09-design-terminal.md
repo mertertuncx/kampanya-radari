@@ -66,3 +66,30 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
   rows light up on hover and focus-within; the exit-sign arrow leans toward the way out on hover and focus (a transition, not
   a keyframe). A stale Turkish "ultramarine on paper" focus comment was rewritten for this world.
 - axe passes on both projects. Reduced motion verified with a probe (`animationName: none`, the screen reader still gets the full ₺ value).
+
+### T5 — polish, type scale, review, docs
+- Owner's reel (Kopp, "unslop in 10 steps"), as a quoted source rather than a rule. Applied where it fits this tool:
+  - "3–4 font sizes": the page rendered 16 distinct sizes (10–54.5 px). It now has 5 working sizes
+    (13 · 15 · 17 · 20–24 · 28–40) plus the gate number. Body went from 14 to 15 px.
+  - `tests/type-scale.test.js` forbids raw rem/px/clamp font sizes in screen CSS.
+  - The intrinsic-size estimates for the deferred Resmî body were recalibrated for the new scale.
+  - Skipped on purpose: the preloader and full-screen media. This is an operate surface, and a
+    preloader would delay the information. Already met: no eyebrow on the h2, a simple header, and a text reveal (the split-flap).
+- Code review (code-reviewer agent): no CRITICAL or HIGH findings. Fixed:
+  - dead Guilloche code, its test and the Big Shoulders fonts were removed
+  - the SplitFlap doc is corrected and the gate is keyed by amount
+  - the Pictogram lookup uses `Object.hasOwn`
+  - the board no longer repeats a campaign that is already on final call
+  - named stagger constants
+  - empty lists are not rendered
+  - board blocks are not landmarks
+  - the readout drops "0 yeni"
+  - the InsurerBadge chips use tokens
+  - the theme-color comment
+  - Left as is: axe runs under reduced motion only (the opacity-fade false-fail lesson).
+- `DESIGN.md` was rewritten for Terminal, and the CLAUDE.md orientation now points to it.
+- Final: unit 1233/1233, e2e 108 passed / 22 skipped, lint clean.
+- Slop audit: all 29 PASS or N/A.
+  - 27 (looks like a template?): no. The page reads as an airport concourse, not a SaaS dashboard.
+  - 28 (could it belong to any product?): no. Wayfinding colour jobs, pictograms and the departures board are specific to "routing you to a campaign".
+  - 29 (signature moment): the gate sign with the split-flap ₺ amount.

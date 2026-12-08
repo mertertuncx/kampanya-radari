@@ -9,7 +9,7 @@
      exit green   = leaving the site (every source link to the insurer page)
      call red     = final call (ending within ENDING_SOON_DAYS)
      concrete     = the building itself (page ground, quiet surfaces)
-   Categories are told apart by PICTOGRAM, not colour (lib/pictograms).
+   Categories are told apart by PICTOGRAM, not colour (components/Pictogram.jsx).
 
    Token NAMES are kept from earlier worlds (components and print depend on
    them); VALUES are new.
@@ -106,16 +106,17 @@
   --font-body: 'Signika', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Scale — four working sizes plus the monumental gate number. */
+  /* Scale — five working sizes (13 · 15 · 17 · 20–24 · 28–40) plus the monumental gate
+     number. Nothing outside print may set a raw font-size. */
   --text-xs: 0.8125rem; /* 13px floor */
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
+  --text-sm: 0.9375rem; /* body — 15px */
+  --text-base: var(--text-md); /* merged: one lead size */
   --text-md: 1.0625rem;
   --text-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  --text-xl: clamp(1.6rem, 1.25rem + 1.4vw, 2.25rem);
-  --text-2xl: clamp(2.2rem, 1.4rem + 3vw, 3.4rem);
+  --text-xl: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem); /* titles + big figures */
+  --text-2xl: var(--text-xl); /* merged */
   --text-gate: clamp(3.6rem, 1.6rem + 8vw, 7.5rem);
-  --text-section-title: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  --text-section-title: var(--text-xl);
 
   --track-label: 0.01em;
   --track-label-sm: 0;

@@ -29,7 +29,7 @@
 .site-footer__name {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 1.1rem;
+  font-size: var(--text-md);
   letter-spacing: var(--track-head);
   color: var(--board-ink);
   white-space: nowrap;

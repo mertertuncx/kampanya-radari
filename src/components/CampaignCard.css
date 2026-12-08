@@ -303,7 +303,7 @@
   }
   .card__reward {
     align-self: center;
-    font-size: clamp(1.35rem, 1.1rem + 0.5vw, 1.6rem);
+    font-size: var(--text-lg);
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }

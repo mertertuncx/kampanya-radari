@@ -16,6 +16,9 @@ import './Masthead.css'
 const BOARD_LIMIT = 4
 /** When nothing is in its final call, the newest list takes the whole board. */
 const BOARD_LIMIT_SOLO = 7
+/** Split-flap stagger: one board row every ROW_STEP_MS; the second block waits BOARD_OFFSET_MS more. */
+const ROW_STEP_MS = 90
+const BOARD_OFFSET_MS = 180
 const shortDate = (iso) => formatDate(iso).replace(/\s\d{4}$/, '')
 
 /**
@@ -28,7 +31,7 @@ function readout(stats, freshness) {
     `${stats.companies} şirketten ${stats.active} canlı kampanya`,
     `${TRACKED_INSURERS.length} şirket izleniyor`,
   ]
-  if (canCountRecentStarts(freshness)) parts.push(`bu ay ${stats.startedThisMonth} yeni başladı`)
+  if (canCountRecentStarts(freshness) && stats.startedThisMonth > 0) parts.push(`bu ay ${stats.startedThisMonth} yeni başladı`)
   else if (stats.endingSoon) parts.push(`${stats.endingSoon} tanesi ${ENDING_SOON_DAYS} gün içinde bitiyor`)
   return parts.join(' · ')
 }
@@ -49,7 +52,7 @@ function GateSign({ topReward, campaign }) {
         <span className="gate__label">{topRewardLabel(topReward)}</span>
       </p>
       <p className="gate__amount tabular">
-        <SplitFlap text={formatTRY(topReward.amount)} step={55} />
+        <SplitFlap key={topReward.amount} text={formatTRY(topReward.amount)} step={55} />
         {isChance && <span className="gate__chance">çekilişle</span>}
       </p>
       <h3 id="gate-title" className="gate__name">
@@ -86,13 +89,14 @@ function callLabel(c, now) {
 function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = null, rowOffset = 0 }) {
   if (!items.length && !empty) return null
   return (
-    <section className="board__block" aria-labelledby={id} data-call={isCall || undefined}>
+    <div className="board__block" data-call={isCall || undefined}>
       <h3 id={id} className="board__title">
         <Pictogram name={picto} className="board__title-picto" />
         {title}
       </h3>
       {!items.length && <p className="board__empty">{empty}</p>}
-      <ol className="board__list" hidden={!items.length}>
+      {items.length > 0 && (
+      <ol className="board__list">
         {items.map((c, i) => {
           const href = safeHttpUrl(c.sourceUrl)
           const name = c.name || c.title
@@ -102,7 +106,7 @@ function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = n
             <li
               key={c.id}
               className="board__item"
-              style={{ '--row-delay': `${rowOffset + i * 90}ms` }}
+              style={{ '--row-delay': `${rowOffset + i * ROW_STEP_MS}ms` }}
             >
               <Row
                 className="board__row"
@@ -128,7 +132,8 @@ function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = n
           )
         })}
       </ol>
-    </section>
+      )}
+    </div>
   )
 }
 
@@ -157,8 +162,12 @@ export default function Masthead({
   const isStale = Boolean(freshness?.isStale && generatedAt)
   const calls = useMemo(() => finalCallCampaigns(live, BOARD_LIMIT, now), [live, now])
   const newest = useMemo(
-    () => newestCampaigns(live, calls.length ? BOARD_LIMIT : BOARD_LIMIT_SOLO, now),
-    [live, now, calls.length],
+    () => {
+      const onCall = new Set(calls.map((c) => c.id))
+      const pool = live.filter((c) => !onCall.has(c.id))
+      return newestCampaigns(pool, calls.length ? BOARD_LIMIT : BOARD_LIMIT_SOLO, now)
+    },
+    [live, now, calls],
   )
   const topCampaign = useMemo(
     () => findTopRewardCampaign(live, stats.topReward),
@@ -212,7 +221,7 @@ export default function Masthead({
                 title={isSampleData || isStale ? 'Son başlayanlar' : 'Yeni başlayanlar'}
                 picto="arrow"
                 items={newest}
-                rowOffset={calls.length * 90 + 180}
+                rowOffset={calls.length * ROW_STEP_MS + BOARD_OFFSET_MS}
                 timeOf={(c) => ({ text: shortDate(c.startDate), dateTime: c.startDate })}
               />
             </div>

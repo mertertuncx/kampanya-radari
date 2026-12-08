@@ -52,7 +52,7 @@
 /* Canlı nabız noktası — camgöbeği aksan, statik. */
 .pulse__meta-dot {
   color: var(--accent-2);
-  font-size: 0.7em;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 /* Bayat görüntü: "canlı" iddiası yok — amber, içi boş, durağan nokta (başlıktaki
