@@ -149,8 +149,9 @@ textarea {
   color: var(--text-faint);
 }
 
+/* Legacy utility: tabular figures only. Mono as a "data costume" is banned
+   (slop checklist 11); the one mono surface is the departures board time. */
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -326,8 +327,14 @@ main [id] {
 }
 /* Section titles are black location signs: white type on a black panel,
    hung flush left like a "you are here" plate. */
-.section-head__title {
+/* Every section title is the same black location sign hanging over its area. */
+.section-head__title,
+.partners__title,
+.resmi__kicker,
+.pulse__title {
   justify-self: start;
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
   padding: 0.32em 0.6em 0.38em;
   font-family: var(--font-display);

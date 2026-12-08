@@ -36,10 +36,11 @@
   --hairline: var(--line);
   --hairline-bright: var(--line-bright);
 
-  /* Sticky chrome is a solid sign, never frosted glass. */
-  --glass-soft: var(--sign);
-  --glass: var(--sign);
-  --glass-strong: var(--sign);
+  /* Legacy "glass" surfaces are solid lit panels — never frosted, never yellow
+     (yellow is reserved for direction signs). */
+  --glass-soft: var(--panel);
+  --glass: var(--panel);
+  --glass-strong: var(--panel);
 
   /* ===== Signs ===== */
   --sign: oklch(84% 0.165 84); /* sign yellow — panel ground */
@@ -69,7 +70,7 @@
   --accent-bright: var(--ink-strong);
   --accent-2: var(--call);
   --accent-soft: oklch(17% 0.008 80 / 0.4);
-  --accent-wash: oklch(84% 0.165 84 / 0.35);
+  --accent-wash: oklch(17% 0.008 80 / 0.07); /* neutral tint — yellow is for signs only */
   --focus-ring: oklch(17% 0.008 80);
 
   /* ===== Categories (data graphics only; UI uses pictograms) ===== */
@@ -91,9 +92,9 @@
   --coral-bright: oklch(46% 0.19 28);
   --violet: var(--marka);
   --violet-bright: var(--marka-bright);
-  --amber-wash: oklch(84% 0.165 84 / 0.3);
-  --coral-wash: oklch(53% 0.2 28 / 0.1);
-  --violet-wash: oklch(52% 0.11 70 / 0.12);
+  --amber-wash: var(--concrete);
+  --coral-wash: oklch(53% 0.2 28 / 0.08);
+  --violet-wash: var(--concrete);
 
   /* ===== Depth — signs hang off the ceiling: a short soft cast below ===== */
   --shadow-1: 0 1px 0 oklch(17% 0.008 80 / 0.1), 0 3px 8px -3px oklch(17% 0.008 80 / 0.22);

@@ -1,7 +1,7 @@
 /* ============================================================
-   İstihbarat brief'i (OverviewSummary) — koyu terminal paneli.
-   Sol teal anahtar çizgisi, mono künye, AI paragrafı lead, haftalık
-   hareket sayıları (başlayan/bitecek). print.css bağımlılığı:
+   Overview (OverviewSummary) — the information desk panel: a lit
+   panel on the concrete, AI paragraph as the lead, weekly movement
+   counts and the type mix. print.css depends on:
    __panel, __badge, __fact, __text.
    ============================================================ */
 .ai-overview {
@@ -12,19 +12,9 @@
   position: relative;
   padding: clamp(1.4rem, 1rem + 1.6vw, 2.2rem) clamp(1.4rem, 1rem + 2vw, 2.6rem);
   background: var(--glass-strong);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-2);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
   overflow: hidden;
-}
-/* sol aksan çizgisi */
-.ai-overview__panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--accent);
 }
 
 .ai-overview__head {
@@ -43,13 +33,13 @@
   color: var(--teal);
 }
 .ai-overview__badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 0.78em;
   letter-spacing: var(--track-label-sm);
   line-height: 1;
-  color: var(--panel);
-  background: var(--accent);
+  color: var(--board-sign);
+  background: var(--board);
   padding: 0.28em 0.5em 0.22em;
   border-radius: var(--radius-sm);
 }
@@ -92,20 +82,18 @@
 }
 .ai-overview__fact strong {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 900;
+  font-size: var(--text-xl);
+  font-weight: 700;
   line-height: 1;
-  color: var(--teal-bright);
+  color: var(--text);
 }
 .ai-overview__fact[data-kind='ending'] strong {
-  color: var(--amber-bright);
+  color: var(--call);
 }
 .ai-overview__fact-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--track-label-sm);
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--text-dim);
 }
 
 /* ===== Tür dağılımı — teknik okuma katmanı (mini yatay bar listesi) ===== */
@@ -132,8 +120,8 @@
   gap: 0.85rem;
 }
 .ai-overview__dist-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -141,10 +129,9 @@
 }
 .ai-overview__dist-track {
   position: relative;
-  height: 9px;
-  border-radius: var(--radius-sm);
-  /* Daha koyu, belirgin kanal → bar zemine göre net okunur (eski silik track) */
-  background: var(--line);
+  height: 8px;
+  border-radius: 2px;
+  background: var(--concrete-2);
   overflow: hidden;
 }
 .ai-overview__dist-bar {
@@ -153,7 +140,7 @@
   border-radius: inherit;
   transform-origin: left center;
   transform: scaleX(var(--w, 0));
-  background: var(--accent);
+  background: var(--sign-ink);
 }
 .ai-overview__dist-count {
   font-family: var(--font-display);
@@ -176,8 +163,7 @@
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--text-dim);
-  background: var(--amber-wash);
-  border-left: 2px solid var(--amber);
+  background: var(--concrete);
   border-radius: var(--radius-sm);
 }
 .ai-overview__note {

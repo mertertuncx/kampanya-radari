@@ -30,14 +30,6 @@
   gap: 0.75rem;
 }
 .resmi__kicker {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-section-title);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: var(--track-tight);
-  text-transform: uppercase;
-  color: var(--text);
 }
 .resmi__meta {
   display: inline-flex;
@@ -47,7 +39,7 @@
   color: var(--text-dim);
 }
 .resmi__meta-dot {
-  color: var(--accent-2);
+  color: var(--text);
   font-size: 0.7em;
 }
 .resmi__lede {
@@ -123,7 +115,7 @@
   color: var(--accent-bright);
 }
 .cov-gauge__count {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-dim);
@@ -170,7 +162,6 @@
   gap: 0.32rem;
   min-width: 0;
   padding-left: 0.95rem;
-  border-left: 2px solid var(--hairline-bright);
 }
 .sector-stat[data-tone='bes'] {
   border-left-color: var(--bes);
@@ -233,7 +224,7 @@
 }
 .fund-perf__period {
   padding: 0.3rem 0.85rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--text-dim);
@@ -383,7 +374,6 @@
   font-size: var(--text-xs);
   color: var(--text-faint);
   letter-spacing: var(--track-label-sm);
-  text-transform: uppercase;
 }
 .oks-col__metrics {
   display: grid;
@@ -445,7 +435,7 @@
 }
 .co-breakdown__metric {
   padding: 0.3rem 0.8rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--text-dim);
@@ -568,7 +558,7 @@
 .resmi__table-toggle {
   justify-self: start;
   padding: 0.6rem 1.1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   letter-spacing: var(--track-label-sm);
   color: var(--text);

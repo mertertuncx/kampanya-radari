@@ -45,7 +45,6 @@
   font-size: var(--text-xs);
   color: var(--text-dim);
   background: var(--glass-strong);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   padding: 0.32rem 0.85rem;
@@ -112,15 +111,7 @@
 
 /* — Dev editöryel başlık — */
 .pulse__title {
-  font-family: var(--font-display);
-  font-size: var(--text-section-title);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: var(--track-tight);
-  text-transform: uppercase;
-  color: var(--text);
   text-wrap: balance;
-  max-width: 18ch;
 }
 /* "nabzı" kelimesi gradyanla vurgulanmaz (tek <h3>); bunun yerine
    son kelimeye atmosferik bir aksan altçizgisi vermeden bütünü güçlü tutarız. */
@@ -228,7 +219,6 @@
   padding: 1rem 1.05rem;
   /* Cam (glass) yüzey — yarı-saydam obsidyen + blur */
   background: var(--glass);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -246,7 +236,7 @@
 .pulse-stat__value {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: var(--track-tight);
   color: var(--text);
@@ -284,7 +274,6 @@
   gap: 0.35rem;
   padding: 1rem 1.1rem 1rem 1.25rem;
   background: var(--glass);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -316,7 +305,6 @@
   gap: 0.5rem;
   padding: 0.55rem 0.7rem;
   background: var(--glass);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-1);
@@ -341,10 +329,9 @@
   align-items: center;
   gap: 0.35rem;
   flex: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
-  text-transform: uppercase;
   color: var(--text-dim);
   background: transparent;
   border: 1px solid transparent;
@@ -383,7 +370,7 @@
 }
 .pulse__select {
   flex: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   color: var(--text-dim);
@@ -462,7 +449,6 @@
   text-align: center;
   color: var(--text-faint);
   background: var(--glass-soft);
-  backdrop-filter: blur(8px);
   border: 1px dashed var(--hairline-bright);
   border-radius: var(--radius-lg);
 }
@@ -487,12 +473,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   letter-spacing: var(--track-label-sm);
   color: var(--accent-bright);
   background: var(--glass);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline-bright);
   border-radius: var(--radius-sm);
   padding: 0.65rem 1.5rem;

@@ -16,7 +16,6 @@
      sütunlu mobil ızgarada kart 140–190px'e iner → bkz. @container pulse-card. */
   container: pulse-card / inline-size;
   background: var(--glass-strong);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
@@ -41,16 +40,6 @@
 .pulse-card[data-signal='violet'] {
   --sig: var(--marka);
   --sig-wash: var(--violet-wash);
-}
-/* Sol ton aksanı — görselin üstünde okunur */
-.pulse-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  z-index: 3;
-  background: var(--sig);
-  opacity: 0.9;
 }
 .pulse-card:hover,
 .pulse-card:focus-within {
@@ -109,7 +98,6 @@
   letter-spacing: var(--track-label-sm);
   color: var(--amber-bright);
   background: var(--glass-strong);
-  backdrop-filter: blur(6px);
   border: 1px solid var(--amber);
   border-radius: var(--radius-sm);
   padding: 0.18em 0.55em;
@@ -118,7 +106,6 @@
   position: static;
   align-self: flex-start;
   margin: 0.85rem 0 0 0.9rem;
-  backdrop-filter: none;
 }
 .pulse-card__type {
   position: absolute;
@@ -128,7 +115,6 @@
   font-size: 0.7rem;
   color: var(--accent-2);
   background: var(--glass-strong);
-  backdrop-filter: blur(6px);
   border-radius: var(--radius-sm);
   padding: 0.08em 0.45em;
 }
@@ -202,13 +188,12 @@
 /* OFFER HERO — yalnız hasOffer && offerDetail (format-agnostik: ₺/%/hediye) */
 .pulse-card__offer {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.35rem);
   line-height: 1.2;
   letter-spacing: var(--track-head);
   color: var(--amber-bright);
   background: var(--amber-wash);
-  border-left: 3px solid var(--amber);
   border-radius: 0 var(--radius) var(--radius) 0;
   padding: 0.6rem 0.8rem;
   margin-block: 0.15rem;
@@ -234,7 +219,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 0.68rem;
   letter-spacing: var(--track-label-sm);
   color: var(--text-faint);

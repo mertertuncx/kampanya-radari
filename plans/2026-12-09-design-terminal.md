@@ -24,3 +24,20 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
   sections still on old styles (OverviewSummary, InsurerTable, Archive, Resmî, Footer).
   PASS: 1–11, 13, 14, 17–19, 21–24. 25–29 judged at T3/T5.
 - Preview: https://claude.ai/artifact/7osuXb1ygVpYEZZtohLcXq
+
+### T2 — lower sections, sign discipline everywhere
+- Root cause of stray yellow: legacy `--glass*`/`*-wash` tokens pointed at sign yellow → now
+  lit panel / neutral tints; yellow appears only on direction surfaces (gate, filter sign,
+  insurer "go to campaigns" buttons, brand tile).
+- Page-wide sweep: mono costume removed (`.mono` = tabular figures only; mono survives only
+  in board times), all CSS uppercase removed, all decorative backdrop blur removed, all
+  coloured border-left accents removed (overview stripe, pulse-card stripe, callouts).
+- Section titles share one treatment: black location sign (Şirketler, partners, resmî, nabız).
+- Insurer table = entrance board (black header row, yellow count buttons). Footer = last
+  black sign. Overview = lit info panel; "bu hafta bitiyor" count in call red.
+- Rows: campaign type moved into the tag line with its own pictogram; meta keeps date,
+  product, action only (item 16 duplication gone). Resmî title sentence case (e2e updated).
+- Slop audit: fixed 5, 7, 10, 11, 13, 18 in lower sections. Open: 20 (gate/board/rows/panels
+  still share one radius + shadow family — T3 adds rhythm), 25–26 (motion, states → T3),
+  27–29 judged at T5. Print report deliberately untouched (separate document).
+- Preview v2: https://claude.ai/artifact/7osuXb1ygVpYEZZtohLcXq

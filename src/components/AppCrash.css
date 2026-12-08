@@ -24,7 +24,7 @@
 }
 .app-crash__action {
   padding: 0.6rem 1.1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   letter-spacing: var(--track-label-sm);
   color: var(--bg-deep);

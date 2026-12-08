@@ -180,6 +180,7 @@ a.board__row:focus-visible {
 }
 .board__time {
   justify-self: start;
+  font-family: var(--font-mono); /* the one place mono belongs: board times */
   padding: 0.15rem 0.4rem;
   font-size: var(--text-sm);
   font-weight: 700;

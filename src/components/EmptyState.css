@@ -60,10 +60,9 @@
   gap: 0.5em;
   margin-top: 0.9rem;
   padding: 0.1rem 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-sm);
   letter-spacing: var(--track-label-sm);
-  text-transform: uppercase;
   color: var(--teal);
   background: none;
   border: none;

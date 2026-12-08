@@ -58,7 +58,7 @@ export default function CampaignCard({
   // sayfadaki ilgisiz bir rakam olabilir) — etiketli ikincil ayrıntı olarak durur.
   const metricOnly = !campaign.reward && campaign.metric ? campaign.metric : null
   const hasMeta = Boolean(
-    dateText || showType || campaign.product || campaign.action || metricOnly,
+    dateText || campaign.product || campaign.action || metricOnly,
   )
   const dur = durationProgress(campaign, now)
   const showProgress = Boolean(dur) && isCurrent(campaign, now)
@@ -89,6 +89,12 @@ export default function CampaignCard({
               <span className="card__tag" data-cat={campaign.category}>
                 {CATEGORY_LABELS[campaign.category] ?? 'Kampanya'}
               </span>
+              {showType && (
+                <span className="card__type">
+                  <Pictogram name={campaign.type} className="card__type-picto" />
+                  {TYPE_LABELS[campaign.type]}
+                </span>
+              )}
               {channel && (
                 <span
                   className="card__channel"
@@ -117,12 +123,6 @@ export default function CampaignCard({
             <div className="card__meta-row" data-kind="date">
               <dt>tarih</dt>
               <dd className="tabular">{dateText}</dd>
-            </div>
-          )}
-          {showType && (
-            <div className="card__meta-row">
-              <dt>tür</dt>
-              <dd>{TYPE_LABELS[campaign.type]}</dd>
             </div>
           )}
           {campaign.product && (

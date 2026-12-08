@@ -273,7 +273,7 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
         .map((n) => (n.name?.value ?? '').toLocaleLowerCase('tr'))
     const headings = named('heading')
     const regions = named('region')
-    for (const name of ['Kampanyalar', 'Kampanya partnerleri', 'Resmî Sektör Verisi · EGM & TEFAS']) {
+    for (const name of ['Kampanyalar', 'Kampanya partnerleri', 'Resmî sektör verisi · EGM ve TEFAS']) {
       const key = name.toLocaleLowerCase('tr')
       expect(headings, `h2 "${name}"`).toContain(key)
       expect(regions, `bölge "${name}"`).toContain(key)

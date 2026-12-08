@@ -1,8 +1,6 @@
 /* ============================================================
-   Yakın geçmiş defteri — katlanır arşiv (terminal log dili). Kart
-   DEĞİL: ince çizgili satırlar, mono künye, tabular tarih. Ana
-   ızgaradan geri çekilir; tek vurgu teal link. Görünür alana girince
-   üst dikiş scroll-driven teal çizilir.
+   Recent history — the collapsible "past departures" ledger: hairline
+   rows, tabular dates, no cards. Pulled back from the main directory.
    ============================================================ */
 .archive {
   margin-top: var(--space-section);
@@ -31,7 +29,7 @@
   display: none;
 }
 .archive__summary:hover {
-  color: var(--teal);
+  color: var(--text);
 }
 .archive__summary:active {
   scale: 0.99;
@@ -46,7 +44,7 @@
   color: inherit;
 }
 .archive__count {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
   font-size: var(--text-sm);
   color: var(--text-faint);

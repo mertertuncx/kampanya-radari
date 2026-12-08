@@ -21,7 +21,6 @@
   padding: 0.9rem 1.1rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--amber);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
 }
@@ -44,7 +43,7 @@
 .print-alert__dismiss {
   min-height: 2rem;
   padding: 0.4rem 0.85rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   letter-spacing: var(--track-label-sm);
   border-radius: 999px;

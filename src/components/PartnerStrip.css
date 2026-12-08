@@ -14,13 +14,6 @@
   margin-bottom: clamp(0.7rem, 0.5rem + 0.6vw, 1rem);
 }
 .partners__title {
-  font-family: var(--font-display);
-  font-size: var(--text-section-title);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: var(--track-tight);
-  text-transform: uppercase;
-  color: var(--text);
 }
 .partners__lede {
   margin-top: 0.5rem;
@@ -48,7 +41,6 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   background: var(--glass);
-  backdrop-filter: blur(8px);
   box-shadow: var(--shadow-1);
   color: inherit;
   text-decoration: none;
@@ -67,11 +59,10 @@
 .partner__kind {
   padding: 0.14rem 0.45rem;
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
   font-size: 0.625rem;
   letter-spacing: var(--track-label-sm);
-  text-transform: uppercase;
   color: var(--text-dim);
   background: var(--panel-2);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -82,7 +73,7 @@
   color: var(--text);
 }
 .partner__via {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   color: var(--text-faint);
 }
