@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { newestCampaigns, findTopRewardCampaign } from '../src/lib/front-page.js'
+import { newestCampaigns, findTopRewardCampaign, finalCallCampaigns } from '../src/lib/front-page.js'
 
 const NOW = new Date('2026-11-29T12:00:00+03:00')
 const c = (id, startDate, extra = {}) => ({ id, insurer: 'A', name: id, startDate, ...extra })
@@ -46,5 +46,37 @@ describe('findTopRewardCampaign', () => {
     expect(findTopRewardCampaign(live, { insurer: 'HDI', name: 'Payfour' })?.id).toBe('x')
     expect(findTopRewardCampaign(live, { insurer: 'HDI', name: 'Yok' })).toBeNull()
     expect(findTopRewardCampaign(live, null)).toBeNull()
+  })
+})
+
+describe('finalCallCampaigns', () => {
+  it('lists started campaigns ending within the window, soonest first', () => {
+    const live = [
+      c('later', '2026-11-01', { endDate: '2026-12-10' }),
+      c('today', '2026-11-01', { endDate: '2026-11-29' }),
+      c('far', '2026-11-01', { endDate: '2027-03-01' }),
+      c('soon', '2026-11-01', { endDate: '2026-12-02' }),
+    ]
+    expect(finalCallCampaigns(live, 6, NOW).map((x) => x.id)).toEqual(['today', 'soon', 'later'])
+  })
+
+  it('skips undated, upcoming and expired records and honours the limit', () => {
+    const live = [
+      c('nodate', '2026-11-01'),
+      c('upcoming', '2026-12-05', { endDate: '2026-12-08' }),
+      c('expired', '2026-11-01', { endDate: '2026-11-28' }),
+      c('a', '2026-11-01', { endDate: '2026-12-01' }),
+      c('b', '2026-11-01', { endDate: '2026-12-03' }),
+    ]
+    expect(finalCallCampaigns(live, 1, NOW).map((x) => x.id)).toEqual(['a'])
+    expect(finalCallCampaigns(undefined, 6, NOW)).toEqual([])
+  })
+
+  it('breaks end-date ties by name so the board is stable', () => {
+    const live = [
+      c('zeta', '2026-11-01', { endDate: '2026-12-01' }),
+      c('alfa', '2026-11-01', { endDate: '2026-12-01' }),
+    ]
+    expect(finalCallCampaigns(live, 6, NOW).map((x) => x.id)).toEqual(['alfa', 'zeta'])
   })
 })

@@ -1,4 +1,5 @@
 import { useFilterPanel } from './app/useFilterPanel.js'
+import Pictogram from './Pictogram.jsx'
 import './Toolbar.css'
 import './Toolbar.compact.css'
 
@@ -70,6 +71,7 @@ function CategorySeg({ categories, filter, onFilter }) {
             disabled={c.count === 0 && filter !== c.id}
             onClick={() => onFilter(c.id)}
           >
+            {c.id !== 'all' && <Pictogram name={c.id} className="seg__picto" />}
             <span className="seg__chip-label">{c.label}</span>
             <span className="seg__count tabular">{c.count}</span>
           </button>

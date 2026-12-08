@@ -3,7 +3,8 @@
  * için saf seçiciler. Girdiyi değiştirmez; yalnız canlı (süresi dolmamış) küme
  * verilmelidir (App → model.live).
  */
-import { isUpcoming, sortByStart } from './campaigns.js'
+import { daysLeft, isUpcoming, sortByStart } from './campaigns.js'
+import { ENDING_SOON_DAYS } from './card-status.js'
 import { shiftTrDate, toTrDate } from './tr-date.js'
 
 /** "Yeni" sayılacak en eski başlangıç: bugünden bu kadar gün önce. */
@@ -44,4 +45,25 @@ export function findTopRewardCampaign(live, topReward) {
         (topReward.reward == null || c.reward === topReward.reward),
     ) ?? null
   )
+}
+
+/**
+ * "Son çağrı" board: started campaigns whose end date falls within the next
+ * `windowDays` TR calendar days (today included), soonest first; ties by name so
+ * the board does not reshuffle between renders. Undated, upcoming and expired
+ * records never appear. Input is not mutated.
+ * @param {Array} live
+ * @param {number} [limit]
+ * @param {Date} [now]
+ * @param {number} [windowDays]
+ */
+export function finalCallCampaigns(live, limit = 6, now = new Date(), windowDays = ENDING_SOON_DAYS) {
+  const nameOf = (c) => c.name || c.title || ''
+  return (live ?? [])
+    .filter((c) => c?.endDate && !isUpcoming(c, now))
+    .map((c) => ({ c, left: daysLeft(c, now) }))
+    .filter(({ left }) => left >= 0 && left <= windowDays)
+    .sort((a, b) => a.left - b.left || nameOf(a.c).localeCompare(nameOf(b.c), 'tr'))
+    .slice(0, limit)
+    .map(({ c }) => c)
 }

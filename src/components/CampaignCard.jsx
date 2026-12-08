@@ -9,9 +9,7 @@ import {
 import { getStatus } from '../lib/card-status.js'
 import { bankChannelOf } from '../lib/channels.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
-import { serialOf } from '../lib/guilloche.js'
-import { GuillocheBand } from './Guilloche.jsx'
-import InsurerBadge from './InsurerBadge.jsx'
+import Pictogram from './Pictogram.jsx'
 import './CampaignCard.css'
 
 const NBSP = String.fromCharCode(160)
@@ -30,17 +28,18 @@ function participationDates({ startDate, endDate }) {
 }
 
 /**
- * Kampanya bileti — "değerli kâğıt": kategori mürekkebinde, kampanya id'sinden
- * üretilen guilloche şeridi; ikramiye (ödül) dar display rakamla; aciliyet lastik
- * damga; koçan (dipnot) delikli çizgiyle ayrılır, seri no + kaynak linki taşır.
- * Animasyon yok. E2E hook'ları korunur (article.card,
- * data-category/featured/tone, kaynak linki target=_blank rel=noopener).
+ * Campaign sign row — one line of the concourse directory. Category pictogram
+ * tile (the wayfinding anchor), insurer and campaign name, the reward as the
+ * line's largest type, time left (red = final call), and the green EXIT sign to
+ * the insurer's own page. No motion beyond hover. E2E hooks kept (article.card,
+ * data-category/featured/tone, .card__title/.card__src, a.card__source
+ * target=_blank rel=noopener).
  *
- * DOM sırası: başlık (h3) İLK — ekran okuyucuda H ile her kart başlığına inen
- * kullanıcı firma/durum/ödülü başlığın ALTINDA duyar (önceki kartın başlığına
- * ait sanılmaz). Görsel sıra CSS `order` ile korunur (künye → ödül → başlık);
- * kartta odaklanabilir tek öğe kaynak bağlantısı olduğundan odak sırası değişmez.
- * `span`: masaüstü bento genişliği (lib/bento.js) — 'wide' | 'full' | normal.
+ * DOM order: the heading (h3) comes FIRST, so a screen-reader user jumping by
+ * heading hears insurer/status/reward BELOW the title they landed on. Visual
+ * placement is done with CSS grid areas; the source link is the only focusable
+ * element, so focus order is unaffected.
+ * `span`/`featured` are kept as data attributes for layout compatibility.
  */
 export default function CampaignCard({
   campaign,
@@ -76,16 +75,14 @@ export default function CampaignCard({
       data-span={span === 'wide' || span === 'full' ? span : undefined}
       data-tone={status.tone}
     >
-      <GuillocheBand seed={campaign.id ?? heading} className="card__band" lines={featured ? 11 : 8} />
       <h3 className="card__title">{heading}</h3>
+
+      <span className="card__picto" aria-hidden="true">
+        <Pictogram name={campaign.category} />
+      </span>
 
       <header className="card__head">
         <div className="card__credit">
-          <InsurerBadge
-            insurer={campaign.insurer}
-            slug={campaign.insurerSlug}
-            size={featured ? 'lg' : 'md'}
-          />
           <span className="card__credit-text">
             <span className="card__insurer">{campaign.insurer}</span>
             <span className="card__tags">
@@ -94,22 +91,18 @@ export default function CampaignCard({
               </span>
               {channel && (
                 <span
-                  className="card__channel mono"
+                  className="card__channel"
                   title={`${channel} kampanya kanalında yayınlandı`}
                 >
                   {channel} kanalı
                 </span>
               )}
-              {fresh && (
-                <span className="card__new mono" aria-label="yeni kampanya">
-                  YENİ
-                </span>
-              )}
+              {fresh && <span className="card__new">Yeni</span>}
             </span>
           </span>
         </div>
-        <span className="card__status mono" data-tone={status.tone}>
-          <span className="card__status-dot" aria-hidden="true" />
+        <span className="card__status" data-tone={status.tone}>
+          {status.tone === 'soon' && <Pictogram name="clock" className="card__status-picto" />}
           {status.label}
         </span>
       </header>
@@ -122,31 +115,31 @@ export default function CampaignCard({
         <dl className="card__meta">
           {dateText && (
             <div className="card__meta-row" data-kind="date">
-              <dt className="mono">tarih</dt>
+              <dt>tarih</dt>
               <dd className="tabular">{dateText}</dd>
             </div>
           )}
           {showType && (
             <div className="card__meta-row">
-              <dt className="mono">tür</dt>
+              <dt>tür</dt>
               <dd>{TYPE_LABELS[campaign.type]}</dd>
             </div>
           )}
           {campaign.product && (
             <div className="card__meta-row">
-              <dt className="mono">ürün</dt>
+              <dt>ürün</dt>
               <dd>{campaign.product}</dd>
             </div>
           )}
           {campaign.action && (
             <div className="card__meta-row">
-              <dt className="mono">katılım</dt>
+              <dt>katılım</dt>
               <dd>{campaign.action}</dd>
             </div>
           )}
           {metricOnly && (
             <div className="card__meta-row" data-kind="metric">
-              <dt className="mono" title="Kaynak sayfada geçen rakam; ödül tutarı olmayabilir">
+              <dt title="Kaynak sayfada geçen rakam; ödül tutarı olmayabilir">
                 sayfadaki rakam
               </dt>
               <dd className="tabular">{metricOnly}</dd>
@@ -175,24 +168,22 @@ export default function CampaignCard({
       ) : (
         // Tarihsizlik kaynağın "süresiz" dediği anlamına GELMEZ — çoğu zaman sayfa
         // tarihi okunamadı (JS-render detay sayfası). Yalnız bilinmeyeni söyle.
-        undated && <p className="card__undated mono">tarih bilgisi yok · kaynağa bakın</p>
+        undated && <p className="card__undated">Tarih bilgisi yok · kaynağa bakın</p>
       )}
 
       <footer className="card__foot">
-        <span className="card__stub">
-          <span className="card__serial mono" aria-hidden="true">
-            No {serialOf(campaign.id ?? heading)}
-          </span>
-          <span className="card__src mono" lang="en">
-            {campaign.sourceName}
-          </span>
+        <span className="card__src" lang="en">
+          {campaign.sourceName}
         </span>
         {sourceHref ? (
-          <a className="card__source" href={sourceHref} target="_blank" rel="noopener noreferrer">
-            kaynağı gör
-            <span className="card__source-arrow" aria-hidden="true">
-              →
-            </span>
+          <a
+            className="card__source exit-link"
+            href={sourceHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Pictogram name="exit" className="exit-link__picto" />
+            Kaynağı gör
             {/* Erişilebilir ad her kartta TEKİL: aynı siteden 3–4 kart vardı ve bağlantı
                 listesinde hepsi "kaynağı gör (qnbsigorta.com.tr, yeni sekme)" okunuyordu.
                 Görünen metin adın BAŞINDA kalır (WCAG 2.5.3); kampanya adı + host gizli.

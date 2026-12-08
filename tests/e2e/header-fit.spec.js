@@ -4,7 +4,7 @@ import { FONT_CSS, fontsSettled, trackFontCss } from './layout-settle.js'
 // Başlık satırı her genişlikte TEK satıra sığmalı: öğe geri geldiğinde yer yoksa
 // flex açığı wordmark'tan kesiyordu ("Kampanya Rad…" 401–412 px / 601–656 px;
 // Pixel 7 = 412). Bayat veri çipi ("Veri: <tarih> · N gün önce") en geniş durumdur.
-// Fontlar (Big Shoulders Display + JetBrains Mono) yüklenemezse yedek fontla da sığmalı.
+// Fontlar (Signika + JetBrains Mono) yüklenemezse yedek fontla da sığmalı.
 const WIDTHS = [353, 360, 375, 390, 400, 401, 406, 412, 414, 424, 425, 430, 560, 576, 577, 600, 601, 640, 656, 688, 689, 768, 1024, 1280]
 
 /** Font CSS'i sonuçlanana (load / error) ve kullanılan yüzler inene dek beklenir
@@ -17,8 +17,8 @@ async function settleFonts(page) {
   await page.waitForFunction(fontsSettled, FONT_CSS, { timeout: 20_000 })
   const loaded = await page.evaluate(
     () =>
-      [...document.fonts].some((f) => /Big Shoulders/.test(f.family)) &&
-      document.fonts.check('900 16px "Big Shoulders Display"', 'KAMPANYA RADARI') &&
+      [...document.fonts].some((f) => /Signika/.test(f.family)) &&
+      document.fonts.check('700 16px "Signika"', 'Kampanya Radarı') &&
       document.fonts.check('500 12px "JetBrains Mono"', 'Veri: 07 Tem 2026 · 127 gün önce'),
   )
   if (!loaded) test.info().annotations.push({ type: 'font', description: 'web fontu yüklenemedi — yedek fontla ölçüldü' })

@@ -1,117 +1,121 @@
 import { useMemo } from 'react'
 import { TRACKED_INSURERS } from '../data/insurers.js'
-import { formatDate, formatTRY } from '../lib/campaigns.js'
-import { ENDING_SOON_DAYS, getStatus } from '../lib/card-status.js'
+import { CATEGORY_LABELS, daysLeft, formatDate, formatTRY } from '../lib/campaigns.js'
+import { ENDING_SOON_DAYS } from '../lib/card-status.js'
 import { canCountRecentStarts, topRewardLabel } from '../lib/live-model.js'
-import { findTopRewardCampaign, newestCampaigns } from '../lib/front-page.js'
+import {
+  finalCallCampaigns,
+  findTopRewardCampaign,
+  newestCampaigns,
+} from '../lib/front-page.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
-import { serialOf } from '../lib/guilloche.js'
-import { GuillocheBand, GuillocheRosette } from './Guilloche.jsx'
+import Pictogram from './Pictogram.jsx'
 import './Masthead.css'
 
-const NEWEST_LIMIT = 6
+const BOARD_LIMIT = 4
+/** When nothing is in its final call, the newest list takes the whole board. */
+const BOARD_LIMIT_SOLO = 7
 const shortDate = (iso) => formatDate(iso).replace(/\s\d{4}$/, '')
 
-/** Bilet altındaki basılı künye satırı: gerçek sayılar, tek satır, kutu yok. */
-function FactStrip({ stats, freshness }) {
-  const { active, companies, bes, hayat, marka } = stats
-  const windowFact = canCountRecentStarts(freshness)
-    ? { value: stats.startedThisMonth, label: 'bu ay başladı' }
-    : { value: stats.endingSoon ?? 0, label: `${ENDING_SOON_DAYS} gün içinde bitiyor (bitişi bilinenlerden)` }
-  const items = [
-    { value: active, label: 'canlı kampanya' },
-    { value: companies, label: `şirket · ${TRACKED_INSURERS.length} izleniyor` },
-    windowFact,
-    { value: bes, label: 'BES', tone: 'bes' },
-    { value: hayat, label: 'hayat', tone: 'hayat' },
-    ...(marka > 0 ? [{ value: marka, label: 'marka & ayrıcalık', tone: 'marka' }] : []),
+/**
+ * The concourse readout: one sentence of real counts under the title. Category
+ * counts are NOT repeated here — they live on the yellow filter sign, where
+ * they are also the routes (a separate stat row would be the hero-metric template).
+ */
+function readout(stats, freshness) {
+  const parts = [
+    `${stats.companies} şirketten ${stats.active} canlı kampanya`,
+    `${TRACKED_INSURERS.length} şirket izleniyor`,
   ]
-  return (
-    <dl className="fact-strip">
-      {items.map((it) => (
-        <div className="fact-strip__item" key={it.label} data-tone={it.tone}>
-          <dt className="fact-strip__label">{it.label}</dt>
-          <dd className="fact-strip__value tabular">{it.value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
+  if (canCountRecentStarts(freshness)) parts.push(`bu ay ${stats.startedThisMonth} yeni başladı`)
+  else if (stats.endingSoon) parts.push(`${stats.endingSoon} tanesi ${ENDING_SOON_DAYS} gün içinde bitiyor`)
+  return parts.join(' · ')
 }
 
-/** Ödül bileti — en yüksek ₺ ödül (overviewFacts.topReward). Etiket PrintReport
- *  ile aynı kaynaktan (topRewardLabel): kesin ödül "ikramiye" diye sunulmaz. */
-function GrandTicket({ topReward, campaign, now }) {
-  const seed = campaign?.id ?? topReward.name
+/**
+ * The gate sign: the single highest ₺ reward (overviewFacts.topReward), set as
+ * the monumental number a passenger reads from across the hall. The label
+ * comes from topRewardLabel (same source as the PDF report): a fixed reward is
+ * never presented as a jackpot, a raffle says so.
+ */
+function GateSign({ topReward, campaign }) {
   const href = safeHttpUrl(campaign?.sourceUrl)
-  const status = campaign ? getStatus(campaign, now) : null
   const isChance = topReward.type === 'cekilis'
   return (
-    <article className="grand" aria-labelledby="grand-title" data-category={campaign?.category}>
-      <GuillocheBand seed={`${seed}:top`} className="grand__band" lines={11} />
-      <div className="grand__body">
-        <GuillocheRosette seed={seed} className="grand__rosette" />
-        <header className="grand__head">
-          <span className="grand__issuer">{topRewardLabel(topReward)}</span>
-          {/* Seri no kimlik özetidir, resmî numara değil → ekran okuyucuya okunmaz. */}
-          <span className="grand__serial mono" aria-hidden="true">
-            No {serialOf(seed)}
+    <article className="gate" aria-labelledby="gate-title">
+      <p className="gate__route">
+        <Pictogram name="arrow" className="gate__arrow" />
+        <span className="gate__label">{topRewardLabel(topReward)}</span>
+      </p>
+      <p className="gate__amount tabular">
+        {formatTRY(topReward.amount)}
+        {isChance && <span className="gate__chance">çekilişle</span>}
+      </p>
+      <h3 id="gate-title" className="gate__name">
+        <span className="gate__insurer">{topReward.insurer}</span>
+        <span className="gate__campaign">{topReward.name}</span>
+      </h3>
+      {topReward.reward && <p className="gate__reward">{topReward.reward}</p>}
+      <footer className="gate__foot">
+        {campaign?.endDate && (
+          <span className="gate__deadline">
+            Son gün <time dateTime={campaign.endDate}>{formatDate(campaign.endDate)}</time>
           </span>
-        </header>
-        <p className="grand__amount tabular">
-          {formatTRY(topReward.amount)}
-          {isChance && <span className="grand__chance">çekilişle</span>}
-        </p>
-        {topReward.reward && <p className="grand__reward">{topReward.reward}</p>}
-        <h3 id="grand-title" className="grand__name">
-          <span className="grand__insurer">{topReward.insurer}</span>
-          {topReward.name}
-        </h3>
-        <footer className="grand__foot">
-          {campaign?.endDate && (
-            <span className="grand__deadline">
-              Son gün <time dateTime={campaign.endDate}>{formatDate(campaign.endDate)}</time>
-              {status?.tone === 'soon' && <span className="grand__soon"> · {status.label}</span>}
-            </span>
-          )}
-          {href && (
-            <a className="grand__source" href={href} target="_blank" rel="noopener noreferrer">
-              Kampanya sayfası
-              <span className="visually-hidden"> — {topReward.name} (yeni sekme)</span>
-            </a>
-          )}
-        </footer>
-      </div>
-      <GuillocheBand seed={`${seed}:bottom`} className="grand__band" lines={11} />
+        )}
+        {href && (
+          <a className="exit-link" href={href} target="_blank" rel="noopener noreferrer">
+            <Pictogram name="exit" className="exit-link__picto" />
+            Kampanya sayfası
+            <span className="visually-hidden"> — {topReward.name} (yeni sekme)</span>
+          </a>
+        )}
+      </footer>
     </article>
   )
 }
 
-/** "Yeni çıkanlar" — çekiliş sonuç listesi gibi dizilen en yeni kampanyalar. */
-function NewestList({ items, isStale }) {
-  if (!items.length) return null
+/** "Bugün" / "3 gün" — the board's time column for the final-call list. */
+function callLabel(c, now) {
+  const left = daysLeft(c, now)
+  return left === 0 ? 'Bugün' : `${left} gün`
+}
+
+/** One block of the departures board (a titled list of linked rows). With no
+ *  rows it says so in one line (`empty`) or is left out entirely. */
+function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = null }) {
+  if (!items.length && !empty) return null
   return (
-    <section className="newest" aria-labelledby="newest-title">
-      <h3 id="newest-title" className="newest__title">
-        {isStale ? 'Son başlayanlar' : 'Yeni çıkanlar'}
+    <section className="board__block" aria-labelledby={id} data-call={isCall || undefined}>
+      <h3 id={id} className="board__title">
+        <Pictogram name={picto} className="board__title-picto" />
+        {title}
       </h3>
-      <ol className="newest__list">
+      {!items.length && <p className="board__empty">{empty}</p>}
+      <ol className="board__list" hidden={!items.length}>
         {items.map((c) => {
           const href = safeHttpUrl(c.sourceUrl)
           const name = c.name || c.title
           const Row = href ? 'a' : 'div'
+          const t = timeOf(c)
           return (
-            <li key={c.id} className="newest__item" data-category={c.category}>
+            <li key={c.id} className="board__item">
               <Row
-                className="newest__row"
+                className="board__row"
                 {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
-                <time className="newest__date mono" dateTime={c.startDate}>
-                  {shortDate(c.startDate)}
+                <time className="board__time mono" dateTime={t.dateTime}>
+                  {t.text}
                 </time>
-                <span className="newest__text">
-                  <span className="newest__insurer">{c.insurer}</span>
-                  <span className="newest__name">{name}</span>
-                  {c.reward && <span className="newest__reward">{c.reward}</span>}
+                <span className="board__text">
+                  <span className="board__insurer">{c.insurer}</span>
+                  <span className="board__name">{name}</span>
+                </span>
+                <span className="board__cat">
+                  <Pictogram
+                    name={c.category}
+                    className="board__cat-picto"
+                    title={CATEGORY_LABELS[c.category] ?? 'Kampanya'}
+                  />
                 </span>
                 {href && <span className="visually-hidden"> (kaynak, yeni sekme)</span>}
               </Row>
@@ -124,9 +128,10 @@ function NewestList({ items, isStale }) {
 }
 
 /**
- * Sayfa başı — "değerli kâğıt" ilk ekranı: başlık + veri durumu, büyük ikramiye
- * bileti, yeni çıkanlar listesi ve basılı künye şeridi. Uydurma yok: her sayı
- * canlı kümeden (stats/live), her satır kaynağına bağlı.
+ * Page head — the concourse view: the gate sign (largest ₺ reward) beside a
+ * departures board (final call = ending within ENDING_SOON_DAYS; new
+ * departures = most recently started). Counts are one sentence under the title. Nothing is
+ * invented: every number comes from the live set, every row links to its source.
  * @param {{
  *   stats: { active:number, startedThisMonth:number, endingSoon?:number, companies:number,
  *     bes:number, hayat:number, marka:number, topReward:object|null },
@@ -145,7 +150,11 @@ export default function Masthead({
   generatedAt = null,
 }) {
   const isStale = Boolean(freshness?.isStale && generatedAt)
-  const newest = useMemo(() => newestCampaigns(live, NEWEST_LIMIT, now), [live, now])
+  const calls = useMemo(() => finalCallCampaigns(live, BOARD_LIMIT, now), [live, now])
+  const newest = useMemo(
+    () => newestCampaigns(live, calls.length ? BOARD_LIMIT : BOARD_LIMIT_SOLO, now),
+    [live, now, calls.length],
+  )
   const topCampaign = useMemo(
     () => findTopRewardCampaign(live, stats.topReward),
     [live, stats.topReward],
@@ -157,28 +166,52 @@ export default function Masthead({
       : generatedAt
         ? `Derleme ${formatDate(generatedAt)}`
         : 'Güncel veri'
+  const hasBoard = newest.length > 0 || calls.length > 0
 
   return (
     <section className="masthead" aria-labelledby="masthead-title">
       <div className="container masthead__inner">
         <div className="masthead__top">
-          {/* Sayfanın h1'i App'te (görünmez); bu bölüm başlığıdır. */}
+          {/* The page h1 lives in App (visually hidden); this is the section title. */}
           <h2 id="masthead-title" className="masthead__title">
             BES ve hayat sigortası kampanyaları
           </h2>
-          <p className="masthead__status" data-stale={isSampleData || isStale}>
-            {status} · {TRACKED_INSURERS.length} şirket izleniyor
+          <p className="masthead__status">
+            <span className="masthead__stamp" data-stale={isSampleData || isStale}>
+              {status}
+            </span>
+            {' · '}
+            {readout(stats, isStale ? freshness : null)}
           </p>
         </div>
 
-        <div className="masthead__stage" data-has-top={Boolean(stats.topReward)}>
-          {stats.topReward && (
-            <GrandTicket topReward={stats.topReward} campaign={topCampaign} now={now} />
+        <div
+          className="masthead__stage"
+          data-has-top={Boolean(stats.topReward)}
+          data-has-board={hasBoard}
+        >
+          {stats.topReward && <GateSign topReward={stats.topReward} campaign={topCampaign} />}
+          {hasBoard && (
+            <div className="board">
+              <BoardBlock
+                id="board-call"
+                title="Son çağrı"
+                picto="clock"
+                items={calls}
+                isCall
+                empty={`Önümüzdeki ${ENDING_SOON_DAYS} günde biten kampanya yok.`}
+                timeOf={(c) => ({ text: callLabel(c, now), dateTime: c.endDate })}
+              />
+              <BoardBlock
+                id="board-new"
+                title={isSampleData || isStale ? 'Son başlayanlar' : 'Yeni başlayanlar'}
+                picto="arrow"
+                items={newest}
+                timeOf={(c) => ({ text: shortDate(c.startDate), dateTime: c.startDate })}
+              />
+            </div>
           )}
-          <NewestList items={newest} isStale={isSampleData || isStale} />
         </div>
-
-        <FactStrip stats={stats} freshness={isStale ? freshness : null} />
 
         {isSampleData && (
           <p className="masthead__notice" role="status">

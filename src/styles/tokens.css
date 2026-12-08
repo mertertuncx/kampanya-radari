@@ -1,137 +1,150 @@
 /* ============================================================
-   Tasarım jetonları — "Değerli kâğıt" dünyası (2026-11-29).
-   Türk güvenlik baskısı: Milli Piyango yılbaşı bileti + banknot/çek kâğıdı.
-   Soluk nane-gri çek kâğıdı zemin, düz basılı mürekkepler (gradyan/parıltı YOK),
-   guilloche desenleri SVG ile (lib/guilloche.js), seri numarası = veri.
+   Design tokens — "Terminal" world (2026-12-09).
+   The page is an airport concourse signage system for campaigns: the visitor
+   is routed to the best offer the way a passenger is routed to a gate.
 
-   Renk SEMANTİK (mürekkep): --bes ultramarin, --hayat vermilyon,
-   --marka banknot moru, --amber (son gün damgası) okra. Token ADLARI eski
-   koyu temadan korunur (bileşenler bunlara bağlı); DEĞERLER yenidir.
+   Colour has ONE job each (wayfinding convention, never decoration):
+     sign yellow  = a direction you can follow (filters, routes, the next step)
+     sign black   = information about where you are (boards, data, headings)
+     exit green   = leaving the site (every source link to the insurer page)
+     call red     = final call (ending within ENDING_SOON_DAYS)
+     concrete     = the building itself (page ground, quiet surfaces)
+   Categories are told apart by PICTOGRAM, not colour (lib/pictograms).
+
+   Token NAMES are kept from earlier worlds (components and print depend on
+   them); VALUES are new.
    ============================================================ */
 
-/* ===== Kırılım (breakpoint) konvansiyonu — DOKÜMANTASYON =====
-   Kanonik ölçek:  xs 480 · sm 600 · md 768 · lg 1024 · xl 1280
-   Kural: layout grid'leri için MOBİLE-FIRST (min-width); yalnız "küçült" rötuşları
-   için max-width. */
+/* ===== Breakpoints (documentation) =====
+   xs 480 · sm 600 · md 768 · lg 1024 · xl 1280. Mobile-first min-width for
+   layout grids; max-width only for "shrink" touch-ups. */
 :root {
-  /* ===== Kâğıt — soluk nane-gri çek kâğıdı ===== */
-  --bg-deep: oklch(94.6% 0.016 160); /* sayfa zemini — çek kâğıdı */
-  --bg: oklch(95.8% 0.014 160);
-  --panel: oklch(98.6% 0.006 160); /* bilet yüzeyi — daha beyaz kâğıt */
-  --panel-2: oklch(96.6% 0.012 160); /* koçan / ikincil yüzey */
-  --panel-hi: oklch(93% 0.02 160); /* hover */
-  --line: oklch(28% 0.04 262 / 0.14); /* ince mürekkep çizgisi */
-  --line-bright: oklch(28% 0.04 262 / 0.32);
+  /* ===== Building — warm terminal concrete ===== */
+  --concrete: oklch(90.5% 0.008 85);
+  --concrete-2: oklch(86.5% 0.009 85);
+  --concrete-deep: oklch(82% 0.01 85);
+  --bg-deep: var(--concrete);
+  --bg: var(--concrete);
+  --panel: oklch(96.5% 0.005 85); /* backlit info panel (light) */
+  --panel-2: var(--concrete-2);
+  --panel-hi: oklch(93.5% 0.04 88); /* hover = sign-yellow light spill */
+  --line: oklch(22% 0.01 80 / 0.16);
+  --line-bright: oklch(22% 0.01 80 / 0.34);
 
   --surface: var(--panel);
   --surface-2: var(--panel-2);
   --hairline: var(--line);
   --hairline-bright: var(--line-bright);
 
-  /* Cam yüzeyler (yapışkan krom) — kâğıt tonu, hafif saydam */
-  --glass-soft: oklch(95.8% 0.014 160 / 0.82);
-  --glass: oklch(95.8% 0.014 160 / 0.9);
-  --glass-strong: oklch(95.8% 0.014 160 / 0.95);
+  /* Sticky chrome is a solid sign, never frosted glass. */
+  --glass-soft: var(--sign);
+  --glass: var(--sign);
+  --glass-strong: var(--sign);
 
-  /* ===== Metin — mürekkep (kâğıt üstünde AA) ===== */
-  --text: oklch(21% 0.035 262); /* gece mavisi-siyah baskı mürekkebi */
-  --text-dim: oklch(37% 0.03 262);
-  --text-faint: oklch(46% 0.03 255); /* ≥4.5:1 kâğıt üstünde */
+  /* ===== Signs ===== */
+  --sign: oklch(84% 0.165 84); /* sign yellow — panel ground */
+  --sign-deep: oklch(76% 0.16 78); /* yellow in shadow / pressed */
+  --sign-ink: oklch(17% 0.008 80); /* black type and arrows on yellow */
+  --board: oklch(19% 0.006 80); /* black information panel */
+  --board-2: oklch(25% 0.007 80); /* flap / row on the board */
+  --board-line: oklch(100% 0 0 / 0.12);
+  --board-ink: oklch(97% 0.004 85); /* white type on black */
+  --board-dim: oklch(78% 0.01 85); /* secondary type on black (AA) */
+  --board-sign: var(--sign); /* yellow type on black: headers, times */
+  --exit: oklch(52% 0.15 152); /* exit green — outbound links */
+  --exit-deep: oklch(45% 0.14 152); /* exit green, hovered */
+  --exit-ink: oklch(99% 0 0);
+  --call: oklch(53% 0.2 28); /* final call red */
+  --call-ink: oklch(99% 0 0);
+  --ink: var(--sign-ink);
+  --ink-strong: oklch(12% 0.006 80);
 
-  /* ===== Aksan — ultramarin (etkileşim, odak) ===== */
-  --accent: oklch(42% 0.19 266);
-  --accent-bright: oklch(36% 0.2 266);
-  --accent-2: oklch(50% 0.19 31); /* vermilyon — küçük metinde de AA */
-  --accent-soft: oklch(42% 0.19 266 / 0.45);
-  --accent-wash: oklch(42% 0.19 266 / 0.1);
-  --focus-ring: var(--accent);
+  /* ===== Text on concrete (AA) ===== */
+  --text: oklch(19% 0.008 80);
+  --text-dim: oklch(34% 0.01 80);
+  --text-faint: oklch(42% 0.012 80); /* ≥ 4.5:1 on concrete and panel */
 
-  /* ===== Kategori mürekkepleri ===== */
-  --bes: oklch(42% 0.19 266); /* ultramarin */
-  --bes-bright: oklch(36% 0.2 266);
-  --hayat: oklch(53% 0.2 30); /* vermilyon */
-  --hayat-bright: oklch(47% 0.19 30);
-  --marka: oklch(44% 0.17 315); /* banknot moru */
-  --marka-bright: oklch(38% 0.17 315);
+  /* ===== Interaction ===== */
+  --accent: var(--sign-ink);
+  --accent-bright: var(--ink-strong);
+  --accent-2: var(--call);
+  --accent-soft: oklch(17% 0.008 80 / 0.4);
+  --accent-wash: oklch(84% 0.165 84 / 0.35);
+  --focus-ring: oklch(17% 0.008 80);
 
-  /* ===== Eski adlar → yeni mürekkepler (SİLME) ===== */
+  /* ===== Categories (data graphics only; UI uses pictograms) ===== */
+  --bes: oklch(19% 0.008 80);
+  --bes-bright: oklch(12% 0.006 80);
+  --hayat: oklch(45% 0.02 80);
+  --hayat-bright: oklch(38% 0.02 80);
+  --marka: oklch(52% 0.11 70);
+  --marka-bright: oklch(44% 0.1 70);
+
+  /* ===== Legacy names → new values (DO NOT DELETE) ===== */
   --teal: var(--bes);
   --teal-bright: var(--bes-bright);
-  --teal-deep: oklch(32% 0.17 266);
-  --teal-wash: oklch(42% 0.19 266 / 0.09);
-  --amber: oklch(50% 0.13 62); /* okra damga — metin olarak da AA */
-  --amber-bright: oklch(43% 0.12 60);
-  --coral: var(--hayat);
-  --coral-bright: var(--hayat-bright);
+  --teal-deep: var(--ink-strong);
+  --teal-wash: var(--accent-wash);
+  --amber: oklch(47% 0.11 70); /* stale-data note text, AA on concrete */
+  --amber-bright: oklch(40% 0.1 68);
+  --coral: var(--call);
+  --coral-bright: oklch(46% 0.19 28);
   --violet: var(--marka);
   --violet-bright: var(--marka-bright);
+  --amber-wash: oklch(84% 0.165 84 / 0.3);
+  --coral-wash: oklch(53% 0.2 28 / 0.1);
+  --violet-wash: oklch(52% 0.11 70 / 0.12);
 
-  --amber-wash: oklch(70% 0.14 70 / 0.16);
-  --coral-wash: oklch(53% 0.2 30 / 0.09);
-  --violet-wash: oklch(44% 0.17 315 / 0.09);
+  /* ===== Depth — signs hang off the ceiling: a short soft cast below ===== */
+  --shadow-1: 0 1px 0 oklch(17% 0.008 80 / 0.1), 0 3px 8px -3px oklch(17% 0.008 80 / 0.22);
+  --shadow-2: 0 2px 0 oklch(17% 0.008 80 / 0.12), 0 18px 34px -18px oklch(17% 0.008 80 / 0.45);
 
-  /* ===== Derinlik — kâğıt yaprağın masadaki gölgesi (ofsetli, yumuşak) ===== */
-  --shadow-1: 0 1px 1px oklch(28% 0.04 262 / 0.08), 0 2px 6px -2px oklch(28% 0.04 262 / 0.12);
-  --shadow-2: 0 2px 3px oklch(28% 0.04 262 / 0.08), 0 14px 32px -14px oklch(28% 0.04 262 / 0.28);
+  /* ===== Type — one family. Signika (wayfinding face) for everything;
+     JetBrains Mono ONLY for board data (times, codes). ===== */
+  --font-display: 'Signika', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Signika', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* ===== Tipografi — Big Shoulders (bilet/ikramiye rakamı, dar kesim) ·
-     Inter (gövde) · JetBrains Mono (YALNIZ seri no ve tarih verisi) ===== */
-  --font-display: 'Big Shoulders Display', 'Arial Narrow', system-ui, sans-serif;
-  --font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
-    'Cascadia Mono', monospace;
+  /* Scale — four working sizes plus the monumental gate number. */
+  --text-xs: 0.8125rem; /* 13px floor */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-xl: clamp(1.6rem, 1.25rem + 1.4vw, 2.25rem);
+  --text-2xl: clamp(2.2rem, 1.4rem + 3vw, 3.4rem);
+  --text-gate: clamp(3.6rem, 1.6rem + 8vw, 7.5rem);
+  --text-section-title: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
 
-  /* Ölçek — şiddetli kontrast: tek dev başlık, gerisi kompakt */
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-md: 1rem;
-  --text-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
-  --text-xl: clamp(1.4rem, 1.1rem + 1.3vw, 2.1rem);
-  --text-2xl: clamp(1.9rem, 1.3rem + 2.6vw, 3.2rem);
-  --text-section-title: clamp(2.2rem, 1.5rem + 2.8vw, 3.6rem); /* tüm bölüm başlıkları (tutarlı) */
+  --track-label: 0.01em;
+  --track-label-sm: 0;
+  --track-tight: -0.025em;
+  --track-head: -0.015em;
+  --leading-tight: 1.02;
 
-  /* İz aralığı */
-  --track-label: 0.12em; /* küçük-kapital etiket */
-  --track-label-sm: 0.08em;
-  --track-tight: -0.01em; /* dar kesim display zaten sıkı */
-  --track-head: 0;
-  --leading-tight: 0.98;
-
-  /* ===== Ritim & yarıçap ===== */
-  --radius-sm: 2px; /* kesilmiş kâğıt — köşeler keskin */
-  --radius: 3px;
-  --radius-lg: 4px;
-  --container: 1280px;
-  --header-h: 60px;
-  /* Yapışkan krom — App ResizeObserver ile html'e CANLI değerleri yazar
-     (app/page-scroll.js); bunlar yalnız JS öncesi varsayılanlar. */
+  /* ===== Rhythm & radius — sign panels have small machined corners ===== */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --container: 1320px;
+  --header-h: 64px;
   --sticky-header-h: var(--header-h);
   --sticky-toolbar-h: 0px;
-  --sticky-gap: 16px; /* kromun altında nefes (scroll-margin payı) */
-  /* Görünümün altına sabitlenen katmanın (PDF yükleme uyarısı) ölçülen örtüsü —
-     PrintPending html'e CANLI yazar (bu yalnız varsayılan); scroll-padding-bottom ve belge sonu payı
-     report/print-pending.css'te bundan + --sticky-gap'ten hesaplanır. */
+  --sticky-gap: 16px;
   --bottom-overlay-h: 0px;
-  --space-section: clamp(2.25rem, 1.5rem + 2.5vw, 3.75rem);
+  --space-section: clamp(2.75rem, 1.75rem + 3vw, 5rem);
 
-  /* ===== Hareket (yalnız kısa hover/odak geçişleri; RM'de kapalı) ===== */
+  /* ===== Motion — the split-flap step and the sign swing ===== */
   --dur-micro: 110ms;
   --dur-fast: 180ms;
-  --dur: 340ms;
-  /* Etkileşim/hover/durum geçişleri — yumuşak EASE-IN-OUT (sert giriş/çıkış yok);
-     kart, buton, düğüm, çip vb. tüm geçişler bu eğriyi paylaşır. */
-  --ease: cubic-bezier(0.45, 0, 0.55, 1);
+  --dur: 320ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-flap: cubic-bezier(0.55, 0, 0.75, 0.2);
 
-  /* — İkon (mask/bg olarak; kâğıt üstünde mürekkep stroke) — */
-  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23334066' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201d18' stroke-width='3' stroke-linecap='square'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
-
-
-/* Güvenlik kâğıdı dokusu — 3 faz kaymalı sinüs dalgası (guilloche zemini).
-   Statik SVG data URI; çok düşük alfa mürekkep (#22305a @ 7%). */
+/* Legacy texture token: the terminal has no paper weave. */
 :root {
-  --paper-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='48' viewBox='0 0 240 48' fill='none' stroke='%2322305a' stroke-opacity='.07' stroke-width='.7'%3E%3Cpath d='M0 12 C30 0 30 24 60 12 S90 0 120 12 150 24 180 12 210 0 240 12'/%3E%3Cpath d='M0 24 C30 12 30 36 60 24 S90 12 120 24 150 36 180 24 210 12 240 24'/%3E%3Cpath d='M0 36 C30 24 30 48 60 36 S90 24 120 36 150 48 180 36 210 24 240 36'/%3E%3Cpath d='M0 18 C30 30 30 6 60 18 S90 30 120 18 150 6 180 18 210 30 240 18' stroke-opacity='.045'/%3E%3C/svg%3E");
+  --paper-weave: none;
 }

@@ -12,18 +12,6 @@
   margin: 0;
 }
 
-/* Metrik-eşli gövde fontu fallback'i — Inter yüklenene dek Arial'i Inter
-   metriklerine yaklaştırır → font-swap CLS'i en aza iner (gövde = en çok
-   render edilen metin). Yerleşik Inter-fallback metrikleri. */
-@font-face {
-  font-family: 'Inter Fallback';
-  src: local('Arial');
-  ascent-override: 90.49%;
-  descent-override: 22.56%;
-  line-gap-override: 0%;
-  size-adjust: 107.06%;
-}
-
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -72,7 +60,7 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--leading-tight);
   letter-spacing: var(--track-head);
   color: var(--text);
@@ -84,9 +72,9 @@ h4 {
 h3,
 h4 {
   font-family: var(--font-body);
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.005em;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -118,24 +106,28 @@ ul {
   outline-offset: 2px;
 }
 
-/* Seçim — fosforlu kalem değil, ultramarin mürekkep üstüne kâğıt */
+/* Selection = a strip of sign yellow under black type */
 ::selection {
-  background: var(--accent);
-  color: var(--panel);
+  background: var(--sign);
+  color: var(--sign-ink);
+}
+input,
+textarea {
+  caret-color: var(--sign-ink);
 }
 
 /* Kâğıt scrollbar */
 * {
-  scrollbar-color: var(--line-bright) transparent;
+  scrollbar-color: var(--board) transparent;
 }
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line-bright);
-  border-radius: 99px;
-  border: 2px solid var(--bg-deep);
+  background: var(--board);
+  border-radius: 0;
+  border: 3px solid var(--bg-deep);
 }
 
 /* — Düzen ilkelleri — */
@@ -154,7 +146,6 @@ ul {
   font-weight: 600;
   font-size: var(--text-xs);
   letter-spacing: var(--track-label);
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -296,11 +287,11 @@ main [id] {
   left: 0.75rem;
   z-index: 100;
   padding: 0.6rem 1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: var(--text-sm);
-  letter-spacing: var(--track-label-sm);
-  color: var(--bg-deep);
-  background: var(--accent-bright);
+  color: var(--sign-ink);
+  background: var(--sign);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-2);
   transform: translateY(calc(-100% - 1.5rem));
@@ -333,19 +324,59 @@ main [id] {
   gap: 0.4rem;
   margin-bottom: 1.25rem;
 }
+/* Section titles are black location signs: white type on a black panel,
+   hung flush left like a "you are here" plate. */
 .section-head__title {
+  justify-self: start;
   margin: 0;
+  padding: 0.32em 0.6em 0.38em;
   font-family: var(--font-display);
   font-size: var(--text-section-title);
-  font-weight: 900;
-  letter-spacing: var(--track-tight);
-  line-height: 0.95;
-  text-transform: uppercase;
-  color: var(--text);
+  font-weight: 700;
+  letter-spacing: var(--track-head);
+  line-height: 1;
+  color: var(--board-ink);
+  background: var(--board);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-1);
 }
 .section-head__lede {
   margin: 0;
   max-width: 70ch;
   color: var(--text-dim);
   font-size: var(--text-base);
+}
+
+/* ===== Wayfinding primitives (shared) =====
+   .picto — a pictogram glyph (components/Pictogram.jsx); sized by context.
+   .exit-link — the green EXIT sign: every link that leaves this site for an
+   insurer's own page uses it, so "green = you are leaving" holds page-wide. */
+.picto {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: middle;
+}
+.exit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem 0.45rem 0.6rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--exit-ink);
+  background: var(--exit);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.exit-link:hover {
+  background: var(--exit-deep);
+}
+.exit-link__picto {
+  width: 1.2em;
+  height: 1.2em;
 }

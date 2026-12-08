@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { formatDate } from '../lib/campaigns.js'
-import { GuillocheRosette } from './Guilloche.jsx'
 import './Header.css'
 
 /** Uzun sayfada yön bulma — bölüm çapaları (id'ler bileşenlerde sabit). */
@@ -10,6 +9,22 @@ const SECTIONS = [
   { href: '#nabiz', label: 'Sosyal nabız' },
   { href: '#resmi', label: 'Resmî veri' },
 ]
+
+/** Brand mark: a black location tile with a yellow sweep — the radar drawn the
+ *  way a terminal pictogram is cut (solid arcs, square ends). Decorative. */
+function RadarMark() {
+  return (
+    <span className="wordmark__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+        <path
+          fill="currentColor"
+          d="M4 20V4a16 16 0 0 1 16 16H4Zm3-3h9.6A12.6 12.6 0 0 0 7 7.4V17Zm2.6-2.6V10a10 10 0 0 1 4.4 4.4H9.6Z"
+          fillRule="evenodd"
+        />
+      </svg>
+    </span>
+  )
+}
 
 /**
  * Durum çipi: örnek veri → ÖRNEK; taze veri → CANLI; bayat veri → "canlı"
@@ -48,7 +63,7 @@ function StatusChip({ isSampleData, freshness, generatedAt }) {
 }
 
 /**
- * Yapışkan başlık — rozet işaretli wordmark + veri durumu damgası + bölüm
+ * Yapışkan başlık — siyah konum tabelası: radar işaretli wordmark + veri durumu damgası + bölüm
  * gezinmesi (eski dekoratif "N sinyal" sayacının yerine). Kaydırılınca
  * (data-scrolled) alt kenarlık belirginleşir.
  */
@@ -84,7 +99,7 @@ export default function Header({
       <div className="container site-header__inner">
         {/* Erişilebilir ad görünür metinle BAŞLAR (WCAG 2.5.3): "Kampanya Radarı". */}
         <a className="wordmark" href="/" aria-label="Kampanya Radarı — ana sayfa">
-          <GuillocheRosette seed="kampanya-radari" className="wordmark__mark" curves={2} />
+          <RadarMark />
           <span className="wordmark__text">
             Kampanya <span className="wordmark__accent">Radarı</span>
           </span>
