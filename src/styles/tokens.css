@@ -139,7 +139,7 @@
   /* ===== Motion — the split-flap step and the sign swing ===== */
   --dur-micro: 110ms;
   --dur-fast: 180ms;
-  --dur: 320ms;
+  --dur: 280ms; /* UI timing stays under 300 ms */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-flap: cubic-bezier(0.55, 0, 0.75, 0.2);
 

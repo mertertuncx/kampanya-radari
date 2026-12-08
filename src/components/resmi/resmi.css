@@ -599,3 +599,14 @@
     transition: none;
   }
 }
+
+/* Fitts's law on touch: segment toggles and the row-name buttons are tapped
+   with a thumb, so they get at least 40 px of height on coarse pointers
+   (they stay compact on a mouse). */
+@media (pointer: coarse) {
+  .fund-perf__period,
+  .co-breakdown__metric,
+  .co-row__name {
+    min-height: 2.5rem;
+  }
+}

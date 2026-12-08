@@ -46,6 +46,20 @@ describe('minimal motion contract', () => {
     expect(css.slice(0, guarded.index)).not.toMatch(/@keyframes|animation(-name)?\s*:/)
   })
 
+  it('frequent motion stays under 300 ms: the filter result count and UI durations', () => {
+    const css = stripComments(readFileSync(join(SRC, 'styles/motion.css'), 'utf8'))
+    const quick = css.match(/\.flap--quick \.flap__cell \{\s*animation-duration: (\d+)ms/)
+    expect(quick, 'result-count flap has a quick variant').not.toBeNull()
+    expect(Number(quick[1])).toBeLessThan(300)
+    const tokens = readFileSync(join(SRC, 'styles/tokens.css'), 'utf8')
+    for (const name of ['--dur-micro', '--dur-fast', '--dur']) {
+      const ms = Number(tokens.match(new RegExp(`${name}: (\\d+)ms`))?.[1])
+      expect(ms, name).toBeLessThan(300)
+    }
+    const toolbar = readFileSync(join(SRC, 'components/Toolbar.jsx'), 'utf8')
+    expect(toolbar).toMatch(/<SplitFlap[^>]*className="flap--quick"/)
+  })
+
   it('reduced motion turns off the remaining CSS transitions', () => {
     const base = stripComments(readFileSync(join(SRC, 'styles/base.css'), 'utf8'))
     expect(base).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*transition-duration: 0\.001ms !important/)

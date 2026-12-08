@@ -229,7 +229,7 @@ export default function Toolbar({
         <p className="toolbar__count" aria-hidden="true">
           {/* The count flips like a board each time the result set changes. */}
           <strong className="tabular">
-            <SplitFlap key={resultCount} text={resultCount} step={70} />
+            <SplitFlap key={resultCount} text={resultCount} step={24} className="flap--quick" />
           </strong>
           <span className="toolbar__count-unit label">sonuç</span>
         </p>

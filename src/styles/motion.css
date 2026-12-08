@@ -38,6 +38,13 @@
     animation: flap-drop 520ms var(--ease) var(--flap-delay, 0ms) both;
   }
 
+  /* Frequency of use: the result count flips on every filter change, so it
+     gets a short, near-unstaggered flip (well under 300 ms). The long settle
+     is kept for the once-per-visit arrival (gate number, board). */
+  .flap--quick .flap__cell {
+    animation-duration: 220ms;
+  }
+
   /* Board rows flip in as whole flaps, top to bottom. */
   .board__item {
     transform-origin: 50% 0;

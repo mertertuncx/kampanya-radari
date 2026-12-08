@@ -93,3 +93,14 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
   - 27 (looks like a template?): no. The page reads as an airport concourse, not a SaaS dashboard.
   - 28 (could it belong to any product?): no. Wayfinding colour jobs, pictograms and the departures board are specific to "routing you to a campaign".
   - 29 (signature moment): the gate sign with the split-flap ₺ amount.
+
+### T5b: owner's second reel ("19 principles of UX & animation", bendoescareer), recorded as a quoted source
+- Frequency of use + timing (< 300 ms): the result count flips on every filter change, so it now has a quick
+  220 ms variant (`.flap--quick`, step 24 ms). The long settle stays only on the once-per-visit arrival (gate, board).
+  `--dur` changed from 320 to 280 ms. All of this is test-enforced in `minimal-motion.test.js`.
+- Fitts's law: the Resmî segment toggles and row-name buttons are at least 40 px tall on coarse pointers.
+- Already met: staggering (board rows), slow-in/slow-out with overshoot (flap follow-through),
+  Von Restorff (one yellow gate, red final call), Doherty (filters apply synchronously),
+  interruptible (CSS transitions), secondary action (exit arrow lean), Hick (4 category routes).
+- Not applicable: squash/stretch, rubber banding, arcs, origin-aware popovers. There is no drag or
+  pop-over surface on this page.
