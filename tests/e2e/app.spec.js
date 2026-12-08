@@ -182,11 +182,30 @@ test.describe('Kampanya Radarı — kritik akışlar', () => {
     await expect(input).toBeFocused()
   })
 
-  test('hareket: kartlarda ve bölümlerde çalışan animasyon yok', async ({ page }) => {
+  test('hareket: tek animasyon split-flap; sonlu, kartlarda yok, biter', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
-    const cards = page.locator('article.card')
-    expect(await cards.count()).toBeGreaterThan(0)
-    await expect(cards.first()).toBeVisible()
+    await expect(page.locator('article.card').first()).toBeVisible()
+    const anims = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSAnimation)
+        .map((a) => ({
+          name: a.animationName,
+          finite: Number.isFinite(a.effect.getComputedTiming().iterations),
+          inCard: Boolean(a.effect.target?.closest?.('article.card')),
+        })),
+    )
+    expect(anims.every((a) => a.name === 'flap-drop' && a.finite && !a.inCard)).toBe(true)
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length))
+      .toBe(0)
+  })
+
+  test('hareket: azaltılmış harekette hiç animasyon yok', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await expect(page.locator('article.card').first()).toBeVisible()
     const running = await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length)
     expect(running).toBe(0)
   })

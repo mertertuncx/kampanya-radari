@@ -128,7 +128,7 @@
   --radius: 5px;
   --radius-lg: 8px;
   --container: 1320px;
-  --header-h: 64px;
+  --header-h: 62px;
   --sticky-header-h: var(--header-h);
   --sticky-toolbar-h: 0px;
   --sticky-gap: 16px;

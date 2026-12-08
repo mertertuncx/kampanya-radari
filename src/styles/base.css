@@ -97,10 +97,9 @@ ul {
   padding: 0;
 }
 
-/* Odak halkası — kâğıt üstünde ultramarin mürekkep hattı + iç boşluk (CLS yok).
-   Tek kaynak: --focus-ring (tüm bileşenler buna referans verir). border-radius
-   VERİLMEZ: outline öğenin kendi köşesini izler; eskiden hap/yuvarlak kontroller
-   odakta 5px dikdörtgene dönüşüyordu. */
+/* Focus ring: one ink line with an offset (no layout shift). Single source is
+   --focus-ring; black surfaces (header, board) switch it to sign yellow. No
+   border-radius here, so the outline follows each control's own corners. */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -386,4 +385,10 @@ main [id] {
 .exit-link__picto {
   width: 1.2em;
   height: 1.2em;
+  transition: transform var(--dur-fast) var(--ease);
+}
+/* The exit arrow leans toward the way out: a state, not a decoration. */
+.exit-link:hover .exit-link__picto,
+.exit-link:focus-visible .exit-link__picto {
+  transform: translate(1px, -1px);
 }

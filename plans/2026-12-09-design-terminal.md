@@ -54,3 +54,15 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
 - Slop audit: fixed 20 (uniform radius/shadow) and 25 (motion now has one job, mechanical, in-world).
   Open: 26 (states, T4 with a11y), 27–29 at T5.
 - Preview v3: https://claude.ai/artifact/7osuXb1ygVpYEZZtohLcXq
+
+### T4 — mobile + accessibility
+- `npm run test:e2e` (desktop + Pixel 7, axe critical/serious gate): first run had 7 failures, now 108 pass / 22 skipped.
+  - Header was 65 px (64 px sign + an invisible black-on-black 1 px border), which broke the "one line" fit check
+    (< 64). Border removed, `--header-h` 62 px.
+  - The e2e motion check that expected no animations was replaced by two checks. (1) With no reduced-motion
+    preference, the only CSS animation is `flap-drop`: it is finite, never on a campaign row, and every animation
+    has stopped after load. (2) With reduce, there are zero animations.
+- States (slop item 26): the yellow focus ring on black surfaces (header, board) was already in place; the gate uses an ink ring;
+  rows light up on hover and focus-within; the exit-sign arrow leans toward the way out on hover and focus (a transition, not
+  a keyframe). A stale Turkish "ultramarine on paper" focus comment was rewritten for this world.
+- axe passes on both projects. Reduced motion verified with a probe (`animationName: none`, the screen reader still gets the full ₺ value).

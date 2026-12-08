@@ -10,7 +10,6 @@
   z-index: 20;
   color: var(--board-ink);
   background-color: var(--board);
-  border-bottom: 1px solid var(--board);
   transition: box-shadow var(--dur) var(--ease);
   /* Fit breakpoints query the bar's OWN width (see below). */
   container: site-header / inline-size;
