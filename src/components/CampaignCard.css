@@ -24,8 +24,9 @@
   height: 100%;
   padding: 1rem;
   background: var(--panel);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-1);
+  /* Rows are panels set into the wall (flat, small corners); only the
+     hanging signs above (gate, board, chrome) cast a shadow. */
+  border-radius: var(--radius-sm);
   transition: background-color var(--dur-fast) var(--ease);
 }
 .card:hover,

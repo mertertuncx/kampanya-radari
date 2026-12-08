@@ -1,5 +1,6 @@
 import { useFilterPanel } from './app/useFilterPanel.js'
 import Pictogram from './Pictogram.jsx'
+import SplitFlap from './SplitFlap.jsx'
 import './Toolbar.css'
 import './Toolbar.compact.css'
 
@@ -226,7 +227,10 @@ export default function Toolbar({
 
         {/* Yardımcı: canlı sayı + tek buton */}
         <p className="toolbar__count" aria-hidden="true">
-          <strong className="tabular">{resultCount}</strong>
+          {/* The count flips like a board each time the result set changes. */}
+          <strong className="tabular">
+            <SplitFlap key={resultCount} text={resultCount} step={70} />
+          </strong>
           <span className="toolbar__count-unit label">sonuç</span>
         </p>
 

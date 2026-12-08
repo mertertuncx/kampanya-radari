@@ -1,0 +1,46 @@
+/* ============================================================
+   The one authored motion: the split-flap board.
+   A flap drops from its top hinge, overshoots a hair, and settles —
+   the departures board you hear before you see. Used on the gate
+   number, the board rows and the live result count; nothing else
+   on the page animates (hover/focus use short transitions only).
+   Static by default; it runs ONLY under no-preference (contract
+   enforced by tests/minimal-motion.test.js).
+   ============================================================ */
+.flap__cells {
+  display: inline-flex;
+}
+.flap__cell {
+  display: inline-block;
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes flap-drop {
+    0% {
+      transform: perspective(28em) rotateX(-96deg);
+      opacity: 0;
+    }
+    55% {
+      transform: perspective(28em) rotateX(14deg);
+      opacity: 1;
+    }
+    78% {
+      transform: perspective(28em) rotateX(-5deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  .flap__cell {
+    transform-origin: 50% 8%;
+    animation: flap-drop 520ms var(--ease) var(--flap-delay, 0ms) both;
+  }
+
+  /* Board rows flip in as whole flaps, top to bottom. */
+  .board__item {
+    transform-origin: 50% 0;
+    animation: flap-drop 560ms var(--ease) var(--row-delay, 0ms) both;
+  }
+}

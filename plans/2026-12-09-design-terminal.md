@@ -41,3 +41,16 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
   still share one radius + shadow family — T3 adds rhythm), 25–26 (motion, states → T3),
   27–29 judged at T5. Print report deliberately untouched (separate document).
 - Preview v2: https://claude.ai/artifact/7osuXb1ygVpYEZZtohLcXq
+
+### T3 — the one authored motion, depth rhythm
+- Motion contract changed on purpose (owner asked for rich, smooth motion on 2026-12-06): exactly ONE
+  authored motion — the departures-board split-flap (`SplitFlap.jsx` + `styles/motion.css`).
+  It runs on the gate ₺ amount, the board rows (staggered) and the toolbar result count.
+  `tests/minimal-motion.test.js` now allows keyframes only in motion.css, and only inside a final
+  `@media (prefers-reduced-motion: no-preference)` block. Verified: animation `flap-drop` runs under
+  no-preference and is `none` under reduce; the screen reader gets the full value once (cells are aria-hidden).
+- Rhythm: hanging signs (gate, board, toolbar) keep shadow-2; directory rows and the overview panel are
+  flat with radius-sm. Depth now means "hanging sign" instead of being a default.
+- Slop audit: fixed 20 (uniform radius/shadow) and 25 (motion now has one job, mechanical, in-world).
+  Open: 26 (states, T4 with a11y), 27–29 at T5.
+- Preview v3: https://claude.ai/artifact/7osuXb1ygVpYEZZtohLcXq

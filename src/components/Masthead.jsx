@@ -10,6 +10,7 @@ import {
 } from '../lib/front-page.js'
 import { safeHttpUrl } from '../lib/safe-url.js'
 import Pictogram from './Pictogram.jsx'
+import SplitFlap from './SplitFlap.jsx'
 import './Masthead.css'
 
 const BOARD_LIMIT = 4
@@ -48,7 +49,7 @@ function GateSign({ topReward, campaign }) {
         <span className="gate__label">{topRewardLabel(topReward)}</span>
       </p>
       <p className="gate__amount tabular">
-        {formatTRY(topReward.amount)}
+        <SplitFlap text={formatTRY(topReward.amount)} step={55} />
         {isChance && <span className="gate__chance">çekilişle</span>}
       </p>
       <h3 id="gate-title" className="gate__name">
@@ -82,7 +83,7 @@ function callLabel(c, now) {
 
 /** One block of the departures board (a titled list of linked rows). With no
  *  rows it says so in one line (`empty`) or is left out entirely. */
-function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = null }) {
+function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = null, rowOffset = 0 }) {
   if (!items.length && !empty) return null
   return (
     <section className="board__block" aria-labelledby={id} data-call={isCall || undefined}>
@@ -92,13 +93,17 @@ function BoardBlock({ id, title, picto, items, timeOf, isCall = false, empty = n
       </h3>
       {!items.length && <p className="board__empty">{empty}</p>}
       <ol className="board__list" hidden={!items.length}>
-        {items.map((c) => {
+        {items.map((c, i) => {
           const href = safeHttpUrl(c.sourceUrl)
           const name = c.name || c.title
           const Row = href ? 'a' : 'div'
           const t = timeOf(c)
           return (
-            <li key={c.id} className="board__item">
+            <li
+              key={c.id}
+              className="board__item"
+              style={{ '--row-delay': `${rowOffset + i * 90}ms` }}
+            >
               <Row
                 className="board__row"
                 {...(href ? { href, target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -207,6 +212,7 @@ export default function Masthead({
                 title={isSampleData || isStale ? 'Son başlayanlar' : 'Yeni başlayanlar'}
                 picto="arrow"
                 items={newest}
+                rowOffset={calls.length * 90 + 180}
                 timeOf={(c) => ({ text: shortDate(c.startDate), dateTime: c.startDate })}
               />
             </div>
