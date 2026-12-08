@@ -20,6 +20,7 @@ export default [
       'shots/**',
       'screenshots/**',
       'docs/**',
+      'dist-lab/**',
     ],
   },
 
