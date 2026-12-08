@@ -38,6 +38,8 @@ import {
 import { writeJsonAtomic, isEntryModule } from './core.mjs'
 import { fetchHtml, renderHtml, closeBrowser } from './net.mjs'
 import { toFull, classifyCandidates, enrichAll } from './enrich.mjs'
+import { campaignIssues, payloadIssues } from './payload-contract.mjs'
+import { sourceUrlKey } from './url-key.mjs'
 import {
   assignIds,
   loadFirstSeen,
@@ -166,13 +168,15 @@ async function scrapeSource(source, seenUrls, enrichFailures) {
 function toFullRecords(classified, source, seenUrls, stat) {
   const fulls = []
   for (const item of classified) {
-    if (!item?.title || !item?.sourceUrl || seenUrls.has(item.sourceUrl)) continue
+    if (!item?.title || !item?.sourceUrl) continue
+    const key = sourceUrlKey(item.sourceUrl)
+    if (seenUrls.has(key)) continue
     const full = toFull(item, source)
     if (!full) {
       stat.dropped++
       continue
     }
-    seenUrls.add(item.sourceUrl)
+    seenUrls.add(key)
     fulls.push(full)
   }
   stat.kept = fulls.length
@@ -282,7 +286,13 @@ export async function postProcess(collected, prev, today) {
     console.warn(`  ⚠ geçersiz kayıt elendi: ${c.id || c.title || '?'} (${c.sourceUrl || 'url yok'})`)
     return false
   })
-  return { final: [...publishable].sort(byStableKey), expiredNow }
+  const valid = publishable.filter((c) => {
+    const issues = campaignIssues(c)
+    if (!issues.length) return true
+    console.warn(`⚠ sözleşme ihlali elendi: ${c.id} (${issues.join(', ')})`)
+    return false
+  })
+  return { final: [...valid].sort(byStableKey), expiredNow }
 }
 
 function countBy(list, key) {
@@ -503,6 +513,12 @@ export async function main({
   if (healthGateBlocks({ ...gate, prev, today })) return
   const overview = await safeOverview(run.stamped, run.overviewFacts)
   const payload = buildPayload({ ...run, prev, today, overview })
+  const { fatal } = payloadIssues(payload)
+  if (fatal.length) {
+    for (const issue of fatal) console.warn(`⚠ sözleşme ihlali: ${issue}`)
+    if (STRICT) process.exitCode = 1
+    return
+  }
   await writeRunFiles({ payload, registry: run.registry }, { write, out, firstSeenPath })
   console.log(
     `\n✓ ${payload.count} kampanya (${payload.enriched} zenginleştirildi, arşiv ${payload.archived.length}` +
