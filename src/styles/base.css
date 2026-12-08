@@ -37,9 +37,9 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Güvenlik kâğıdı dokusu — body'nin ARKA PLAN GÖRSELİ değil, sabit bir katman:
-   axe arka plan görseli gördüğünde kontrastı "belirsiz" sayıp ölçmüyordu
-   (e2e kontrast kapısı kör kalıyordu). Mürekkep ~%7 — okunurluğu etkilemez. */
+/* Terrazzo floor: a fixed layer, NOT the body's background image. When axe sees a
+   background image it marks contrast "incomplete" and skips it, so the e2e
+   contrast gate would go blind. */
 body::before {
   content: '';
   position: fixed;
@@ -47,7 +47,7 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background-image: var(--paper-weave);
-  background-size: 240px 48px;
+  background-size: 180px 180px;
 }
 
 #root {

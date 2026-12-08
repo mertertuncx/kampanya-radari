@@ -104,3 +104,11 @@ Each cycle: critique → change → desktop 1440 + mobile 390 screenshots → sl
   interruptible (CSS transitions), secondary action (exit arrow lean), Hick (4 category routes).
 - Not applicable: squash/stretch, rubber banding, arcs, origin-aware popovers. There is no drag or
   pop-over surface on this page.
+
+### T5c: owner's third reel ("22 backgrounds to make designs less flat", Charles Liu), recorded as a quoted source
+- One texture was chosen because it belongs to this world: **terrazzo / speckled stone**, the floor of an airport hall.
+  It is a seeded static SVG tile (`src/assets/terrazzo.svg`, about 2 kB gzipped) on the existing fixed floor layer. Only the
+  concrete ground shows it; signs and panels stay opaque.
+- It is not the body's background image, so axe still measures text contrast. e2e: 108 passed.
+- The other 21 were rejected as off-world for a wayfinding system or as known slop: fluted glass, thermal/grainy/iridescent
+  gradients, blurred photos, paintings, ASCII. Blueprint grid and contour lines would add a second metaphor.

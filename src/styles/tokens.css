@@ -146,7 +146,9 @@
   --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201d18' stroke-width='3' stroke-linecap='square'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
-/* Legacy texture token: the terminal has no paper weave. */
+/* Concourse floor: terrazzo. Concrete ground with sparse stone chips (seeded,
+   static, ~10–26% alpha), the floor of every airport hall. It shows only on the
+   ground; signs and panels are opaque and sit on top of it. The token name is legacy. */
 :root {
-  --paper-weave: none;
+  --paper-weave: url('../assets/terrazzo.svg');
 }
